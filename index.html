@@ -5468,27 +5468,105 @@ const HOME_QUALITY={
 };
 const HOME_MASTER_ITEMS=[{"id": "table", "name": "大理石圆餐桌", "foot": [2, 1]}, {"id": "chair", "name": "墨绿丝绒椅", "foot": [1, 1]}, {"id": "bookshelf", "name": "胡桃木展示柜", "foot": [2, 1]}, {"id": "rug", "name": "波斯厚绒毯", "foot": [2, 2]}, {"id": "fireplace", "name": "大理石壁炉", "foot": [2, 1]}, {"id": "plant", "name": "琴叶榕", "foot": [1, 1]}, {"id": "bed", "name": "丝绒高背床", "foot": [1, 2]}, {"id": "lamp", "name": "黄铜落地灯", "foot": [1, 1]}];
 const HOME_MASTER_ART={"table": "media/b807c5416e97bb34bc21094c.png", "chair": "media/4cf90d1f57fd56bc53426add.png", "bookshelf": "media/9cc8ac88b389fe869ed7804b.png", "rug": "media/d86e3b398eb0193e093593b3.png", "fireplace": "media/df7efa90d91cc16482eb8fa0.png", "plant": "media/3536470cc884ebe70aa32885.png", "bed": "media/3707768a3528d7ecaedd9a2e.png", "lamp": "media/e9ce906978390616bf172e76.png"};
-let HOME_STYLE='qinglan';function homeLoad(){
-  try{ HOME=JSON.parse(localStorage.getItem(HOME_KEY)||'null'); }catch(e){ HOME=null; }
-  if(!HOME) HOME={kingCoins:300,masterCoins:5,commonCoins:0,owned:[],placed:{},lastDaily:''};
+let HOME_STYLE='qinglan';
+var HOME;
+const HOME_NEW_PREFIX = 'lc_home_created_v1:';
+const HOME_COPY_SUFFIX = ':copy';
+let homeSlot = null;
+let homeWritable = false;
+let homeStartupChecked = false;
+
+function homeParseSave(raw){
+  if(raw === null) return null;
+  try{
+    const data = JSON.parse(raw);
+    if(!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const coins = ['commonCoins','kingCoins','masterCoins','tCoins'];
+    if(!Array.isArray(data.owned) && !coins.some(k => k in data)) return null;
+    for(const k of coins){
+      if(k in data && (data[k] === null || !['number','string'].includes(typeof data[k]) ||
+          String(data[k]).trim() === '' || !Number.isFinite(Number(data[k])))) return null;
+    }
+    return data;
+  }catch(e){ return null; }
+}
+
+function homeReadSlot(key){
+  const raw = localStorage.getItem(key);
+  const copy = localStorage.getItem(key + HOME_COPY_SUFFIX);
+  if(raw === null && copy === null) return null;
+  if(raw === null){
+    for(let i=0; i<localStorage.length; i++){
+      if(localStorage.key(i) === key) throw Error('家园存档尚未读出，请稍后重试');
+    }
+  }
+  const main = homeParseSave(raw);
+  const data = main || homeParseSave(copy);
+  if(!data) throw Error('家园存档暂时无法读取，已暂停保存，请重试');
+  return {key,raw,copy,data,saved:main ? raw : copy};
+}
+
+function homeFindSlot(){
+  const legacy = homeReadSlot(HOME_KEY);
+  if(legacy) return legacy;
+  // If WebKit temporarily hides an existing record, never reuse its name for a new wallet.
+  const keys = Array.from({length:localStorage.length}, (_,i) => localStorage.key(i)).filter(Boolean);
+  if(keys.includes(HOME_KEY) || keys.includes(HOME_KEY + HOME_COPY_SUFFIX) ||
+     (homeSlot && homeSlot.key === HOME_KEY)){
+    throw Error('家园存档尚未读出，请稍后重试');
+  }
+  const created = keys.filter(k => k.startsWith(HOME_NEW_PREFIX))
+                      .map(k => k.endsWith(HOME_COPY_SUFFIX) ? k.slice(0,-HOME_COPY_SUFFIX.length) : k).sort();
+  if(homeSlot && homeSlot.saved !== null && !created.includes(homeSlot.key)){
+    throw Error('家园存档尚未读出，请稍后重试');
+  }
+  if(!created.length) return null;
+  const slot = homeReadSlot(created[0]);
+  if(!slot) throw Error('家园存档尚未读出，请稍后重试');
+  return slot;
+}
+
+function homeLoad(allowNew=true, notify=true){
+  homeWritable = false;
+  try{
+    let slot = homeFindSlot();
+    if(!slot){
+      if(!allowNew || !homeStartupChecked){
+        if(notify) homeToast('正在读取家园，请稍后重试');
+        return false;
+      }
+      // A first-time player gets an independent slot. A returning legacy wallet always has priority.
+      const id = Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(16).padStart(8,'0')).join('');
+      const key = HOME_NEW_PREFIX + Date.now() + '-' + id;
+      slot = {key,raw:null,copy:null,saved:null,data:{kingCoins:300,masterCoins:5,commonCoins:0,owned:[],placed:{},lastDaily:''}};
+    }
+    homeSlot = slot;
+    HOME = slot.data;
+    homeWritable = true;
+  }catch(e){
+    if(notify) homeToast('家园存档读取失败，已暂停保存，请稍后重试');
+    return false;
+  }
   if(!Array.isArray(HOME.owned)) HOME.owned=[];
   HOME.owned=HOME.owned.map(function(k){ k=String(k); return k.indexOf('/')>=0?k:'qinglan/'+k; });
   if(!HOME.placed) HOME.placed={};
   if(!HOME.farm||typeof HOME.farm!=='object') HOME.farm={};
   if(!HOME.crops||typeof HOME.crops!=='object') HOME.crops={};
+  for(const coin of ['kingCoins','masterCoins','commonCoins']){
+    HOME[coin]=Number(HOME[coin])||0;
+  }
   if(!HOME.giftV1){ HOME.masterCoins=(Number(HOME.masterCoins)||0)+5; HOME.giftV1=true; HOME.giftToast=1; }
   if(typeof HOME.seasonPlanted!=='number') HOME.seasonPlanted=0;
   if(!HOME.seeds||typeof HOME.seeds!=='object') HOME.seeds={};
   if(!HOME.dex||typeof HOME.dex!=='object') HOME.dex={};
   if(!HOME.harvest||typeof HOME.harvest!=='object') HOME.harvest={};
-  if(typeof HOME.commonCoins!=='number') HOME.commonCoins=Number(HOME.commonCoins)||0;
   Object.keys(HOME.placed).forEach(function(k){ const v=String(HOME.placed[k]); if(v.indexOf('/')<0) HOME.placed[k]='qinglan/'+v; });
   if(!Array.isArray(HOME.shop) || !HOME.shop.length) HOME.shop=homeRollShop();
   if(!HOME.grantAllV2){
     HOME_STYLE_META.forEach(function(st){ HOME_ITEMS.forEach(function(it){ const k=st.id+'/'+it.id; if(HOME.owned.indexOf(k)<0) HOME.owned.push(k); }); });
     HOME_LOOSE_ITEMS.forEach(function(it){ const k='loose/'+it.id; if(HOME.owned.indexOf(k)<0) HOME.owned.push(k); });
     HOME_MASTER_ITEMS.forEach(function(it){ const k='master/'+it.id; if(HOME.owned.indexOf(k)<0) HOME.owned.push(k); });
-    HOME.grantAllV1=true; HOME.grantAllV2=true; HOME.shop=homeRollShop(); homeSave();
+    HOME.grantAllV1=true; HOME.grantAllV2=true; HOME.shop=homeRollShop();
   }
   HOME_STYLE = HOME_STYLE_ART[HOME.style] ? HOME.style : 'qinglan';
   const today=new Date().toISOString().slice(0,10);
@@ -5502,13 +5580,46 @@ let HOME_STYLE='qinglan';function homeLoad(){
     HOME.updateGift20261129=true;
   }
   if(HOME.lastDaily!==today){ HOME.kingCoins+=20; HOME.lastDaily=today; }
-  if(homeSave() && grantUpdateGift){
+  if(!homeSave(notify)) return false;
+  if(grantUpdateGift){
     homeToast('更新补偿已到账：普通代币、王者币、大师币、系别币各 150 枚，寂夜浮光种子 10 颗。');
   }
+  return true;
 }
-function homeSave(){
-  try{ localStorage.setItem(HOME_KEY,JSON.stringify(HOME)); return true; }
-  catch(e){ return false; }
+function homeSave(notify=true){
+  if(!homeWritable || !homeSlot) return false;
+  const next = JSON.stringify(HOME);
+  try{
+    const current = homeFindSlot();
+    if(homeSlot.saved === null ? current !== null :
+       !current || current.key !== homeSlot.key || current.raw !== homeSlot.raw ||
+       (homeSlot.raw !== homeSlot.saved && current.copy !== homeSlot.copy)){
+      throw Error('家园存档已变化，请重试');
+    }
+    const key = homeSlot.key;
+    if(next !== homeSlot.raw){
+      // Preserve a readable copy before migrating or replacing the primary record.
+      if(homeSlot.saved !== null && !homeParseSave(homeSlot.copy)){
+        localStorage.setItem(key + HOME_COPY_SUFFIX, homeSlot.saved);
+        homeSlot.copy = homeSlot.saved;
+      }
+      localStorage.setItem(key, next);
+      homeSlot.raw = next;
+    }
+    homeSlot.saved = next;
+    if(homeSlot.copy !== next){
+      try{
+        localStorage.setItem(key + HOME_COPY_SUFFIX, next);
+        homeSlot.copy = next;
+      }catch(e){ /* The primary is committed. Retry the mirror on the next read. */ }
+    }
+    return true;
+  }catch(e){
+    homeWritable = false;
+    if(homeSlot.saved !== null) HOME = JSON.parse(homeSlot.saved);
+    if(notify) homeToast('家园存档未能保存，请重试');
+    return false;
+  }
 }
 function homePlacedMap(){ if(!HOME.farm) HOME.farm={}; return HOME_SCENE==='farm'?HOME.farm:HOME.placed; }
 function homeArtOf(sid,pid){ if(sid==='master') return HOME_MASTER_ART[pid]||''; if(sid==='loose') return HOME_LOOSE_ART[pid]||''; const m=HOME_STYLE_ART[sid]||HOME_STYLE_ART.qinglan; return (m&&m[pid])||HOME_ART[pid]||''; }
@@ -5548,7 +5659,7 @@ function homeRollShop(){
 function homeParts(v){ const a=String(v||'').split('/'); return a.length===2?{sid:a[0],pid:a[1]}:{sid:'qinglan',pid:String(v||'')}; }
 function homeItem(v){ const p=homeParts(v); if(p.sid==='master') return HOME_MASTER_ITEMS.find(function(x){return x.id===p.pid;}); if(p.sid==='loose') return HOME_LOOSE_ITEMS.find(function(x){return x.id===p.pid;}); return HOME_ITEMS.find(function(x){return x.id===p.pid;}); }
 function homeRankReward(win,points){
-  homeLoad();
+  if(!homeLoad()) return;
   if(points>=770) HOME.kingCoins += win?10:3;
   if(points>=1500) HOME.masterCoins += win?10:1;
   homeSave();
@@ -5560,30 +5671,31 @@ function homeSetCost(){
 }
 function homeToast(msg){ try{ toast(msg); }catch(e){ alert(msg); } }
 function homeBuy(key){
-  homeLoad(); const p=homeParts(key), it=homeItem(key); if(!it) return;
+  if(!homeLoad()) return; const p=homeParts(key), it=homeItem(key); if(!it) return;
   const k=p.sid+'/'+p.pid;
   if(homeOwnedKey(k)){ homeToast('已经拥有'); return; }
   const q=HOME_QUALITY[homeQuality(k)], price=homePrice(k);
   if((HOME[q.coin]||0)<price){ homeToast(q.cname+'不够，还差 '+(price-(HOME[q.coin]||0))); return; }
-  HOME[q.coin]-=price; HOME.owned.push(k); homeSave(); homeRender();
+  HOME[q.coin]-=price; HOME.owned.push(k); if(!homeSave()) return; homeRender();
 }
 function homeRefresh(){
-  homeLoad();
+  if(!homeLoad()) return;
   if(HOME.kingCoins<HOME_REFRESH_COST){ homeToast('王者币不够，刷新要 '+HOME_REFRESH_COST); return; }
-  HOME.kingCoins-=HOME_REFRESH_COST; HOME.shop=homeRollShop(); homeSave(); homeRender();
+  HOME.kingCoins-=HOME_REFRESH_COST; HOME.shop=homeRollShop(); if(!homeSave()) return; homeRender();
 }
 function homeTokenDrop(win, ranked){
   const base=ranked?(win?30:10):(win?20:8);
   const bonus=Math.floor(Math.random()*(ranked?(win?11:6):(win?6:4)));
   const amt=base+bonus;
-  homeLoad(); HOME.commonCoins=(HOME.commonCoins||0)+amt; homeSave(); return amt;
+  if(!homeLoad()) return 0;
+  HOME.commonCoins=(HOME.commonCoins||0)+amt; return homeSave() ? amt : 0;
 }
 function homeBuySet(){
-  homeLoad(); const cost=homeSetCost(); if(cost<=0){ homeToast('已经集齐了'); return; }
+  if(!homeLoad()) return; const cost=homeSetCost(); if(cost<=0){ homeToast('已经集齐了'); return; }
   if(HOME.kingCoins<cost){ homeToast('王者币不够，还差 '+(cost-HOME.kingCoins)); return; }
   HOME.kingCoins-=cost;
   HOME_ITEMS.forEach(function(x){ if(HOME.owned.indexOf(x.id)<0) HOME.owned.push(x.id); });
-  homeSave(); homeRender();
+  if(!homeSave()) return; homeRender();
 }
 function homeTabHTML(){
   return '<div class="home-tabs"><button data-tab="shop" class="'+(HOME_TAB==='shop'?'on':'')+'">家具店</button><button data-tab="room" class="'+(HOME_TAB==='room'?'on':'')+'">🏠 我的房间</button><button data-tab="farm" class="'+(HOME_TAB==='farm'?'on':'')+'">🌾 农田</button></div>';
@@ -5616,13 +5728,13 @@ function homeMasterShopHTML(){
     '<div class="home-grid">'+cards+'</div><div class="muted" style="margin-top:8px">大师臻品不参与随机刷新，只能用大师币整套兑换。</div>';
 }
 function homeBuyMasterSet(){
-  homeLoad(); const keys=HOME_MASTER_ITEMS.map(function(it){return 'master/'+it.id;});
+  if(!homeLoad()) return; const keys=HOME_MASTER_ITEMS.map(function(it){return 'master/'+it.id;});
   const own=keys.filter(homeOwnedKey).length;
   if(own>=keys.length){ homeToast('已经集齐'); return; }
   if((HOME.masterCoins||0)<HOME_MASTER_SET_COST){ homeToast('大师币不够，还差 '+(HOME_MASTER_SET_COST-(HOME.masterCoins||0))); return; }
   HOME.masterCoins-=HOME_MASTER_SET_COST;
   keys.forEach(function(k){ if(!homeOwnedKey(k)) HOME.owned.push(k); });
-  homeSave(); homeRender();
+  if(!homeSave()) return; homeRender();
 }
 function homeLooseShopHTML(){
   const cards=HOME_LOOSE_ITEMS.map(function(it){
@@ -5632,11 +5744,11 @@ function homeLooseShopHTML(){
   return '<div class="home-set"><div><b>零散家具</b><div class="muted">普通代币通过排位王者以下 / 非排位战斗获得</div></div><div class="home-setbuy">🪙 普通代币 <b>'+(HOME.commonCoins||0)+'</b></div></div><div class="home-grid">'+cards+'</div>';
 }
 function homeBuyLoose(id){
-  homeLoad(); const it=HOME_LOOSE_ITEMS.find(function(x){return x.id===id;}); if(!it) return;
+  if(!homeLoad()) return; const it=HOME_LOOSE_ITEMS.find(function(x){return x.id===id;}); if(!it) return;
   const key='loose/'+id, price=HOME_LOOSE_PRICE[id]||20;
   if(homeOwnedKey(key)){ homeToast('已经拥有'); return; }
   if((HOME.commonCoins||0)<price){ homeToast('普通代币不够'); return; }
-  HOME.commonCoins-=price; HOME.owned.push(key); homeSave(); homeRender();
+  HOME.commonCoins-=price; HOME.owned.push(key); if(!homeSave()) return; homeRender();
 }
 function homeFoot(id){ const it=homeItem(id); return (it&&it.foot)||[1,1]; }
 function homeFindAt(i,j){
@@ -5694,7 +5806,7 @@ function homeEndDrag(e){
     if(hit&&hit!==d.key){ homeRender(); homeToast('这块地方被占了'); return; }
   }
   const mp=homePlacedMap(); delete mp[d.key]; mp[ti+'-'+tj]=d.id; HOME_EDIT_SEL=ti+'-'+tj;
-  homeSave(); homeRender();
+  if(!homeSave()) return; homeRender();
 }
 function homeRoomBG(pt,N,M){
   return     '<defs>'+
@@ -5736,8 +5848,8 @@ function seedArtHTML(d,big){
   return '<span class="seed-emoji'+(big?' big':'')+'">'+d.emoji[2]+'</span>';
 }
 function openSeedShop(){
-  homeLoad();
-  if(!Array.isArray(HOME.seedShop)||!HOME.seedShop.length){ HOME.seedShop=seedShopRoll(); homeSave(); }
+  if(!homeLoad()) return;
+  if(!Array.isArray(HOME.seedShop)||!HOME.seedShop.length){ HOME.seedShop=seedShopRoll(); if(!homeSave()) return; }
   let ov=document.getElementById('seedShopOverlay');
   if(!ov){ ov=document.createElement('div'); ov.id='seedShopOverlay'; document.body.appendChild(ov); }
   const cards=HOME.seedShop.map(function(id,idx){
@@ -5759,8 +5871,9 @@ function openSeedShop(){
     '<div class="muted" style="margin-top:8px">普通种子一次买 10 颗 · 刷新有 10% 概率刷出赛季种子「寂夜浮光」</div></div>';
   ov.querySelector('#seedShopClose').onclick=function(){ ov.remove(); };
   ov.querySelector('#seedShopRefresh').onclick=function(){
+    if(!homeLoad()) return;
     if((HOME.commonCoins||0)<10){ homeToast('普通代币不够，刷新要 10'); return; }
-    HOME.commonCoins-=10; HOME.seedShop=seedShopRoll(); homeSave(); openSeedShop(); homeRender();
+    HOME.commonCoins-=10; HOME.seedShop=seedShopRoll(); if(!homeSave()) return; openSeedShop(); homeRender();
   };
   ov.querySelectorAll('[data-buyseed]').forEach(function(b){ b.onclick=function(){ buySeedSlot(+b.dataset.buyseed); }; });
   const qm=ov.querySelector('#seedQtyMinus'), qp=ov.querySelector('#seedQtyPlus');
@@ -5770,7 +5883,10 @@ function openSeedShop(){
   ov.querySelectorAll('[data-qplus]').forEach(function(b){ b.onclick=function(){ SEED_QTY=Math.min(99,SEED_QTY+(SEED_QTY>=10?5:1)); openSeedShop(); }; });
 }
 function buySeedSlot(idx){
-  const id=(HOME.seedShop||[])[idx]; if(!id) return;
+  const displayed=(HOME.seedShop||[])[idx];
+  if(!homeLoad()) return;
+  const id=(HOME.seedShop||[])[idx];
+  if(!id || id!==displayed){ openSeedShop(); return; }
   const d=FARM_CROPS[id], season=!!d.season;
   const unit=d.unit||Math.round(d.seedP/(d.seedN||1));
   const qty=season?Math.min(SEED_QTY,10):SEED_QTY;
@@ -5779,28 +5895,28 @@ function buySeedSlot(idx){
   if((HOME[coin]||0)<total){ homeToast(cname+'不够，'+d.name+'×'+qty+'要 '+total); return; }
   HOME[coin]-=total; addSeeds(id,qty);
   if(!HOME.dex[id]) HOME.dex[id]={harv:0};
-  homeSave(); homeToast('购买 '+d.name+' ×'+qty);
+  if(!homeSave()) return; homeToast('购买 '+d.name+' ×'+qty);
   openSeedShop(); homeRender();
 }
 function sellSeeds(id){
-  homeLoad(); const d=FARM_CROPS[id]; if(!d||!d.season) return;
+  if(!homeLoad()) return; const d=FARM_CROPS[id]; if(!d||!d.season) return;
   const n=Math.min(SEED_QTY, seedCount(id)); if(n<1){ homeToast('没有种子可卖'); return; }
   const unit=d.unit||5;
   const gain=unit*n;
   const sd=homeSeeds(); sd[id]=sd[id]-n; HOME.masterCoins=(HOME.masterCoins||0)+gain;
-  homeSave(); homeToast('卖出种子 '+d.name+' ×'+n+' +'+gain+' 大师币');
+  if(!homeSave()) return; homeToast('卖出种子 '+d.name+' ×'+n+' +'+gain+' 大师币');
   openSeedDex(); homeRender();
 }
 function sellHarvest(id){
-  homeLoad(); const d=FARM_CROPS[id]; if(!d||d.season) return;
+  if(!homeLoad()) return; const d=FARM_CROPS[id]; if(!d||d.season) return;
   const have=(HOME.harvest&&HOME.harvest[id])||0;
   const n=Math.min(SEED_QTY,have); if(n<1){ homeToast('没有收成可卖'); return; }
   HOME.harvest[id]=have-n; HOME.commonCoins=(HOME.commonCoins||0)+d.gain*n;
-  homeSave(); homeToast('卖出 '+d.name+' 收成 ×'+n+' +'+(d.gain*n)+' 普通币');
+  if(!homeSave()) return; homeToast('卖出 '+d.name+' 收成 ×'+n+' +'+(d.gain*n)+' 普通币');
   openSeedDex(); homeRender();
 }
 function openSeedDex(){
-  homeLoad();
+  if(!homeLoad()) return;
   let ov=document.getElementById('seedDexOverlay');
   if(!ov){ ov=document.createElement('div'); ov.id='seedDexOverlay'; document.body.appendChild(ov); }
   const cards=Object.keys(FARM_CROPS).map(function(id){
@@ -5925,20 +6041,20 @@ function homeRoomHTML(scene){
     '<div class="muted">'+hint+'</div>'+(isFarm?'':invrow);
 }
 function farmTap(i,j){
-  homeLoad();
+  if(!homeLoad()) return;
   const key=i+'-'+j, cm=homeCrops(), c=cm[key];
   if(c){
     const def=FARM_CROPS[c.t];
-    if(!def){ delete cm[key]; homeSave(); homeRender(); return; }
+    if(!def){ delete cm[key]; if(!homeSave()) return; homeRender(); return; }
     if(farmStage(c)<2){ homeToast(def.name+'还没成熟，再等等'); return; }
     if(!HOME.dex[c.t]) HOME.dex[c.t]={harv:0}; HOME.dex[c.t].harv=(HOME.dex[c.t].harv||0)+1;
     delete cm[key];
     if(def.season){
       const hcoin=def.coin||'masterCoins', hname=hcoin==='masterCoins'?'大师币':'普通代币';
-      HOME[hcoin]=(HOME[hcoin]||0)+def.gain; homeSave();
+      HOME[hcoin]=(HOME[hcoin]||0)+def.gain; if(!homeSave()) return;
       homeToast('收获 '+def.name+' +'+def.gain+' '+hname);
     } else {
-      HOME.harvest[c.t]=(HOME.harvest[c.t]||0)+1; homeSave();
+      HOME.harvest[c.t]=(HOME.harvest[c.t]||0)+1; if(!homeSave()) return;
       homeToast('收获 '+def.name+' ×1，去仓库卖出（每个 '+def.gain+' 普通币）');
     }
     homeRender(); return;
@@ -5948,8 +6064,8 @@ function farmTap(i,j){
   const sd=homeSeeds(); sd[FARM_SEED]=sd[FARM_SEED]-1; cm[key]={t:FARM_SEED,t0:Date.now()};
   if(!HOME.dex[FARM_SEED]) HOME.dex[FARM_SEED]={harv:0};
   if(def.season) HOME.seasonPlanted=(HOME.seasonPlanted||0)+1;
-  homeSave(); titleCheck();
-  homeSave(); homeRender();
+  if(!homeSave()) return;
+  titleCheck(); homeRender();
 }
 function homeRender(){
   let ov=document.getElementById('homeOverlay');
@@ -5965,7 +6081,7 @@ function homeRender(){
   const mb=ov.querySelector('#buyMasterSet'); if(mb) mb.onclick=homeBuyMasterSet;
   ov.querySelectorAll('[data-pick]').forEach(function(b){ b.onclick=function(){ HOME_SEL=(HOME_SEL===b.dataset.pick?null:b.dataset.pick); homeRender(); }; });
   const eb=ov.querySelector('#homeEditBtn'); if(eb) eb.onclick=function(){ HOME_EDIT=!HOME_EDIT; HOME_SEL=null; HOME_EDIT_SEL=null; HOME_DRAG=null; homeRender(); };
-  const rb=ov.querySelector('#homeRemoveBtn'); if(rb) rb.onclick=function(){ if(!HOME_EDIT_SEL) return; homeLoad(); delete homePlacedMap()[HOME_EDIT_SEL]; HOME_EDIT_SEL=null; homeSave(); homeRender(); };
+  const rb=ov.querySelector('#homeRemoveBtn'); if(rb) rb.onclick=function(){ if(!HOME_EDIT_SEL) return; if(!homeLoad()) return; delete homePlacedMap()[HOME_EDIT_SEL]; HOME_EDIT_SEL=null; if(!homeSave()) return; homeRender(); };
   ov.querySelectorAll('[data-furn-key]').forEach(function(img){ img.addEventListener('pointerdown',function(e){ homeStartDrag(e,img.dataset.furnKey,img.dataset.furnId,img); }); });
   ov.querySelectorAll('[data-seed]').forEach(function(b){ b.onclick=function(){ FARM_SEED=b.dataset.seed; homeRender(); }; });
   const ssb=ov.querySelector('#seedShopBtn'); if(ssb) ssb.onclick=function(){ openSeedShop(); };
@@ -5973,14 +6089,14 @@ function homeRender(){
   ov.querySelectorAll('[data-slot]').forEach(function(b){ b.onclick=function(){
     if(HOME_SCENE==='farm' && !HOME_EDIT){ const sm=b.dataset.slot.split('-'); farmTap(+sm[0],+sm[1]); return; }
     if(!HOME_EDIT) return;
-    const mm=b.dataset.slot.split('-'); const i=+mm[0], j=+mm[1]; homeLoad();
+    const mm=b.dataset.slot.split('-'); const i=+mm[0], j=+mm[1]; if(!homeLoad()) return;
     const hit=homeFindAt(i,j);
     if(hit){ HOME_EDIT_SEL=hit; HOME_SEL=null; homeRender(); return; }
     if(!HOME_SEL) return;
     const f=homeFoot(HOME_SEL);
     if(i+f[0]>10||j+f[1]>10){ homeToast('这里放不下，换个靠里的格子'); return; }
     for(let x=0;x<f[0];x++) for(let y=0;y<f[1];y++){ if(homeFindAt(i+x,j+y)){ homeToast('这块地方被占了'); return; } }
-    homePlacedMap()[i+'-'+j]=HOME_SEL; HOME_SEL=null; homeSave(); homeRender();
+    homePlacedMap()[i+'-'+j]=HOME_SEL; HOME_SEL=null; if(!homeSave()) return; homeRender();
   }; });
 }
 
@@ -6074,9 +6190,14 @@ function refreshLobbyTitle(){
   slot.previousElementSibling.hidden=!!art;
   slot.innerHTML=art?'<div class="lobby-eyebrow">已佩戴称号</div>'+art:'';
 }
-function openHome(){ if(document.querySelector('.battle')) return; homeLoad(); HOME_TAB='shop'; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender();
-  if(HOME.giftToast){ delete HOME.giftToast; homeSave(); setTimeout(function(){ homeToast('🎁 新人福利 +5 大师币 已到账'); },500); } }
-(function(){ try{ homeLoad(); }catch(e){} })();
+function openHome(){ if(document.querySelector('.battle')) return; if(!homeLoad()) return; HOME_TAB='shop'; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender();
+  if(HOME.giftToast){ delete HOME.giftToast; if(!homeSave()) return; setTimeout(function(){ homeToast('🎁 新人福利 +5 大师币 已到账'); },500); } }
+// Never initialize a wallet from an empty first read at page startup.
+homeLoad(false,false);
+setTimeout(function(){
+  homeStartupChecked = true;
+  if(!homeWritable) homeLoad(true,false);
+},350);
 renderMode();
 </script>
 
@@ -7457,9 +7578,9 @@ renderMode();
     return trioNext(tmp);
   }
 
-  function homeObj() { try { if (typeof homeLoad === 'function') homeLoad(); } catch (e) { } try { return HOME; } catch (e) { return null; } }
+  function homeObj() { return homeLoad() ? HOME : null; }
   function tCoins() { var h = homeObj(); return h ? (+h.tCoins || 0) : 0; }
-  function addTCoins(n) { var h = homeObj(); if (!h) return; h.tCoins = (+h.tCoins || 0) + n; try { homeSave(); } catch (e) { } }
+  function addTCoins(n) { var h = homeObj(); if (!h) return false; h.tCoins = (+h.tCoins || 0) + n; return homeSave(); }
 
   function typeC(t) { return (typeof typeColor === 'function') ? typeColor(t) : '#c8c8d8'; }
 
@@ -7606,16 +7727,20 @@ renderMode();
   function claimOne(t) {
     load();
     var q = quotaOf(t); if (q <= 0) return;
-    TM.claim[t] = (TM.claim[t] || 0) + q; save(); addTCoins(q);
+    if (!addTCoins(q)) return;
+    TM.claim[t] = (TM.claim[t] || 0) + q; save();
     try { toast('🌀 ' + t + '系：兑换系别币 +' + q + ' 枚'); } catch (e) { }
     TlHome();
   }
   function claimAll() {
     load();
     var total = 0;
-    TYPES.forEach(function (t) { var q = quotaOf(t); if (q > 0) { TM.claim[t] = (TM.claim[t] || 0) + q; total += q; } });
+    var amounts = TYPES.map(quotaOf);
+    amounts.forEach(function(q){ total += q; });
     if (!total) { try { toast('暂无可兑换额度', false); } catch (e) { } return; }
-    save(); addTCoins(total);
+    if (!addTCoins(total)) return;
+    TYPES.forEach(function(t,i){ if(amounts[i]>0) TM.claim[t]=(TM.claim[t]||0)+amounts[i]; });
+    save();
     try { toast('🌀 兑换系别币 +' + total + ' 枚'); } catch (e) { }
     TlHome();
   }
@@ -9435,14 +9560,14 @@ const ARENA_TOURNAMENTS = [{
     var _openSeedShop = window.openSeedShop;
     window.openSeedShop = function () {
       try {
-        if (typeof homeLoad === 'function') homeLoad();
+        if (!homeLoad()) return;
         if (Array.isArray(HOME.seedShop)) {
           var bad = HOME.seedShop.some(function (id) { return FARM_CROPS[id] && FARM_CROPS[id].retired; });
           if (bad) {
             HOME.seedShop = HOME.seedShop.map(function (id) {
               return (FARM_CROPS[id] && FARM_CROPS[id].retired) ? 'wheat' : id;
             });
-            if (typeof homeSave === 'function') homeSave();
+            if (!homeSave()) return;
           }
         }
       } catch (e) { }
