@@ -1,4 +1,4 @@
-const CACHE = 'lc-050165408f50c012';
+const CACHE = 'lc-e83fd7fdf5aff9a8';
 const PREFIX = 'lc-scope-' + new URL(self.registration.scope).pathname + ':';
 const STORE = PREFIX + CACHE;
 const ASSETS = ['./index.html', './manifest.json', './icon-180.png', './icon-512.png'];

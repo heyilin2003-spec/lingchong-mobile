@@ -5361,17 +5361,32 @@ html[data-fx-mode="off"] .season-wind-leaf,html[data-fx-mode="mid"] .season-wind
 .home-cell{fill:rgba(255,205,90,.08);stroke:#ffcf6a;stroke-width:2.5;stroke-dasharray:8 5;opacity:0;transition:opacity .15s;cursor:pointer;filter:drop-shadow(0 0 2px #000)}
 .home-room3d.show-grid .home-cell{opacity:1}
 .home-cell:hover{fill:rgba(255,205,90,.35);stroke:#fff0b8}
-.home-furn3d{position:absolute;transform:translate(-50%,-100%);object-fit:contain;pointer-events:none}
-.home-furn3d.flat{transform:translate(-50%,-50%);object-fit:fill}
+.home-room3d.editing,.home-room3d.editing .home-room-svg{touch-action:none}
+.home-furn3d{pointer-events:none}
 .home-stylebar{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
 .home-stylebar button{padding:5px 10px;font-size:12px;border-radius:999px;border:1px solid #6b5a3e;background:#2a2118;color:#e8dcc8}
 .home-stylebar button.on{background:#ffcf6a;color:#3a2a12;border-color:#ffcf6a}
 .home-stylebar .muted{font-size:12px;align-self:center}
 .home-editbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}
 .home-editbar .muted{font-size:12px}
-.home-room3d.editing .home-furn3d{pointer-events:auto;cursor:grab;touch-action:none}
+.home-room3d.editing:not(.placing) .home-furn3d{pointer-events:visiblePainted;cursor:grab;touch-action:none}
 .home-furn3d.dragging{opacity:.85;filter:drop-shadow(0 12px 14px #000a);cursor:grabbing;z-index:999!important}
-.home-furn3d.sel{outline:3px solid #ffd76a;outline-offset:-2px;filter:drop-shadow(0 0 10px #ffd76a)}
+.home-furn3d.sel{filter:drop-shadow(0 0 3px #ffd76a)}
+.home-room3d .home-cell[data-drop="fits"]{fill:#68ce9799;stroke:#c1ffbf;opacity:1}
+.home-room3d .home-cell[data-drop="blocked"]{fill:#cd535699;stroke:#ffbeb4;opacity:1}
+.home-plants [data-crop-slot]{cursor:pointer}
+.windbell-time{line-height:1.4;color:#bbcdc4}
+.home-farmbar .seed-thumb{width:19px;height:18px;object-fit:contain;vertical-align:middle}
+.windbell-stem{animation:windbell-sway 7s ease-in-out infinite;transform-origin:0 0}
+.windbell-flower{animation:windbell-turn 14s ease-in-out infinite;transform-origin:0 0}
+@keyframes windbell-sway{0%,44%,100%{transform:rotate(0)}59%{transform:rotate(7deg)}72%{transform:rotate(-2deg)}}
+@keyframes windbell-turn{0%,22%{transform:rotate(0)}37%,72%{transform:rotate(180deg)}87%,100%{transform:rotate(360deg)}}
+.windbell-release{animation:windbell-release .75s ease-out both}
+.windbell-kernel{animation:windbell-kernel .75s ease-in both}
+@keyframes windbell-release{to{transform:translate(22px,-20px) rotate(100deg) scale(.7);opacity:0}}
+@keyframes windbell-kernel{to{transform:translate(1px,18px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.windbell-stem,.windbell-flower{animation:none}}
+html[data-fx-mode="off"] :is(.windbell-stem,.windbell-flower){animation:none}
 
 
 
@@ -5396,11 +5411,13 @@ const HOME_LOOSE_ART={"wardrobe": "media/41291f736d6be074d171e97f.png", "shoe": 
 const HOME_MASTER_SET_COST=68;
 const HOME_MASTER_PRICE={table:12,chair:10,bookshelf:12,rug:16,fireplace:14,plant:10,bed:14,lamp:10};
 const HOME_BASE_INFO={"qinglan/table":[0.104,-0.005],"qinglan/chair":[0.952,-0.024],"qinglan/bookshelf":[0.773,0.113],"qinglan/rug":[0.364,0.006],"qinglan/fireplace":[0.838,0.054],"qinglan/plant":[0.597,0.036],"qinglan/bed":[0.418,0.0],"qinglan/lamp":[0.714,0.0],"senye/table":[0.104,-0.005],"senye/chair":[0.957,-0.022],"senye/bookshelf":[0.782,0.109],"senye/rug":[0.366,0.008],"senye/fireplace":[0.822,0.05],"senye/plant":[0.598,0.039],"senye/bed":[0.407,-0.023],"senye/lamp":[0.705,-0.004],"haiyan/table":[0.101,-0.003],"haiyan/chair":[0.962,-0.019],"haiyan/bookshelf":[0.772,0.114],"haiyan/rug":[0.36,0.006],"haiyan/fireplace":[0.833,0.052],"haiyan/plant":[0.596,0.034],"haiyan/bed":[0.404,-0.011],"haiyan/lamp":[0.712,0.0],"yingfen/table":[0.104,-0.003],"yingfen/chair":[0.952,-0.024],"yingfen/bookshelf":[0.777,0.111],"yingfen/rug":[0.353,0.006],"yingfen/fireplace":[0.814,0.058],"yingfen/plant":[0.606,0.034],"yingfen/bed":[0.415,-0.011],"yingfen/lamp":[0.714,0.0],"anye/table":[0.108,-0.003],"anye/chair":[0.957,-0.022],"anye/bookshelf":[0.777,0.111],"anye/rug":[0.347,0.006],"anye/fireplace":[0.826,0.052],"anye/plant":[0.6,0.034],"anye/bed":[0.429,-0.037],"anye/lamp":[0.699,0.009],"heijin/table":[0.099,-0.002],"heijin/chair":[0.973,-0.014],"heijin/bookshelf":[0.77,0.115],"heijin/rug":[0.333,0.008],"heijin/fireplace":[0.842,0.048],"heijin/plant":[0.603,0.032],"heijin/bed":[0.352,-0.031],"heijin/lamp":[0.696,0.0],"master/table":[0.508,0.0],"master/chair":[0.52,-0.226],"master/bookshelf":[0.816,0.092],"master/rug":[0.35,0.011],"master/fireplace":[0.8,0.092],"master/plant":[0.561,0.039],"master/bed":[0.51,-0.042],"master/lamp":[0.838,0.081],"loose/wardrobe":[0.994,0.003],"loose/shoe":[0.844,0.073],"loose/writing":[0.929,0.0],"loose/desk":[0.343,0.304],"loose/plant_big":[0.574,0.037],"loose/plant_small":[0.696,0.0],"loose/flower_stand":[1.0,0.0],"loose/sideboard":[1.0,0.0]};
+const HOME_FURN_HEIGHT_RATIO={"qinglan/table":0.94937,"qinglan/chair":1.6129,"qinglan/bookshelf":1.47783,"qinglan/rug":0.55453,"qinglan/fireplace":1.15385,"qinglan/plant":1.45631,"qinglan/bed":0.84746,"qinglan/lamp":2.67857,"senye/table":0.94937,"senye/chair":1.6129,"senye/bookshelf":1.48515,"senye/rug":0.55453,"senye/fireplace":1.16279,"senye/plant":1.47059,"senye/bed":0.81301,"senye/lamp":2.67857,"haiyan/table":0.94937,"haiyan/chair":1.6129,"haiyan/bookshelf":1.48515,"haiyan/rug":0.55659,"haiyan/fireplace":1.16279,"haiyan/plant":1.47783,"haiyan/bed":0.8427,"haiyan/lamp":2.7027,"yingfen/table":0.94637,"yingfen/chair":1.6129,"yingfen/bookshelf":1.48515,"yingfen/rug":0.55453,"yingfen/fireplace":1.16279,"yingfen/plant":1.47783,"yingfen/bed":0.85227,"yingfen/lamp":2.67857,"anye/table":0.94937,"anye/chair":1.62162,"anye/bookshelf":1.48515,"anye/rug":0.55351,"anye/fireplace":1.1583,"anye/plant":1.46341,"anye/bed":0.81967,"anye/lamp":2.65487,"heijin/table":0.96154,"heijin/chair":1.63934,"heijin/bookshelf":1.47059,"heijin/rug":0.56391,"heijin/fireplace":1.15385,"heijin/plant":1.47059,"heijin/bed":0.84507,"heijin/lamp":2.67857,"loose/wardrobe":1.65746,"loose/shoe":1.37615,"loose/writing":1.06762,"loose/desk":1.22449,"loose/plant_big":1.38889,"loose/plant_small":1.26582,"loose/flower_stand":2.34375,"loose/sideboard":1.5544,"master/table":0.78534,"master/chair":1.35747,"master/bookshelf":1.49254,"master/rug":0.54446,"master/fireplace":1.2,"master/plant":1.46341,"master/bed":0.81522,"master/lamp":2.7027};
 const HOME_FURN_SCALE={'master/bed':1.2};
 const HOME_ROUND={table:1,plant:1,lamp:1,plant_big:1,plant_small:1,flower_stand:1};
 const HOME_FARM_QUAD=[[448,346],[872,472],[448,684],[30,482]]; // top,right,bottom,left (900x720)
 const HOME_FARM_BG='media/a75c3f937497a92547e36aef.jpg';
 const FARM_CROPS={
+  juanyunling:{"name":"卷云铃","season":2,"limited":"S2","stageMinutes":10,"harvestStage":3,"min":30,"gain":12,"coin":"masterCoins","unit":5,"seedP":5,"seedN":1,"ar":[1.2132701421800949,0.98828125,0.671875,0.62890625],"art":["media/2a752df82bf94420788a4c3c.webp","media/95ee51d9f7ce1c8e6b8edbb2.webp","media/1bee635270fea0f0e6187b00.webp","media/2c7ffbdc91fd6f55713b2f0f.webp"],"stem":"media/ae66292cc5cd4e21a1153197.webp","flower":"media/2ce73a3817ba1653131febd7.webp","emoji":["🌱","🌿","✿"]},
   wheat:{name:'小麦',cost:10,min:5,gain:22,unit:8,seedP:80,seedN:10,emoji:['🌱','🌿','🌾']},
   carrot:{name:'胡萝卜',cost:15,min:8,gain:34,unit:12,seedP:120,seedN:10,emoji:['🌱','🌿','🥕']},
   corn:{name:'玉米',cost:25,min:12,gain:60,unit:20,seedP:200,seedN:10,emoji:['🌱','🌿','🌽']},
@@ -5408,7 +5425,79 @@ const FARM_CROPS={
   jiye:{name:'寂夜浮光',cost:5,min:30,gain:12,coin:'masterCoins',season:1,limited:'S1',unit:5,seedP:5,seedN:1,ar:[0.89, 0.737, 0.733, 0.747],art:["media/fd8aad658f9bd44df3c462b8.png", "media/120f84f077e18c454f1644a1.png", "media/63977b8d1c716c256a6c0c59.png", "media/aebcf6a22aebc53e66528ede.png"],emoji:['🌱','🌿','🪻','✴️']}
 };
 let FARM_SEED='wheat';
-function farmStage(c){ const d=FARM_CROPS[c.t]; if(!d) return 0; const el=(Date.now()-(c.t0||0))/60000; const p=Math.min(1,el/Math.max(1,d.min)); return p>=1?3:(p>=0.66?2:(p>=0.33?1:0)); }
+function farmStage(c){ const d=FARM_CROPS[c.t]; if(!d) return 0; const el=(Date.now()-(c.t0||0))/60000; if(d.stageMinutes)return Math.max(0,Math.min(3,Math.floor(el/d.stageMinutes))); const p=Math.min(1,el/Math.max(1,d.min)); return p>=1?3:(p>=0.66?2:(p>=0.33?1:0)); }
+function farmHarvestReady(c){return farmStage(c)>=(FARM_CROPS[c.t]?.harvestStage??2);}
+function homeFarmPoint(a,b){
+  const q=HOME_FARM_QUAD,u=a/8,v=b/8;
+  return {x:(1-u)*(1-v)*q[0][0]+u*(1-v)*q[1][0]+u*v*q[2][0]+(1-u)*v*q[3][0],
+          y:(1-u)*(1-v)*q[0][1]+u*(1-v)*q[1][1]+u*v*q[2][1]+(1-u)*v*q[3][1]};
+}
+function homeCropDrawing(key,c){
+  const def=FARM_CROPS[c.t];if(!def)return '';
+  const [i,j]=key.split('-').map(Number),p=homeFarmPoint(i+.5,j+.5),st=farmStage(c);
+  let drawing;
+  if(c.t==='juanyunling' && st===3){
+    drawing='<g class="windbell-stem"><image href="'+def.stem+'" x="-8" y="-45" width="30.4" height="45"/>'+
+      '<g transform="translate(2 -42)"><g class="windbell-flower"><image href="'+def.flower+'" x="-18" y="-17.2" width="35" height="32.7"/></g></g></g>';
+  }else if(def.art){
+    const h=[22,44,62,64][st],w=h*def.ar[st];
+    drawing='<image href="'+def.art[st]+'" x="'+(-w/2)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'"'+(st===3?' style="filter:drop-shadow(0 0 6px #7fe3ff88)"':'')+'/>';
+  }else{
+    drawing='<text class="home-crop" y="-4" text-anchor="middle" font-size="30">'+def.emoji[Math.min(st,def.emoji.length-1)]+'</text>';
+  }
+  return '<g data-crop-slot="'+key+'" data-stage="'+st+'" transform="translate('+p.x+' '+(p.y+12)+')">'+drawing+'</g>';
+}
+function homeCropLayer(){
+  const crops=homeCrops();
+  const depth=k=>k.split('-').reduce((sum,v)=>sum+Number(v),0);
+  return Object.keys(crops).filter(k=>/^\d+-\d+$/.test(k)).sort((a,b)=>depth(a)-depth(b)).map(k=>homeCropDrawing(k,crops[k])).join('');
+}
+let homeFarmTimer;
+function homeScheduleFarm(){
+  clearTimeout(homeFarmTimer);
+  const layer=document.querySelector('#homeOverlay .home-plants');
+  if(!layer || document.hidden)return;
+  const now=Date.now();
+  let next=Infinity;
+  for(const c of Object.values(homeCrops())){
+    const d=FARM_CROPS[c.t], st=farmStage(c);
+    if(!d||st>=3)continue;
+    const delay=d.stageMinutes?(st+1)*d.stageMinutes*60000:[.33,.66,1][st]*d.min*60000;
+    next=Math.min(next,Number(c.t0)+delay);
+  }
+  if(Number.isFinite(next))homeFarmTimer=setTimeout(()=>{
+    if(!layer.isConnected)return;
+    layer.innerHTML=homeCropLayer();
+    homeScheduleFarm();
+  },Math.max(1,Math.ceil(next-now)));
+}
+document.addEventListener('visibilitychange',()=>{
+  const layer=document.querySelector('#homeOverlay .home-plants');
+  if(layer && !document.hidden)layer.innerHTML=homeCropLayer();
+  homeScheduleFarm();
+});
+function windbellReward(){
+  const title=titleById('fengjuancanyun');
+  return title && titleCond(title).ok;
+}
+function claimWindbellSeeds(){
+  if(!homeLoad() || HOME.windbellMasterClaimed || !windbellReward())return;
+  addSeeds('juanyunling',5);
+  HOME.windbellMasterClaimed=true;
+  HOME.dex.juanyunling=HOME.dex.juanyunling||{harv:0};
+  if(!homeSave())return;
+  FARM_SEED='juanyunling';homeRender();homeToast('已领取卷云铃种子 ×5');
+}
+function homeWindbellHarvest(i,j){
+  if(!HOME || document.documentElement.dataset.fxMode==='off' || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const layer=document.querySelector('#homeOverlay .home-plants');if(!layer)return;
+  const p=homeFarmPoint(i+.5,j+.5);
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.setAttribute('transform','translate('+p.x+' '+(p.y-30)+')');g.setAttribute('pointer-events','none');
+  g.innerHTML='<g class="windbell-release"><image href="'+FARM_CROPS.juanyunling.flower+'" x="-18" y="-17" width="35" height="33"/></g><circle class="windbell-kernel" r="2.6" fill="#e6c678"/>';
+  layer.after(g);setTimeout(()=>g.remove(),780);
+}
+
 function homeCrops(){ if(!HOME.crops||typeof HOME.crops!=='object') HOME.crops={}; return HOME.crops; }
 
 const HOME_QUALITY={
@@ -5711,53 +5800,83 @@ function homeFindAt(i,j){
   }
   return null;
 }
-function homeRoomPoint(room,cx,cy){
-  const r=room.getBoundingClientRect();
-  const sc=Math.min(r.width/900,r.height/720);
-  const ox=r.left+(r.width-900*sc)/2, oy=r.top+(r.height-720*sc)/2;
-  const sx=(cx-ox)/sc, sy=(cy-oy)/sc;
-  const dx=sx-450, dy=sy-270, det=42*18.5+42*18.5;
-  return {i:(dx*18.5+42*dy)/det, j:(42*dy-18.5*dx)/det};
+const HOME_ROOM_GRID=new DOMMatrix([42,18.5,-42,18.5,450,270]);
+function homeFloorPoint(i,j){return new DOMPoint(i,j).matrixTransform(HOME_ROOM_GRID);}
+function homeRoomPoint(svg,x,y){
+  const screen=svg.getScreenCTM();
+  return screen ? new DOMPoint(x,y).matrixTransform(screen.inverse()).matrixTransform(HOME_ROOM_GRID.inverse()) : null;
+}
+function homePlacementError(i,j,foot,from){
+  if(i<0||j<0||i+foot[0]>10||j+foot[1]>10)return '这里放不下，换个靠里的格子';
+  for(let x=i;x<i+foot[0];x++)for(let y=j;y<j+foot[1];y++){
+    const hit=homeFindAt(x,y);
+    if(hit && hit!==from)return '这块地方被占了';
+  }
+  return '';
+}
+function homeMarkCells(svg,i,j,foot,from){
+  svg.querySelectorAll('[data-drop]').forEach(cell=>cell.removeAttribute('data-drop'));
+  const state=homePlacementError(i,j,foot,from)?'blocked':'fits';
+  for(let x=i;x<i+foot[0];x++)for(let y=j;y<j+foot[1];y++){
+    const cell=svg.querySelector('[data-slot="'+x+'-'+y+'"]');
+    if(cell)cell.dataset.drop=state;
+  }
+}
+function homePlaceFurniture(id,from,i,j){
+  if(!homeLoad())return;
+  const map=homePlacedMap(),target=i+'-'+j;
+  if(!HOME.owned.includes(id) || (from ? map[from]!==id : Object.values(map).includes(id))){
+    homeRender();homeToast('家具位置已变化，请重新选择');return;
+  }
+  const error=homePlacementError(i,j,homeFoot(id),from);
+  if(error){homeRender();homeToast(error);return;}
+  if(from)delete map[from];
+  map[target]=id;
+  if(homeSave()){HOME_EDIT_SEL=target;HOME_SEL=null;}
+  homeRender();
 }
 function homeStartDrag(e,key,id,img){
-  if(!HOME_EDIT) return;
-  e.preventDefault(); e.stopPropagation();
-  const f=homeFoot(id), flat=(id==='rug');
-  const r=img.getBoundingClientRect();
-  const ax=r.left+r.width/2, ay=flat?(r.top+r.height/2):r.bottom;
-  HOME_DRAG={key:key,id:id,f:f,flat:flat,img:img,pid:e.pointerId,sx:e.clientX,sy:e.clientY,ax:ax,ay:ay,moved:false};
-  try{ img.setPointerCapture(e.pointerId); }catch(_){}
+  if(!HOME_EDIT || HOME_SEL || HOME_DRAG || e.button!==0)return;
+  const svg=img.ownerSVGElement, start=homeRoomPoint(svg,e.clientX,e.clientY);
+  if(!start)return;
+  e.preventDefault();e.stopPropagation();
+  const [i,j]=key.split('-').map(Number);
+  HOME_DRAG={key,id,img,svg,i,j,start,sx:e.clientX,sy:e.clientY,pid:e.pointerId,moved:false};
+  try{img.setPointerCapture(e.pointerId);}catch(_){}
   img.classList.add('dragging');
   img.addEventListener('pointermove',homeDragMove);
-  img.addEventListener('pointerup',homeEndDrag);
-  img.addEventListener('pointercancel',homeEndDrag);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])img.addEventListener(name,homeEndDrag);
+}
+function homeDragTarget(d,e){
+  const now=homeRoomPoint(d.svg,e.clientX,e.clientY);
+  if(!now)return null;
+  const di=now.x-d.start.x,dj=now.y-d.start.y;
+  return {i:d.i+Math.round(di),j:d.j+Math.round(dj),dx:HOME_ROOM_GRID.a*di+HOME_ROOM_GRID.c*dj,dy:HOME_ROOM_GRID.b*di+HOME_ROOM_GRID.d*dj};
 }
 function homeDragMove(e){
-  const d=HOME_DRAG; if(!d||e.pointerId!==d.pid) return;
-  const dx=e.clientX-d.sx, dy=e.clientY-d.sy;
-  if(Math.abs(dx)+Math.abs(dy)>4) d.moved=true;
-  d.img.style.transform=(d.flat?'translate(-50%,-50%)':'translate(-50%,-100%)')+' translate('+dx+'px,'+dy+'px)';
+  const d=HOME_DRAG;if(!d||d.pid!==e.pointerId)return;
+  if(!d.moved && Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<4)return;
+  const t=homeDragTarget(d,e);if(!t)return;
+  d.moved=true;
+  d.img.setAttribute('transform','translate('+t.dx+' '+t.dy+')');
+  const key=t.i+'-'+t.j;
+  if(key!==d.preview){d.preview=key;homeMarkCells(d.svg,t.i,t.j,homeFoot(d.id),d.key);}
   e.preventDefault();
 }
 function homeEndDrag(e){
-  const d=HOME_DRAG; if(!d||e.pointerId!==d.pid) return;
-  d.img.removeEventListener('pointermove',homeDragMove);
-  d.img.removeEventListener('pointerup',homeEndDrag);
-  d.img.removeEventListener('pointercancel',homeEndDrag);
-  const dx=e.clientX-d.sx, dy=e.clientY-d.sy;
-  if(!d.moved){ HOME_DRAG=null; HOME_EDIT_SEL=d.key; HOME_SEL=null; homeRender(); return; }
-  const room=d.img.closest('.home-room3d'); const pt=homeRoomPoint(room,d.ax+dx,d.ay+dy);
-  const ti=Math.round(pt.i-(d.flat?d.f[0]/2:d.f[0]));
-  const tj=Math.round(pt.j-(d.flat?d.f[1]/2:d.f[1]));
+  const d=HOME_DRAG;if(!d||d.pid!==e.pointerId)return;
   HOME_DRAG=null;
-  if(ti<0||tj<0||ti+d.f[0]>10||tj+d.f[1]>10){ homeRender(); homeToast('这里放不下，换个位置'); return; }
-  for(let x=0;x<d.f[0];x++) for(let y=0;y<d.f[1];y++){
-    const hit=homeFindAt(ti+x,tj+y);
-    if(hit&&hit!==d.key){ homeRender(); homeToast('这块地方被占了'); return; }
+  d.img.removeEventListener('pointermove',homeDragMove);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])d.img.removeEventListener(name,homeEndDrag);
+  if(d.img.hasPointerCapture(e.pointerId))d.img.releasePointerCapture(e.pointerId);
+  if(e.type!=='pointerup'){homeRender();return;}
+  if(!d.moved && Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<4){
+    HOME_EDIT_SEL=d.key;HOME_SEL=null;homeRender();return;
   }
-  const mp=homePlacedMap(); delete mp[d.key]; mp[ti+'-'+tj]=d.id; HOME_EDIT_SEL=ti+'-'+tj;
-  if(!homeSave()) return; homeRender();
+  const t=homeDragTarget(d,e);
+  if(t)homePlaceFurniture(d.id,d.key,t.i,t.j);else homeRender();
 }
+
 function homeRoomBG(pt,N,M){
   return     '<defs>'+
     '<linearGradient id="wallL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3e2c8"/><stop offset="1" stop-color="#e6ceb0"/></linearGradient>'+
@@ -5871,7 +5990,7 @@ function openSeedDex(){
   if(!ov){ ov=document.createElement('div'); ov.id='seedDexOverlay'; document.body.appendChild(ov); }
   const cards=Object.keys(FARM_CROPS).map(function(id){
     const d=FARM_CROPS[id], n=seedCount(id), h=(HOME.dex[id]&&HOME.dex[id].harv)||0;
-    const known=n>0||h>0;
+    const known=n>0||h>0||(id==='juanyunling' && !!HOME.dex[id]);
     const unit=d.unit||Math.round(d.seedP/(d.seedN||1));
     const hv=(HOME.harvest&&HOME.harvest[id])||0;
     let sell='';
@@ -5885,7 +6004,7 @@ function openSeedDex(){
     return '<div class="seed-card'+(d.season?' season':'')+(known?' known':'')+'">'+
       '<div class="seed-preview">'+(known?seedArtHTML(d,true):'<span class="seed-unk">？</span>')+'</div>'+
       '<div class="seed-name">'+(known?d.name:'未发现')+(d.limited?' <span class="seed-tag">'+d.limited+' 限定</span>':'')+'</div>'+
-      '<div class="seed-meta">种子 ×'+n+(d.season?'':' · 收成 ×'+hv)+' · 已收获 '+h+' 次</div>'+sell+'</div>';
+      '<div class="seed-meta">种子 ×'+n+(d.season?'':' · 收成 ×'+hv)+' · 已收获 '+h+' 次</div>'+(id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · 每阶段 10 分钟<br>30 分钟开花 · 收获 12 大师币</div>':'')+sell+'</div>';
   }).join('');
   ov.innerHTML='<div class="seed-shop-wrap"><div class="seed-shop-head"><b>📦 种子仓库 / 图鉴</b><button id="seedDexClose">✕</button></div>'+
     '<div class="seed-grid">'+cards+'</div>'+
@@ -5899,14 +6018,15 @@ function openSeedDex(){
   ov.querySelectorAll('[data-hsell]').forEach(function(b){ b.onclick=function(){ sellHarvest(b.dataset.hsell); }; });
 }
 function homeFarmBar(){
+  const reward=HOME.windbellMasterClaimed?'':(windbellReward()?'<button id="windbellClaim">领取大师奖励 · 卷云铃 ×5</button>':'<span class="muted">S2 排位达到大师可领卷云铃 ×5</span>');
   const btns=Object.keys(FARM_CROPS).map(function(k){
     const d=FARM_CROPS[k], n=seedCount(k);
-    const lab=d.art?'✨':d.emoji[2];
+    const lab=k==='juanyunling'?'<img class="seed-thumb" src="'+d.art[0]+'" alt="">':d.art?'✨':d.emoji[2];
     return '<button data-seed="'+k+'" class="'+(FARM_SEED===k?'on':'')+(d.season?' season':'')+(n?'':' empty')+'">'+lab+' '+d.name+' <b>×'+n+'</b></button>';
   }).join('');
-  return '<div class="home-farmbar"><span class="muted">🌱 选种子点格子种下</span>'+btns+
+  return '<div class="home-farmbar"><span class="muted">🌱 选种子点格子种下</span>'+reward+btns+
     '<button id="seedShopBtn">🌰 种子商店</button><button id="seedDexBtn">📦 仓库</button>'+
-    '<span class="muted">🪙 普通 <b>'+(HOME.commonCoins||0)+'</b>　🟡 大师 <b>'+(HOME.masterCoins||0)+'</b></span></div>';
+    '<span class="muted">🪙 普通 <b>'+(HOME.commonCoins||0)+'</b>　🟡 大师 <b>'+(HOME.masterCoins||0)+'</b></span>'+(FARM_SEED==='juanyunling'?'<small class="windbell-time">每阶段 10 分钟 · 30 分钟开花<br>收获 12 大师币</small>':'')+'</div>';
 }
 function homeRoomHTML(scene){
   HOME_SCENE=(scene==='farm')?'farm':'room';
@@ -5916,15 +6036,8 @@ function homeRoomHTML(scene){
   const used=Object.keys(placed).map(function(k){return placed[k];});
   const inv=(HOME.owned||[]).filter(function(key){return used.indexOf(key)<0;});
   const N=10, M=10, FN=8, FM=8;
-  const A={x:450,y:270}, U={x:42,y:18.5}, V={x:-42,y:18.5};
-  function pt(a,b){ return {x:A.x+U.x*a+V.x*b, y:A.y+U.y*a+V.y*b}; }
-  const FQ=HOME_FARM_QUAD;
-  function fpt(a,b){
-    const u=a/FN, v=b/FM;
-    return { x:(1-u)*(1-v)*FQ[0][0]+u*(1-v)*FQ[1][0]+u*v*FQ[2][0]+(1-u)*v*FQ[3][0],
-             y:(1-u)*(1-v)*FQ[0][1]+u*(1-v)*FQ[1][1]+u*v*FQ[2][1]+(1-u)*v*FQ[3][1] };
-  }
-  function gpt(a,b){ return isFarm?fpt(a,b):pt(a,b); }
+  const pt=homeFloorPoint;
+  const gpt=isFarm?homeFarmPoint:pt;
   const GN=isFarm?FN:N, GM=isFarm?FM:M;
   let cells='';
   for(let i=0;i<GN;i++) for(let j=0;j<GM;j++){
@@ -5933,7 +6046,11 @@ function homeRoomHTML(scene){
     cells+='<polygon class="home-cell" data-slot="'+i+'-'+j+'" points="'+pts+'"/>';
   }
   let furns='';
-  Object.keys(placed).forEach(function(key){
+  const depth=key=>{
+    const [i,j]=key.split('-').map(Number),f=homeFoot(placed[key]);
+    return (homeParts(placed[key]).pid==='rug'?-100:0)+i+j+f[0]+f[1];
+  };
+  Object.keys(placed).sort((a,b)=>depth(a)-depth(b)).forEach(function(key){
     const mm=key.split('-'); if(mm.length!==2) return;
     const i=+mm[0], j=+mm[1]; if(isNaN(i)||isNaN(j)) return;
     const id=placed[key], pp=homeParts(id), pid=pp.pid, f=homeFoot(id);
@@ -5954,40 +6071,22 @@ function homeRoomHTML(scene){
     }
     const anchorX=roundBase ? (center.x-bi[1]*bw) : ((p2.x+p4.x)/2);
     const flat=(pid==='rug');
-    const pos=flat
-      ? 'left:'+(center.x/900*100).toFixed(2)+'%;top:'+(center.y/720*100).toFixed(2)+'%;width:'+(bw/900*100).toFixed(2)+'%;height:'+(bh/720*100).toFixed(2)+'%;'
-      : 'left:'+(anchorX/900*100).toFixed(2)+'%;top:'+(p3.y/720*100).toFixed(2)+'%;width:'+(bw/900*100).toFixed(2)+'%;';
-    furns+='<img class="home-furn3d'+(flat?' flat':'')+(HOME_EDIT_SEL===key?' sel':'')+'" data-furn-key="'+key+'" data-furn-id="'+id+'" src="'+homeArtOf(pp.sid,pid)+'" style="'+pos+'z-index:'+(10+i+j)+'">';
+    const h=flat?bh:bw*(HOME_FURN_HEIGHT_RATIO[id]||1);
+    const x=(flat?center.x:anchorX)-bw/2, y=flat?center.y-h/2:p3.y-h;
+    furns+='<image class="home-furn3d'+(HOME_EDIT_SEL===key?' sel':'')+'" data-furn-key="'+key+'" data-furn-id="'+id+'" href="'+homeArtOf(pp.sid,pid)+'" x="'+x+'" y="'+y+'" width="'+bw+'" height="'+h+'" preserveAspectRatio="none"/>';
   });
-  let crops='';
-  if(HOME_SCENE==='farm'){
-    const cm=homeCrops();
-    Object.keys(cm).sort(function(a,b){ const A=a.split('-'),B=b.split('-'); return ((+A[0])+(+A[1]))-((+B[0])+(+B[1])); }).forEach(function(k){
-      const mm=k.split('-'); if(mm.length!==2) return;
-      const ci=+mm[0], cj=+mm[1]; if(isNaN(ci)||isNaN(cj)) return;
-      const c=cm[k], def=FARM_CROPS[c.t]; if(!def) return;
-      const p=fpt(ci+0.5,cj+0.5);
-      const st=farmStage(c);
-      if(def.art){
-        const hh=[22,44,62,64][st]||62, ww=hh*(def.ar[st]||0.8);
-        crops+='<image href="'+def.art[st]+'" x="'+(p.x-ww/2).toFixed(1)+'" y="'+(p.y+12-hh).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hh+'" preserveAspectRatio="xMidYMid meet"'+(st===3?' style="filter:drop-shadow(0 0 6px #7fe3ff88)"':'')+'/>';
-      } else {
-        crops+='<text class="home-crop" x="'+p.x.toFixed(1)+'" y="'+(p.y+8).toFixed(1)+'" font-size="30" text-anchor="middle">'+def.emoji[Math.min(st,def.emoji.length-1)]+'</text>';
-      }
-    });
-  }
   const svg='<svg class="home-room-svg" viewBox="0 0 900 720" preserveAspectRatio="xMidYMid meet">'+
     (HOME_SCENE==='farm'?homeFarmBG():homeRoomBG(pt,N,M))+
-    '<g class="home-grid">'+cells+'</g>'+crops+
+    '<g class="home-grid">'+cells+'</g>'+(isFarm?'<g class="home-plants">'+homeCropLayer()+'</g>':furns)+
   '</svg>';
   const editbar=isFarm?'':('<div class="home-editbar"><button id="homeEditBtn">'+(HOME_EDIT?'✅ 完成':'✏️ 编辑')+'</button>'+
     (HOME_EDIT?'<button id="homeRemoveBtn" '+(HOME_EDIT_SEL?'':'disabled')+'>🗑️ 收回</button>':'')+
-    '<span class="muted">'+(HOME_EDIT?'拖动家具到新位置；点家具选中后可收回':'点编辑进入编辑模式')+'</span></div>');
+    '<span class="muted">'+(HOME_EDIT?'拖动家具，或选中后点格子移动':'点编辑进入编辑模式')+'</span></div>');
   const invrow=HOME_EDIT?'<div class="home-invrow">'+(inv.length?inv.map(function(key){const p=homeParts(key),it=homeItem(key);return '<button class="home-invitem '+(HOME_SEL===key?'on':'')+'" data-pick="'+key+'"><img src="'+homeArtOf(p.sid,p.pid)+'"><span>'+homeStyleName(p.sid)+' · '+(it?it.name:p.pid)+'</span></button>';}).join(''):'<span class="muted">没有可放置的家具，先去家具店兑换。</span>')+'</div>':'';
   const farmbar=isFarm?homeFarmBar():'';
   const hint=isFarm?'点格子种下作物；成熟的作物点一下收获。'
     :(HOME_EDIT?'拖动家具；点空位放置选中的家具。':'点 ✏️ 编辑 进入编辑模式。');
-  return farmbar+editbar+'<div class="home-room3d '+(HOME_EDIT?'editing ':'')+(isFarm?'planting ':'')+((HOME_EDIT||HOME_SEL||isFarm)?'show-grid':'')+'">'+svg+furns+'</div>'+
+  return farmbar+editbar+'<div class="home-room3d '+(HOME_EDIT?'editing ':'')+(HOME_SEL?'placing ':'')+(isFarm?'planting ':'')+((HOME_EDIT||HOME_SEL||isFarm)?'show-grid':'')+'">'+svg+'</div>'+
     '<div class="muted">'+hint+'</div>'+(isFarm?'':invrow);
 }
 function farmTap(i,j){
@@ -5996,7 +6095,7 @@ function farmTap(i,j){
   if(c){
     const def=FARM_CROPS[c.t];
     if(!def){ delete cm[key]; if(!homeSave()) return; homeRender(); return; }
-    if(farmStage(c)<2){ homeToast(def.name+'还没成熟，再等等'); return; }
+    if(!farmHarvestReady(c)){ homeToast(def.name+'还没成熟，再等等'); return; }
     if(!HOME.dex[c.t]) HOME.dex[c.t]={harv:0}; HOME.dex[c.t].harv=(HOME.dex[c.t].harv||0)+1;
     delete cm[key];
     if(def.season){
@@ -6007,13 +6106,15 @@ function farmTap(i,j){
       HOME.harvest[c.t]=(HOME.harvest[c.t]||0)+1; if(!homeSave()) return;
       homeToast('收获 '+def.name+' ×1，去仓库卖出（每个 '+def.gain+' 普通币）');
     }
-    homeRender(); return;
+    homeRender();
+    if(c.t==='juanyunling')homeWindbellHarvest(i,j);
+    return;
   }
   const def=FARM_CROPS[FARM_SEED];
   if(seedCount(FARM_SEED)<1){ homeToast(def.name+'种子不够，去种子商店买'); return; }
   const sd=homeSeeds(); sd[FARM_SEED]=sd[FARM_SEED]-1; cm[key]={t:FARM_SEED,t0:Date.now()};
   if(!HOME.dex[FARM_SEED]) HOME.dex[FARM_SEED]={harv:0};
-  if(def.season) HOME.seasonPlanted=(HOME.seasonPlanted||0)+1;
+  if(def.season===1) HOME.seasonPlanted=(HOME.seasonPlanted||0)+1;
   if(!homeSave()) return;
   titleCheck(); homeRender();
 }
@@ -6023,7 +6124,7 @@ function homeRender(){
   ov.innerHTML='<div class="home-wrap"><div class="home-top"><div class="home-title">🏡 家园 '+titleEquippedHTML()+'</div><div class="home-coins">🪙 普通 <b>'+(HOME.commonCoins||0)+'</b>　🟣 王者币 <b>'+HOME.kingCoins+'</b>　🟡 大师币 <b>'+HOME.masterCoins+'</b></div><button id="titleBtn">🏅 称号</button><button id="homeClose">✕</button></div>'+
     homeTabHTML()+(HOME_TAB==='room'?homeRoomHTML('room'):(HOME_TAB==='farm'?homeRoomHTML('farm'):homeShopHTML()))+'</div>';
   const tb=ov.querySelector('#titleBtn'); if(tb) tb.onclick=function(){ openTitles(); };
-  ov.querySelector('#homeClose').onclick=function(){ ov.remove(); renderMode(); };
+  ov.querySelector('#homeClose').onclick=function(){ clearTimeout(homeFarmTimer); ov.remove(); renderMode(); };
   ov.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick=function(){ HOME_TAB=b.dataset.tab; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender(); }; });
   const rf=ov.querySelector('#homeRefresh'); if(rf) rf.onclick=homeRefresh;
   ov.querySelectorAll('[data-buy]').forEach(function(b){ b.onclick=function(){ homeBuy(b.dataset.buy); }; });
@@ -6034,19 +6135,33 @@ function homeRender(){
   const rb=ov.querySelector('#homeRemoveBtn'); if(rb) rb.onclick=function(){ if(!HOME_EDIT_SEL) return; if(!homeLoad()) return; delete homePlacedMap()[HOME_EDIT_SEL]; HOME_EDIT_SEL=null; if(!homeSave()) return; homeRender(); };
   ov.querySelectorAll('[data-furn-key]').forEach(function(img){ img.addEventListener('pointerdown',function(e){ homeStartDrag(e,img.dataset.furnKey,img.dataset.furnId,img); }); });
   ov.querySelectorAll('[data-seed]').forEach(function(b){ b.onclick=function(){ FARM_SEED=b.dataset.seed; homeRender(); }; });
+  const claim=ov.querySelector('#windbellClaim');if(claim)claim.onclick=claimWindbellSeeds;
+  const plants=ov.querySelector('.home-plants');
+  if(plants)plants.onclick=e=>{
+    const crop=e.target.closest('[data-crop-slot]');if(!crop)return;
+    const [i,j]=crop.dataset.cropSlot.split('-').map(Number);farmTap(i,j);
+  };
+  homeScheduleFarm();
   const ssb=ov.querySelector('#seedShopBtn'); if(ssb) ssb.onclick=function(){ openSeedShop(); };
   const sdb=ov.querySelector('#seedDexBtn'); if(sdb) sdb.onclick=function(){ openSeedDex(); };
+  const roomSvg=ov.querySelector('.editing .home-room-svg');
+  if(roomSvg){
+    roomSvg.addEventListener('pointerover',e=>{
+      if(HOME_DRAG)return;
+      const cell=e.target.closest('[data-slot]'),from=HOME_SEL?null:HOME_EDIT_SEL;
+      const id=HOME_SEL||(from&&homePlacedMap()[from]);
+      if(cell&&id){const [i,j]=cell.dataset.slot.split('-').map(Number);homeMarkCells(roomSvg,i,j,homeFoot(id),from);}
+    });
+    roomSvg.addEventListener('pointerleave',()=>{if(!HOME_DRAG)roomSvg.querySelectorAll('[data-drop]').forEach(c=>c.removeAttribute('data-drop'));});
+  }
   ov.querySelectorAll('[data-slot]').forEach(function(b){ b.onclick=function(){
     if(HOME_SCENE==='farm' && !HOME_EDIT){ const sm=b.dataset.slot.split('-'); farmTap(+sm[0],+sm[1]); return; }
     if(!HOME_EDIT) return;
     const mm=b.dataset.slot.split('-'); const i=+mm[0], j=+mm[1]; if(!homeLoad()) return;
     const hit=homeFindAt(i,j);
-    if(hit){ HOME_EDIT_SEL=hit; HOME_SEL=null; homeRender(); return; }
-    if(!HOME_SEL) return;
-    const f=homeFoot(HOME_SEL);
-    if(i+f[0]>10||j+f[1]>10){ homeToast('这里放不下，换个靠里的格子'); return; }
-    for(let x=0;x<f[0];x++) for(let y=0;y<f[1];y++){ if(homeFindAt(i+x,j+y)){ homeToast('这块地方被占了'); return; } }
-    homePlacedMap()[i+'-'+j]=HOME_SEL; HOME_SEL=null; if(!homeSave()) return; homeRender();
+    if(!HOME_SEL && hit){HOME_EDIT_SEL=hit;homeRender();return;}
+    const from=HOME_SEL?null:HOME_EDIT_SEL,id=HOME_SEL||(from && homePlacedMap()[from]);
+    if(id)homePlaceFurniture(id,from,i,j);
   }; });
 }
 
