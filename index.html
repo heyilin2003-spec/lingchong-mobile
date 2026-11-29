@@ -5419,12 +5419,12 @@ let HOME_STYLE='qinglan';function homeLoad(){
   if(!HOME.placed) HOME.placed={};
   if(!HOME.farm||typeof HOME.farm!=='object') HOME.farm={};
   if(!HOME.crops||typeof HOME.crops!=='object') HOME.crops={};
-  if(!HOME.giftV1){ HOME.masterCoins=(HOME.masterCoins||0)+5; HOME.giftV1=true; HOME.giftToast=1; }
+  if(!HOME.giftV1){ HOME.masterCoins=(Number(HOME.masterCoins)||0)+5; HOME.giftV1=true; HOME.giftToast=1; }
   if(typeof HOME.seasonPlanted!=='number') HOME.seasonPlanted=0;
   if(!HOME.seeds||typeof HOME.seeds!=='object') HOME.seeds={};
   if(!HOME.dex||typeof HOME.dex!=='object') HOME.dex={};
   if(!HOME.harvest||typeof HOME.harvest!=='object') HOME.harvest={};
-  if(typeof HOME.commonCoins!=='number') HOME.commonCoins=0;
+  if(typeof HOME.commonCoins!=='number') HOME.commonCoins=Number(HOME.commonCoins)||0;
   Object.keys(HOME.placed).forEach(function(k){ const v=String(HOME.placed[k]); if(v.indexOf('/')<0) HOME.placed[k]='qinglan/'+v; });
   if(!Array.isArray(HOME.shop) || !HOME.shop.length) HOME.shop=homeRollShop();
   if(!HOME.grantAllV2){
@@ -5435,10 +5435,24 @@ let HOME_STYLE='qinglan';function homeLoad(){
   }
   HOME_STYLE = HOME_STYLE_ART[HOME.style] ? HOME.style : 'qinglan';
   const today=new Date().toISOString().slice(0,10);
+  const grantUpdateGift = !HOME.updateGift20261129;
+  if(grantUpdateGift){
+    for(const coin of ['commonCoins','kingCoins','masterCoins','tCoins']){
+      HOME[coin]=(Number(HOME[coin])||0)+150;
+    }
+    HOME.seeds.jiye=(Number(HOME.seeds.jiye)||0)+10;
+    if(!HOME.dex.jiye) HOME.dex.jiye={harv:0};
+    HOME.updateGift20261129=true;
+  }
   if(HOME.lastDaily!==today){ HOME.kingCoins+=20; HOME.lastDaily=today; }
-  homeSave();
+  if(homeSave() && grantUpdateGift){
+    homeToast('更新补偿已到账：普通代币、王者币、大师币、系别币各 150 枚，寂夜浮光种子 10 颗。');
+  }
 }
-function homeSave(){ try{ localStorage.setItem(HOME_KEY,JSON.stringify(HOME)); }catch(e){} }
+function homeSave(){
+  try{ localStorage.setItem(HOME_KEY,JSON.stringify(HOME)); return true; }
+  catch(e){ return false; }
+}
 function homePlacedMap(){ if(!HOME.farm) HOME.farm={}; return HOME_SCENE==='farm'?HOME.farm:HOME.placed; }
 function homeArtOf(sid,pid){ if(sid==='master') return HOME_MASTER_ART[pid]||''; if(sid==='loose') return HOME_LOOSE_ART[pid]||''; const m=HOME_STYLE_ART[sid]||HOME_STYLE_ART.qinglan; return (m&&m[pid])||HOME_ART[pid]||''; }
 function homeArt(id){ const p=homeParts(id); return homeArtOf(p.sid,p.pid); }
