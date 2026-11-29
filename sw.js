@@ -1,4 +1,4 @@
-const CACHE = 'lc-685995b76e9c390c-gift-20261129-s2-title';
+const CACHE = 'lc-685995b76e9c390c-gift-20261129-s2-title-wind-fx';
 const PREFIX = 'lc-scope-' + new URL(self.registration.scope).pathname + ':';
 const STORE = PREFIX + CACHE;
 const ASSETS = ['./index.html', './manifest.json', './icon-180.png', './icon-512.png'];

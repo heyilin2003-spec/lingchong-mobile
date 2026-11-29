@@ -5295,16 +5295,44 @@ body:has(.battle) #homebtn{display:none}
 .title-preview{height:74px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .title-art{height:30px;object-fit:contain}
 .title-art.big{height:62px}
-.title-art.title-banner{width:108px;height:30px;object-fit:cover;object-position:50% 49%;border-radius:4px}
-.title-preview .title-banner{width:min(100%,256px);height:65px}
-.lobby-equipped .title-chip{display:block;margin-top:5px}
+/* S2 wind lettering: the shine follows the transparent strokes. */
+.season-wind-title{position:relative;display:inline-block;vertical-align:middle;width:126px;max-width:100%;line-height:0}
+.season-wind-mist{
+  position:absolute;inset:-29% -7% -21%;pointer-events:none;
+  background-size:112% 415%;background-position:54% 96%;background-repeat:no-repeat;
+  mix-blend-mode:screen;opacity:.78;filter:brightness(1.4) saturate(.84);
+  --wind-cloud:radial-gradient(ellipse 28% 43% at 28% 61%,#000b,transparent 100%),
+               radial-gradient(ellipse 37% 47% at 55% 54%,#000c 6%,#0007 48%,transparent 100%),
+               radial-gradient(ellipse 22% 35% at 77% 40%,#000a,transparent 100%);
+  -webkit-mask-image:var(--wind-cloud);mask-image:var(--wind-cloud)
+}
+.season-wind-ink{position:relative;display:block;width:100%;height:auto}
+.season-wind-sheen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:brightness(1.75) saturate(.65);-webkit-mask:linear-gradient(110deg,transparent 20%,#0007 42%,#000 50%,#0006 58%,transparent 80%) no-repeat;-webkit-mask-size:47% 100%;mask:linear-gradient(110deg,transparent 20%,#0007 42%,#000 50%,#0006 58%,transparent 80%) no-repeat;mask-size:47% 100%;animation:title-wind-sheen 6.4s ease-in-out infinite}
+.season-wind-title::before,.season-wind-title::after{content:"";position:absolute;pointer-events:none;bottom:2%;left:4%;width:82%;height:28%;border-bottom:1px solid #a8e4dc;border-radius:0 0 75% 65%;transform-origin:15% 70%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36%,#000 63%,transparent);mask-image:linear-gradient(90deg,transparent,#000 36%,#000 63%,transparent);opacity:0;animation:title-wind-trail 6.4s ease-out infinite}
+.season-wind-title::after{left:33%;width:58%;bottom:1%;height:21%;border-color:#71bfb6;animation-delay:.16s}
+@keyframes title-wind-sheen{
+  0%,54%{opacity:0;-webkit-mask-position:-100% 50%;mask-position:-100% 50%}
+  58%{opacity:.95}80%{opacity:.85}
+  85%,100%{opacity:0;-webkit-mask-position:200% 50%;mask-position:200% 50%}
+}
+@keyframes title-wind-trail{
+  0%,54%{opacity:0;transform:translateX(-12%) rotate(-4deg) scaleX(.4)}65%{opacity:.65}86%,100%{opacity:0;transform:translateX(14%) rotate(-5deg) scaleX(1)}
+}
+.title-preview .season-wind-title{width:min(100%,268px)}
+.title-card:has(.season-wind-title){background:transparent;border-color:transparent;box-shadow:none}
+.lobby-equipped .title-chip{display:block;margin:5px 0 0}
 .lobby-equipped .title-art{display:block;width:clamp(150px,28vw,340px);height:auto;max-width:100%}
-.lobby-equipped .title-banner{aspect-ratio:4 / 1;height:auto;border:1px solid #75999566}
+.lobby-equipped .season-wind-title{width:clamp(165px,29vw,348px)}
 @media(orientation:landscape) and (max-height:540px){
   .lobby-equipped .title-chip{margin-top:1px}
   .lobby-equipped .lobby-eyebrow{font-size:9px;line-height:1.1}
   .lobby-equipped .title-art{width:clamp(122px,35dvh,186px);max-height:10dvh}
+  .lobby-equipped .season-wind-title{width:clamp(138px,45dvh,215px)}
 }
+@media(prefers-reduced-motion:reduce){
+  .season-wind-sheen,.season-wind-title::before,.season-wind-title::after{display:none}
+}
+html[data-fx-mode="off"] .season-wind-sheen,html[data-fx-mode="off"] .season-wind-title::before,html[data-fx-mode="off"] .season-wind-title::after,html[data-fx-mode="mid"] .season-wind-title::after{display:none}
 .title-text{font-family:"Songti SC","STKaiti",serif;font-size:26px;letter-spacing:.18em;background:linear-gradient(180deg,#fff3cd,#e8c97a 55%,#a97c3f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .title-text.big{font-size:34px}
 .title-name{color:#f3e6c8;font-weight:700}
@@ -5984,7 +6012,8 @@ function titleCheck(){
   return changed;
 }
 function titleArtHTML(t,big){
-  if(t.art) return '<img class="title-art'+(big?' big':'')+(t.banner?' title-banner':'')+'" alt="'+t.name+'" src="'+t.art+'">';
+  if(t.windArt) return `<span class="season-wind-title"><span class="season-wind-mist" aria-hidden="true" style="background-image:url('${t.mistArt}')"></span><img class="season-wind-ink" alt="${t.name}" src="${t.art}"><img class="season-wind-sheen" alt="" aria-hidden="true" src="${t.art}"></span>`;
+  if(t.art) return '<img class="title-art'+(big?' big':'')+'" alt="'+t.name+'" src="'+t.art+'">';
   return '<span class="title-text'+(big?' big':'')+'">'+t.name+'</span>';
 }
 function openTitles(){
@@ -6083,6 +6112,7 @@ renderMode();
 
   var LS = 'lingchong_fxpro_mode';
   var MODE = localStorage.getItem(LS) || 'high';
+  document.documentElement.dataset.fxMode = MODE;
   function density() { return MODE === 'high' ? 1 : MODE === 'mid' ? 0.45 : 0; }
 
   /* ---------------- 画布 ---------------- */
@@ -6745,7 +6775,7 @@ renderMode();
     b.onmouseleave = function () { b.style.opacity = .35; b.style.color = '#8fa0c0'; b.style.background = 'rgba(20,29,48,.62)'; };
     b.onclick = function () {
       MODE = MODE === 'high' ? 'mid' : MODE === 'mid' ? 'off' : 'high';
-      localStorage.setItem(LS, MODE); window.BattleWeatherLandscape?.settingsChanged();
+      localStorage.setItem(LS, MODE); document.documentElement.dataset.fxMode = MODE; window.BattleWeatherLandscape?.settingsChanged();
       b.textContent = LAB[MODE];
       if (MODE === 'off') parts.length = 0;wakeLoop();
     };
@@ -6755,7 +6785,7 @@ renderMode();
   /* 调试/截图用的小接口（不影响游戏） */
   window.FXPRO = {
     burst: burst, heal: healFx, parts: parts, petBox: petBox, pal: pal,
-    setMode: function (m) { MODE = m; localStorage.setItem(LS, m); window.BattleWeatherLandscape?.settingsChanged(); wakeLoop(); var c = document.getElementById('fxproChip'); if (c) c.textContent = { high: '✨ 特效 强', mid: '✨ 特效 中', off: '✨ 特效 关' }[m]; },
+    setMode: function (m) { MODE = m; localStorage.setItem(LS, m); document.documentElement.dataset.fxMode = m; window.BattleWeatherLandscape?.settingsChanged(); wakeLoop(); var c = document.getElementById('fxproChip'); if (c) c.textContent = { high: '✨ 特效 强', mid: '✨ 特效 中', off: '✨ 特效 关' }[m]; },
     slash: screenSlash, mark: markBig, detect: detectBig,
     pause: function () { manualPause=true;stopLoop(); },
     running: function(){return running;},
@@ -9354,8 +9384,9 @@ const ARENA_TOURNAMENTS = [{
   try { migrated = migrateRank(); } catch (e) { console.error('[赛季] 迁移失败', e); }
 
   TITLES.push({
-    id:'fengjuancanyun',name:'风卷残云',season:'S2',banner:true,claim:true,
-    art:'media/8cf43fd28201fef0775f6d91.jpg',
+    id:'fengjuancanyun',name:'风卷残云',season:'S2',windArt:true,claim:true,
+    mistArt:'media/8cf43fd28201fef0775f6d91.jpg',
+    art:'media/38fb354881f3c5bd1377fb9f.png',
     cond:function(){
       const best=Math.max(RANK.best||0,RANK.points||0);
       const master=RANK_TIERS.find(t=>t.key==='master');
