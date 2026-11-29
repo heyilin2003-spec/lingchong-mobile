@@ -5245,6 +5245,16 @@ body:has(.battle) #homebtn{display:none}
 .title-preview{height:74px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
 .title-art{height:30px;object-fit:contain}
 .title-art.big{height:62px}
+.title-art.title-banner{width:108px;height:30px;object-fit:cover;object-position:50% 49%;border-radius:4px}
+.title-preview .title-banner{width:min(100%,256px);height:65px}
+.lobby-equipped .title-chip{display:block;margin-top:5px}
+.lobby-equipped .title-art{display:block;width:clamp(150px,28vw,340px);height:auto;max-width:100%}
+.lobby-equipped .title-banner{aspect-ratio:4 / 1;height:auto;border:1px solid #75999566}
+@media(orientation:landscape) and (max-height:540px){
+  .lobby-equipped .title-chip{margin-top:1px}
+  .lobby-equipped .lobby-eyebrow{font-size:9px;line-height:1.1}
+  .lobby-equipped .title-art{width:clamp(122px,35dvh,186px);max-height:10dvh}
+}
 .title-text{font-family:"Songti SC","STKaiti",serif;font-size:26px;letter-spacing:.18em;background:linear-gradient(180deg,#fff3cd,#e8c97a 55%,#a97c3f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .title-text.big{font-size:34px}
 .title-name{color:#f3e6c8;font-weight:700}
@@ -5892,7 +5902,23 @@ const TITLE_KEY='lc_titles_v1';
 let TITLE_SAVE={owned:[],equipped:''};
 function titleLoad(){ try{ const d=JSON.parse(localStorage.getItem(TITLE_KEY)||'null'); TITLE_SAVE=d&&typeof d==='object'?d:{}; }catch(e){ TITLE_SAVE={}; }
   if(!Array.isArray(TITLE_SAVE.owned)) TITLE_SAVE.owned=[]; if(typeof TITLE_SAVE.equipped!=='string') TITLE_SAVE.equipped=''; }
-function titleSave(){ try{ localStorage.setItem(TITLE_KEY,JSON.stringify(TITLE_SAVE)); }catch(e){} }
+function titleSave(){
+  try{ localStorage.setItem(TITLE_KEY,JSON.stringify(TITLE_SAVE)); }catch(e){}
+  const bridge=window.webkit?.messageHandlers?.bridge;
+  if(bridge) bridge.postMessage({action:'saveTitles',owned:TITLE_SAVE.owned,equipped:TITLE_SAVE.equipped});
+  refreshLobbyTitle();
+}
+function restoreAppTitles(owned,equipped,restoreS1){
+  titleLoad();
+  const restored=owned.filter(id=>titleById(id));
+  if(restoreS1) restored.push('jiye');
+  TITLE_SAVE.owned=[...new Set([...TITLE_SAVE.owned,...restored])];
+  if(equipped && TITLE_SAVE.owned.includes(equipped)) TITLE_SAVE.equipped=equipped;
+  if(!TITLE_SAVE.equipped && restoreS1) TITLE_SAVE.equipped='jiye';
+  if(!TITLE_SAVE.owned.length) return;
+  titleSave();
+  if(document.getElementById('titleOverlay')) openTitles();
+}
 function titleRankPts(){ try{ return (typeof RANK!=='undefined'&&RANK)?(RANK.points||0):0; }catch(e){ return 0; } }
 const TITLES=[
   {id:'jiye',name:'寂夜浮光',art:'media/8ab9a26cfc204887369dfe2e.png',season:'S1',
@@ -5903,12 +5929,12 @@ function titleById(id){ return TITLES.filter(function(t){return t.id===id;})[0];
 function titleCond(t){ try{ return t.cond(); }catch(e){ return {ok:false,text:'',now:''}; } }
 function titleCheck(){
   titleLoad(); let changed=false;
-  TITLES.forEach(function(t){ if(titleCond(t).ok && TITLE_SAVE.owned.indexOf(t.id)<0){ TITLE_SAVE.owned.push(t.id); changed=true; homeToast('获得称号「'+t.name+'」'); } });
+  TITLES.forEach(function(t){ if(!t.claim && titleCond(t).ok && TITLE_SAVE.owned.indexOf(t.id)<0){ TITLE_SAVE.owned.push(t.id); changed=true; homeToast('获得称号「'+t.name+'」'); } });
   if(changed){ titleSave(); }
   return changed;
 }
 function titleArtHTML(t,big){
-  if(t.art) return '<img class="title-art'+(big?' big':'')+'" src="'+t.art+'">';
+  if(t.art) return '<img class="title-art'+(big?' big':'')+(t.banner?' title-banner':'')+'" alt="'+t.name+'" src="'+t.art+'">';
   return '<span class="title-text'+(big?' big':'')+'">'+t.name+'</span>';
 }
 function openTitles(){
@@ -5921,17 +5947,34 @@ function openTitles(){
       '<div class="title-preview">'+titleArtHTML(t,true)+'</div>'+
       '<div class="title-name">'+t.name+(t.season?' <span class="title-season">'+t.season+'</span>':'')+'</div>'+
       '<div class="title-cond">'+c.text+'<br><span class="muted">'+c.now+'</span></div>'+
-      (own?('<button data-title-eq="'+t.id+'"'+(eq?' disabled':'')+'>'+(eq?'已佩戴':'佩戴')+'</button>'):'<span class="title-lock">🔒 未解锁</span>')+
+      (own?('<button data-title-eq="'+t.id+'"'+(eq?' disabled':'')+'>'+(eq?'已佩戴':'佩戴')+'</button>'):(t.claim && c.ok?'<button data-title-claim="'+t.id+'">领取称号</button>':'<span class="title-lock">🔒 未解锁</span>'))+
       '</div>';
   }).join('');
   ov.innerHTML='<div class="title-wrap"><div class="title-head"><b>🏅 称号</b><button id="titleClose">✕</button></div>'+
     '<div class="title-grid">'+cards+'</div></div>';
-  ov.querySelector('#titleClose').onclick=function(){ ov.remove(); };
+  ov.querySelector('#titleClose').onclick=function(){ ov.remove(); if(document.getElementById('homeOverlay')) homeRender(); };
+  ov.querySelectorAll('[data-title-claim]').forEach(function(b){ b.onclick=function(){
+    const t=titleById(b.dataset.titleClaim);
+    titleLoad();
+    if(t?.claim && titleCond(t).ok && !TITLE_SAVE.owned.includes(t.id)){
+      TITLE_SAVE.owned.push(t.id); titleSave(); homeToast('已领取「'+t.name+'」');
+    }
+    openTitles();
+  }; });
   ov.querySelectorAll('[data-title-eq]').forEach(function(b){ b.onclick=function(){ TITLE_SAVE.equipped=b.dataset.titleEq; titleSave(); openTitles(); }; });
 }
 function titleEquippedHTML(){
-  titleLoad(); const t=titleById(TITLE_SAVE.equipped); if(!t) return '';
-  return '<span class="title-chip">'+titleArtHTML(t,false)+'</span>';
+  titleLoad();
+  const t=TITLE_SAVE.owned.includes(TITLE_SAVE.equipped) && titleById(TITLE_SAVE.equipped);
+  return t?'<span class="title-chip">'+titleArtHTML(t,false)+'</span>':'';
+}
+function refreshLobbyTitle(){
+  const slot=document.querySelector('#modeScreen .lobby-equipped');
+  if(!slot) return;
+  const art=titleEquippedHTML();
+  slot.hidden=!art;
+  slot.previousElementSibling.hidden=!!art;
+  slot.innerHTML=art?'<div class="lobby-eyebrow">已佩戴称号</div>'+art:'';
 }
 function openHome(){ if(document.querySelector('.battle')) return; homeLoad(); HOME_TAB='shop'; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender();
   if(HOME.giftToast){ delete HOME.giftToast; homeSave(); setTimeout(function(){ homeToast('🎁 新人福利 +5 大师币 已到账'); },500); } }
@@ -8200,7 +8243,7 @@ const ARENA_TOURNAMENTS = [{
     var m = document.getElementById('modeScreen'); if (!m) return;
     m.innerHTML =
       '<div class="mode-title">灵 宠 对 决</div><div class="mode-sub">SELECT MODE</div>' +
-      '<div class="lobby-hero"><div class="lobby-copy"><div class="lobby-eyebrow">SPIRIT ARENA · 灵宠竞技场</div><h2>以谋略，决胜负。</h2><p>集结你的灵宠阵容<br>让每一次选择，成为制胜的一步。</p></div><div class="lobby-art" aria-hidden="true">' + petIcon(PETS.find(function(p){return p.id==='lion';}) || PETS[0], 210) + '</div></div>' +
+      '<div class="lobby-hero"><div class="lobby-copy"><div class="lobby-default"><div class="lobby-eyebrow">SPIRIT ARENA · 灵宠竞技场</div><h2>以谋略，决胜负。</h2><p>集结你的灵宠阵容<br>让每一次选择，成为制胜的一步。</p></div><div class="lobby-equipped" hidden></div></div><div class="lobby-art" aria-hidden="true">' + petIcon(PETS.find(function(p){return p.id==='lion';}) || PETS[0], 210) + '</div></div>' +
       '<div class="nav-grid home-modes">' +
       '<button class="mode-btn fight" id="navRank"><b>排位对战</b><small>' + tierLine() + '</small></button>' +
       '<button class="mode-btn pvp" id="navNormal"><b>普通对战</b><small>选 6 只 · 自选技能 · 不看段位</small></button>' +
@@ -8211,6 +8254,7 @@ const ARENA_TOURNAMENTS = [{
       '</div>' +
       '<div class="nav-foot">灵宠对决 · 策略构筑 / 回合竞技</div>';
 
+    refreshLobbyTitle();
     var go = function (fn) {
       return function () { var s = document.getElementById('modeScreen'); if (s) s.remove(); scrub(); fn(); };
     };
@@ -9223,7 +9267,7 @@ const ARENA_TOURNAMENTS = [{
   }
 
   /* ---------- 1. S1 达标的人先补发称号，再绝版（祖父条款） ---------- */
-  try { if (typeof titleCheck === 'function') titleCheck(); } catch (e) { }
+  try { if (ST.rankSeason!==S2.id && typeof titleCheck === 'function') titleCheck(); } catch (e) { }
 
   /* ---------- 2. 赛季迁移：排位清零，S1 存历史 ---------- */
   function migrateRank() {
@@ -9258,6 +9302,19 @@ const ARENA_TOURNAMENTS = [{
   }
   var migrated = false;
   try { migrated = migrateRank(); } catch (e) { console.error('[赛季] 迁移失败', e); }
+
+  TITLES.push({
+    id:'fengjuancanyun',name:'风卷残云',season:'S2',banner:true,claim:true,
+    art:'media/8cf43fd28201fef0775f6d91.jpg',
+    cond:function(){
+      const best=Math.max(RANK.best||0,RANK.points||0);
+      const master=RANK_TIERS.find(t=>t.key==='master');
+      return {ok:ST.rankSeason===S2.id && best>=master.min,
+        text:'S2 排位达到大师（'+master.min+' 分）即可领取',now:'本季最高 '+best+' 分'};
+    }
+  });
+
+  refreshLobbyTitle();
 
   /* ---------- 3. S1 赛季种子下架 ---------- */
   try {
