@@ -5805,10 +5805,14 @@ html[data-fx-mode="off"] .season-wind-leaf,html[data-fx-mode="mid"] .season-wind
 .seed-card button{background:#ffd77a;color:#2a2218;border:0;border-radius:9px;padding:6px 12px;font-weight:700}
 .home-farmbar button.empty{opacity:.55}
 .seed-qty{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0}
-.seed-qty button{width:26px;height:24px;border-radius:7px;border:1px solid #3b4b63;background:#1a2332;color:#c9d6ea;font-weight:700}
+.seed-qty button{width:42px;height:40px;padding:0;touch-action:manipulation;border-radius:7px;border:1px solid #3b4b63;background:#1a2332;color:#c9d6ea;font-weight:700}
 .seed-qty span{font-size:12px;color:#e8dcbf;min-width:44px}
+.seed-qty[hidden]{display:none}
+.seed-shop-wrap button:disabled{opacity:.45;cursor:default}
+.seed-card>button{min-height:40px;touch-action:manipulation}
+#seedShopOverlay~.toast,#seedDexOverlay~.toast{z-index:266;pointer-events:none}
 .seed-qty-top{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#9fb0c8}
-.seed-qty-top button{width:26px;height:24px;border-radius:7px;border:1px solid #3b4b63;background:#1a2332;color:#c9d6ea}
+.seed-qty-top button{width:40px;height:36px;padding:0;touch-action:manipulation;border-radius:7px;border:1px solid #3b4b63;background:#1a2332;color:#c9d6ea}
 
 
 .home-room3d.planting .home-cell{opacity:.45;stroke:#8fe0a6;fill:rgba(140,220,160,.08)}
@@ -5926,7 +5930,7 @@ const FARM_CROPS={
   carrot:{name:'胡萝卜',cost:15,min:8,gain:34,unit:12,seedP:120,seedN:10,emoji:['🌱','🌿','🥕']},
   corn:{name:'玉米',cost:25,min:12,gain:60,unit:20,seedP:200,seedN:10,emoji:['🌱','🌿','🌽']},
   pumpkin:{name:'南瓜',cost:40,min:20,gain:100,unit:32,seedP:320,seedN:10,emoji:['🌱','🌿','🎃']},
-  jiye:{name:'寂夜浮光',cost:5,min:30,gain:12,coin:'masterCoins',season:1,limited:'S1',unit:5,seedP:5,seedN:1,ar:[0.89, 0.737, 0.733, 0.747],art:["media/fd8aad658f9bd44df3c462b8.png", "media/120f84f077e18c454f1644a1.png", "media/63977b8d1c716c256a6c0c59.png", "media/aebcf6a22aebc53e66528ede.png"],emoji:['🌱','🌿','🪻','✴️']}
+  jiye:{name:'寂夜浮光',cost:5,min:30,gain:12,coin:'masterCoins',season:1,retired:true,limited:'S1 · 已绝版',unit:5,seedP:5,seedN:1,ar:[0.89, 0.737, 0.733, 0.747],art:["media/fd8aad658f9bd44df3c462b8.png", "media/120f84f077e18c454f1644a1.png", "media/63977b8d1c716c256a6c0c59.png", "media/aebcf6a22aebc53e66528ede.png"],emoji:['🌱','🌿','🪻','✴️']}
 };
 let FARM_SEED='wheat';
 function farmStage(c){ const d=FARM_CROPS[c.t]; if(!d) return 0; const el=(Date.now()-(c.t0||0))/60000; if(d.stageMinutes)return Math.max(0,Math.min(3,Math.floor(el/d.stageMinutes))); const p=Math.min(1,el/Math.max(1,d.min)); return p>=1?3:(p>=0.66?2:(p>=0.33?1:0)); }
@@ -6235,7 +6239,7 @@ function homeTokenDrop(win, ranked){
 // 家园养成随钱包存档。试炼塔只读取等级，不写入或重置养成资料。
 const HomeCompanion=(()=>{
   const cost=150, maxLevel=100;
-  const art={walk:'media/3bc63f7a3736094a2b7662f8.webp',pet:'media/14dcf9bbb1423afc7c803c5e.webp'};
+  const art={walk:'media/3bc63f7a3736094a2b7662f8.webp',pet:'media/6e4e5a37bd6ae0e65a2b894c.webp'};
   const petTiming=[100, 80, 80, 80, 90, 90, 90, 90, 100, 120, 130, 150, 150, 120, 110, 100, 90, 90, 90, 110];
   const petLength=petTiming.reduce((sum,v)=>sum+v,0);
   let roomFrame=0,dayTimer=0;
@@ -6672,124 +6676,162 @@ function homeCropWrite(commit){
   return commit();
 }
 function homeSeeds(){ if(!HOME.seeds||typeof HOME.seeds!=='object') HOME.seeds={}; return HOME.seeds; }
-function seedCount(id){ return homeSeeds()[id]||0; }
-function addSeeds(id,n){ const s=homeSeeds(); s[id]=(s[id]||0)+n; }
+function seedCount(id){ const n=Number(homeSeeds()[id]); return Number.isSafeInteger(n)&&n>0?n:0; }
+function addSeeds(id,n){ homeSeeds()[id]=seedCount(id)+n; }
 let SEED_QTY=10;
+function seedOnSale(id){
+  const crop=FARM_CROPS[id];
+  return Object.prototype.hasOwnProperty.call(FARM_CROPS,id) && !crop.season && !crop.retired;
+}
 function seedShopRoll(){
-  const normal=Object.keys(FARM_CROPS).filter(function(k){ return !FARM_CROPS[k].season; });
-  const out=[];
-  for(let i=0;i<6;i++) out.push(normal[Math.floor(Math.random()*normal.length)]);
-  if(Math.random()<0.10) out[Math.floor(Math.random()*out.length)]='jiye';
-  return out;
+  const choices=Object.keys(FARM_CROPS).filter(seedOnSale);
+  return Array.from({length:6},()=>choices[Math.floor(Math.random()*choices.length)]);
 }
 function seedArtHTML(d,big){
-  if(d.art) return '<img class="seed-art'+(big?' big':'')+'" src="'+d.art[3]+'">';
+  if(d.art) return '<img class="seed-art'+(big?' big':'')+'" src="'+d.art[3]+'" alt="">';
   return '<span class="seed-emoji'+(big?' big':'')+'">'+d.emoji[2]+'</span>';
 }
-function openSeedShop(){
-  if(!homeLoad()) return;
-  if(!Array.isArray(HOME.seedShop)||!HOME.seedShop.length){ HOME.seedShop=seedShopRoll(); if(!homeSave()) return; }
-  let ov=document.getElementById('seedShopOverlay');
-  if(!ov){ ov=document.createElement('div'); ov.id='seedShopOverlay'; document.body.appendChild(ov); }
-  const cards=HOME.seedShop.map(function(id,idx){
-    const d=FARM_CROPS[id], season=!!d.season, icon=season?'🟡':'🪙';
-    const unit=d.unit||Math.round(d.seedP/(d.seedN||1));
-    const total=unit*SEED_QTY;
-    return '<div class="seed-card'+(season?' season':'')+'">'+
-      '<div class="seed-preview">'+seedArtHTML(d,true)+'</div>'+
-      '<div class="seed-name">'+d.name+(season?' <span class="seed-tag">S1 限定</span>':'')+'</div>'+
-      '<div class="seed-meta">'+(season?'季节种子 · 生长 '+d.min+' 分钟':'普通种子 · 生长 '+d.min+' 分钟')+'<br>单价 '+unit+' '+icon+' · 喂养 +'+cropFeedXP(d)+' 经验</div>'+
-      '<div class="seed-qty"><button data-qminus="'+idx+'">−</button><span>×'+SEED_QTY+'</span><button data-qplus="'+idx+'">＋</button></div>'+
-      '<button data-buyseed="'+idx+'">'+icon+' '+total+'</button></div>';
-  }).join('');
-  ov.innerHTML='<div class="seed-shop-wrap"><div class="seed-shop-head"><b>🌰 种子商店</b><button id="seedShopClose">✕</button></div>'+
-    '<div class="seed-shop-bar"><span class="muted">🪙 普通币 <b>'+(HOME.commonCoins||0)+'</b>　🟡 大师币 <b>'+(HOME.masterCoins||0)+'</b></span>'+
-    '<span class="seed-qty-top">数量 <button id="seedQtyMinus">−</button><b>×'+SEED_QTY+'</b><button id="seedQtyPlus">＋</button></span>'+
-    '<button id="seedShopRefresh">🔄 刷新 10 普通币</button></div>'+
-    '<div class="seed-grid">'+cards+'</div>'+
-    '<div class="muted" style="margin-top:8px">普通种子一次买 10 颗 · 刷新有 10% 概率刷出赛季种子「寂夜浮光」</div></div>';
-  ov.querySelector('#seedShopClose').onclick=function(){ ov.remove(); };
-  ov.querySelector('#seedShopRefresh').onclick=function(){
-    if(!homeLoad()) return;
-    if((HOME.commonCoins||0)<10){ homeToast('普通代币不够，刷新要 10'); return; }
-    HOME.commonCoins-=10; HOME.seedShop=seedShopRoll(); if(!homeSave()) return; openSeedShop(); homeRender();
-  };
-  ov.querySelectorAll('[data-buyseed]').forEach(function(b){ b.onclick=function(){ buySeedSlot(+b.dataset.buyseed); }; });
-  const qm=ov.querySelector('#seedQtyMinus'), qp=ov.querySelector('#seedQtyPlus');
-  if(qm) qm.onclick=function(){ SEED_QTY=Math.max(1,SEED_QTY-(SEED_QTY>10?5:1)); openSeedShop(); };
-  if(qp) qp.onclick=function(){ SEED_QTY=Math.min(99,SEED_QTY+(SEED_QTY>=10?5:1)); openSeedShop(); };
-  ov.querySelectorAll('[data-qminus]').forEach(function(b){ b.onclick=function(){ SEED_QTY=Math.max(1,SEED_QTY-(SEED_QTY>10?5:1)); openSeedShop(); }; });
-  ov.querySelectorAll('[data-qplus]').forEach(function(b){ b.onclick=function(){ SEED_QTY=Math.min(99,SEED_QTY+(SEED_QTY>=10?5:1)); openSeedShop(); }; });
+function seedUnit(crop){return crop.unit||Math.round(crop.seedP/(crop.seedN||1));}
+function syncSeedTrade(){
+  for(const ov of document.querySelectorAll('#seedShopOverlay,#seedDexOverlay'))ov.updateMarket();
+  for(const b of document.querySelectorAll('[data-home-balance]'))b.textContent=HOME[b.dataset.homeBalance]||0;
+  for(const b of document.querySelectorAll('.home-farmbar [data-seed]')){
+    const count=seedCount(b.dataset.seed);
+    b.querySelector('b').textContent='×'+count;
+    b.classList.toggle('empty',count===0);
+  }
 }
-function buySeedSlot(idx){
-  const displayed=(HOME.seedShop||[])[idx];
-  if(!homeLoad()) return;
-  const id=(HOME.seedShop||[])[idx];
-  if(!id || id!==displayed){ openSeedShop(); return; }
-  const d=FARM_CROPS[id], season=!!d.season;
-  const unit=d.unit||Math.round(d.seedP/(d.seedN||1));
-  const qty=season?Math.min(SEED_QTY,10):SEED_QTY;
-  const total=unit*qty;
-  const coin=season?'masterCoins':'commonCoins', cname=season?'大师币':'普通代币';
-  if((HOME[coin]||0)<total){ homeToast(cname+'不够，'+d.name+'×'+qty+'要 '+total); return; }
-  HOME[coin]-=total; addSeeds(id,qty);
-  if(!HOME.dex[id]) HOME.dex[id]={harv:0};
-  if(!homeSave()) return; homeToast('购买 '+d.name+' ×'+qty);
-  openSeedShop(); homeRender();
+function seedTransaction(change){
+  return homeCropWrite(()=>{
+    if(!homeLoad())return;
+    const message=change();
+    if(message && homeSave())homeToast(message);
+    syncSeedTrade();
+  });
 }
-function sellSeeds(id){
-  if(!homeLoad()) return; const d=FARM_CROPS[id]; if(!d||!d.season) return;
-  const n=Math.min(SEED_QTY, seedCount(id)); if(n<1){ homeToast('没有种子可卖'); return; }
-  const unit=d.unit||5;
-  const gain=unit*n;
-  const sd=homeSeeds(); sd[id]=sd[id]-n; HOME.masterCoins=(HOME.masterCoins||0)+gain;
-  if(!homeSave()) return; homeToast('卖出种子 '+d.name+' ×'+n+' +'+gain+' 大师币');
-  openSeedDex(); homeRender();
+function buySeedSlot(idx,quantity=SEED_QTY,displayed=HOME.seedShop?.[idx]){
+  return seedTransaction(()=>{
+    const id=HOME.seedShop?.[idx];
+    if(!seedOnSale(id)||id!==displayed){homeToast('货架已更新，请重新选择');return;}
+    if(!Number.isInteger(quantity)||quantity<1||quantity>99)return;
+    const crop=FARM_CROPS[id],total=quantity*seedUnit(crop);
+    if(HOME.commonCoins<total){homeToast('普通币不足，购买需要 '+total+' 普通币');return;}
+    HOME.commonCoins-=total;addSeeds(id,quantity);
+    if(!HOME.dex[id])HOME.dex[id]={harv:0};
+    return '已购买 '+crop.name+'种子 ×'+quantity+'，花费 '+total+' 普通币';
+  });
 }
-function sellHarvest(id){
-  const quantity=SEED_QTY;
-  return homeCropWrite(()=>sellHarvestNow(id,quantity));
+function sellFarmItem(id,quantity,seed){
+  return seedTransaction(()=>{
+    const crop=FARM_CROPS[id];
+    if(!crop || !!crop.season!==seed || !Number.isInteger(quantity) || quantity<1 || quantity>99)return;
+    const have=seed?seedCount(id):homeHarvestCount(HOME,id);
+    if(quantity>have){homeToast('库存已变化，剩余 '+have+' 份，请重新选择');return;}
+    const coin=seed?'masterCoins':'commonCoins',gain=quantity*(seed?seedUnit(crop):crop.gain);
+    if(seed)addSeeds(id,-quantity);else HOME.harvest[id]=have-quantity;
+    HOME[coin]+=gain;
+    if(!HOME.dex[id])HOME.dex[id]={harv:0};
+    return '已卖出 '+crop.name+(seed?'种子':'收成')+' ×'+quantity+'，获得 '+gain+(seed?' 大师币':' 普通币');
+  });
 }
-function sellHarvestNow(id,quantity){
-  if(!homeLoad()) return; const d=FARM_CROPS[id]; if(!d||d.season) return;
-  const have=homeHarvestCount(HOME,id);
-  const n=Math.min(quantity,have); if(n<1){ homeToast('没有收成可卖'); return; }
-  HOME.harvest[id]=have-n; HOME.commonCoins=(HOME.commonCoins||0)+d.gain*n;
-  if(!homeSave()) return; homeToast('卖出 '+d.name+' 收成 ×'+n+' +'+(d.gain*n)+' 普通币');
-  openSeedDex(); homeRender();
-}
-function openSeedDex(){
-  if(!homeLoad()) return;
-  let ov=document.getElementById('seedDexOverlay');
-  if(!ov){ ov=document.createElement('div'); ov.id='seedDexOverlay'; document.body.appendChild(ov); }
-  const cards=Object.keys(FARM_CROPS).map(function(id){
-    const d=FARM_CROPS[id], n=seedCount(id), h=(HOME.dex[id]&&HOME.dex[id].harv)||0;
-    const hv=homeHarvestCount(HOME,id);
-    const known=n>0||h>0||hv>0||(id==='juanyunling' && !!HOME.dex[id]);
-    const unit=d.unit||Math.round(d.seedP/(d.seedN||1));
-    let sell='';
-    if(d.season && n>0){
-      sell='<div class="seed-qty"><button data-sellminus="'+id+'">−</button><span>卖 '+Math.min(SEED_QTY,n)+'</span><button data-sellplus="'+id+'">＋</button></div>'+
-        '<button data-sell="'+id+'">卖种子 +'+(unit*Math.min(SEED_QTY,n))+' 🟡</button>';
-    } else if(!d.season && hv>0){
-      sell='<div class="seed-qty"><button data-hsellminus="'+id+'">−</button><span>卖 '+Math.min(SEED_QTY,hv)+'</span><button data-hsellplus="'+id+'">＋</button></div>'+
-        '<button data-hsell="'+id+'">卖收成 +'+(d.gain*Math.min(SEED_QTY,hv))+' 🪙</button>';
+function sellSeeds(id,quantity=1){return sellFarmItem(id,quantity,true);}
+function sellHarvest(id,quantity=1){return sellFarmItem(id,quantity,false);}
+function openSeedShop(){openSeedMarket(true);}
+function openSeedDex(){openSeedMarket(false);}
+function openSeedMarket(buy){
+  if(!homeLoad())return;
+  if(buy && (!Array.isArray(HOME.seedShop)||!HOME.seedShop.length||HOME.seedShop.some(id=>!seedOnSale(id)))){
+    HOME.seedShop=Array.isArray(HOME.seedShop)&&HOME.seedShop.length?HOME.seedShop.map(id=>seedOnSale(id)?id:'wheat'):seedShopRoll();
+    if(!homeSave())return;
+  }
+  const overlayId=buy?'seedShopOverlay':'seedDexOverlay';
+  let ov=document.getElementById(overlayId);
+  if(ov){ov.updateMarket();return;}
+  ov=document.createElement('div');ov.id=overlayId;
+  const title=buy?'🌰 种子商店':'📦 种子仓库 / 图鉴',close=buy?'seedShopClose':'seedDexClose';
+  const bulk=buy?'<span class="seed-qty-top">批量设为 <button id="seedQtyMinus" aria-label="减少全部购买数量">−</button><b></b><button id="seedQtyPlus" aria-label="增加全部购买数量">＋</button></span><button id="seedShopRefresh">刷新 · 10 普通币</button>':'';
+  ov.innerHTML='<div class="seed-shop-wrap" role="dialog" aria-modal="true" aria-label="'+title+'"><div class="seed-shop-head"><b>'+title+'</b><button id="'+close+'" aria-label="关闭">✕</button></div>'+
+    '<div class="seed-shop-bar"><span class="muted">🪙 普通币 <b data-home-balance="commonCoins"></b>　🟡 大师币 <b data-home-balance="masterCoins"></b></span>'+bulk+'</div>'+
+    '<div class="seed-grid"></div>'+(buy?'<div class="seed-meta">S1 限定种子「寂夜浮光」已停售。</div>':'')+'</div>';
+  const grid=ov.querySelector('.seed-grid'),wrap=ov.firstElementChild;
+  const batch=ov.querySelector('.seed-qty-top');
+  const rows=[];
+  function addCard(id,idx){
+    const crop=FARM_CROPS[id],season=!!crop.season;
+    const plus=buy?'qplus':season?'sellplus':'hsellplus',minus=buy?'qminus':season?'sellminus':'hsellminus';
+    const action=buy?'buyseed':season?'sell':'hsell',key=buy?idx:id;
+    const card=document.createElement('div');card.className='seed-card'+(season?' season':'');card.dataset.crop=id;
+    const unit=buy||season?seedUnit(crop):crop.gain;
+    const coin=season?'大师币':'普通币';
+    const tag=crop.limited?' <span class="seed-tag">'+crop.limited+(crop.retired?'':' 限定')+'</span>':'';
+    card.innerHTML='<div class="seed-preview"></div><div class="seed-name"><span></span>'+tag+'</div><div class="seed-meta seed-stock"></div><div class="seed-meta seed-details"></div>'+
+      (id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · 每阶段 10 分钟<br>30 分钟开花 · 收获 12 大师币</div>':'')+
+      '<div class="seed-qty"><button data-'+minus+'="'+key+'" aria-label="减少数量">−</button><span></span><button data-'+plus+'="'+key+'" aria-label="增加数量">＋</button></div><button data-'+action+'="'+key+'"></button>';
+    const preview=card.querySelector('.seed-preview'),name=card.querySelector('.seed-name span');
+    const stock=card.querySelector('.seed-stock'),details=card.querySelector('.seed-details');
+    const step=card.querySelector('.seed-qty'),count=step.querySelector('span'),down=step.firstElementChild,up=step.lastElementChild,trade=card.lastElementChild;
+    let qty=buy?SEED_QTY:1,max=0,known;
+    function update(value=qty){
+      const seeds=seedCount(id),harvest=homeHarvestCount(HOME,id);
+      max=buy?99:Math.min(99,season?seeds:harvest);
+      qty=max?Math.max(1,Math.min(max,value)):0;
+      const discovered=buy||seeds>0||harvest>0||!!HOME.dex[id];
+      if(discovered!==known){
+        known=discovered;card.classList.toggle('known',!buy&&known);
+        name.textContent=known?crop.name:'未发现';
+        preview.innerHTML=known?seedArtHTML(crop,true):'<span class="seed-unk">？</span>';
+        details.hidden=!known;
+        if(known)details.textContent=buy?'生长 '+crop.min+' 分钟 · 单价 '+unit+' '+coin+' · 喂养 +'+cropFeedXP(crop)+' 经验':'喂养每份 +'+cropFeedXP(crop)+' 经验';
+      }
+      stock.textContent=buy?'持有 '+seeds+' 颗种子':'种子 ×'+seeds+' · 收成 ×'+harvest+' · 已收获 '+(HOME.dex[id]?.harv||0)+' 次';
+      step.hidden=trade.hidden=!known;
+      down.disabled=qty<=1;up.disabled=qty>=max;
+      count.textContent='×'+qty;
+      trade.disabled=!max;
+      trade.textContent=buy?'购买 · '+unit*qty+' '+coin:max?(season?'卖种子':'卖收成')+' +'+unit*qty+' '+coin:(season?'无种子可卖':'无收成可卖');
     }
-    return '<div class="seed-card'+(d.season?' season':'')+(known?' known':'')+'">'+
-      '<div class="seed-preview">'+(known?seedArtHTML(d,true):'<span class="seed-unk">？</span>')+'</div>'+
-      '<div class="seed-name">'+(known?d.name:'未发现')+(d.limited?' <span class="seed-tag">'+d.limited+' 限定</span>':'')+'</div>'+
-      '<div class="seed-meta">种子 ×'+n+' · 收成 ×'+hv+' · 已收获 '+h+' 次</div>'+(known?'<div class="seed-meta">喂养每份 +'+cropFeedXP(d)+' 经验</div>':'')+(id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · 每阶段 10 分钟<br>30 分钟开花 · 收获 12 大师币</div>':'')+sell+'</div>';
-  }).join('');
-  ov.innerHTML='<div class="seed-shop-wrap"><div class="seed-shop-head"><b>📦 种子仓库 / 图鉴</b><button id="seedDexClose">✕</button></div>'+
-    '<div class="seed-grid">'+cards+'</div>'+
-    '<div class="muted" style="margin-top:8px">赛季种子即使绝版，也会保留在这里可查看。</div></div>';
-  ov.querySelector('#seedDexClose').onclick=function(){ ov.remove(); };
-  ov.querySelectorAll('[data-sellminus]').forEach(function(b){ b.onclick=function(){ SEED_QTY=Math.max(1,SEED_QTY-1); openSeedDex(); }; });
-  ov.querySelectorAll('[data-sellplus]').forEach(function(b){ b.onclick=function(){ SEED_QTY=Math.min(99,SEED_QTY+1); openSeedDex(); }; });
-  ov.querySelectorAll('[data-sell]').forEach(function(b){ b.onclick=function(){ sellSeeds(b.dataset.sell); }; });
-  ov.querySelectorAll('[data-hsellminus]').forEach(function(b){ b.onclick=function(){ SEED_QTY=Math.max(1,SEED_QTY-1); openSeedDex(); }; });
-  ov.querySelectorAll('[data-hsellplus]').forEach(function(b){ b.onclick=function(){ SEED_QTY=Math.min(99,SEED_QTY+1); openSeedDex(); }; });
-  ov.querySelectorAll('[data-hsell]').forEach(function(b){ b.onclick=function(){ sellHarvest(b.dataset.hsell); }; });
+    down.onclick=()=>update(qty-1);up.onclick=()=>update(qty+1);
+    trade.onclick=()=>buy?buySeedSlot(idx,qty,id):season?sellSeeds(id,qty):sellHarvest(id,qty);
+    return {id,card,update};
+  }
+  function updateMarket(){
+    const ids=buy?HOME.seedShop:Object.keys(FARM_CROPS);
+    const pos=wrap.scrollTop;
+    ids.forEach((id,i)=>{
+      let row=rows[i];
+      if(row?.id!==id){
+        const fresh=addCard(id,i);
+        if(row)row.card.replaceWith(fresh.card);else grid.appendChild(fresh.card);
+        rows[i]=row=fresh;
+      }
+      row.update();
+    });
+    while(rows.length>ids.length)rows.pop().card.remove();
+    for(const b of ov.querySelectorAll('[data-home-balance]'))b.textContent=HOME[b.dataset.homeBalance]||0;
+    if(batch){
+      batch.querySelector('b').textContent='×'+SEED_QTY;
+      batch.querySelector('#seedQtyMinus').disabled=SEED_QTY<=1;
+      batch.querySelector('#seedQtyPlus').disabled=SEED_QTY>=99;
+    }
+    wrap.scrollTop=pos;
+  }
+  ov.updateMarket=updateMarket;
+  ov.querySelector('#'+close).onclick=()=>ov.remove();
+  if(buy){
+    function setBatch(delta){
+      SEED_QTY=Math.max(1,Math.min(99,SEED_QTY+delta));
+      for(const row of rows)row.update(SEED_QTY);
+      updateMarket();
+    }
+    ov.querySelector('#seedQtyMinus').onclick=()=>setBatch(-1);
+    ov.querySelector('#seedQtyPlus').onclick=()=>setBatch(1);
+    ov.querySelector('#seedShopRefresh').onclick=()=>seedTransaction(()=>{
+      if(HOME.commonCoins<10){homeToast('刷新需要 10 普通币');return;}
+      HOME.commonCoins-=10;HOME.seedShop=seedShopRoll();
+      return '货架已刷新，花费 10 普通币';
+    });
+  }
+  document.body.appendChild(ov);updateMarket();
 }
 function homeFarmBar(){
   const reward=HOME.windbellMasterClaimed?'':(windbellReward()?'<button id="windbellClaim">领取大师奖励 · 卷云铃 ×5</button>':'<span class="muted">S2 排位达到大师可领卷云铃 ×5</span>');
@@ -6800,7 +6842,7 @@ function homeFarmBar(){
   }).join('');
   return '<div class="home-farmbar"><span class="muted">🌱 选种子点格子种下</span>'+reward+btns+
     '<button id="seedShopBtn">🌰 种子商店</button><button id="seedDexBtn">📦 仓库</button>'+
-    '<span class="muted">🪙 普通 <b>'+(HOME.commonCoins||0)+'</b>　🟡 大师 <b>'+(HOME.masterCoins||0)+'</b></span>'+(FARM_SEED==='juanyunling'?'<small class="windbell-time">每阶段 10 分钟 · 30 分钟开花<br>收获 12 大师币</small>':'')+'</div>';
+    '<span class="muted">🪙 普通 <b data-home-balance="commonCoins">'+(HOME.commonCoins||0)+'</b>　🟡 大师 <b data-home-balance="masterCoins">' +(HOME.masterCoins||0)+'</b></span>'+(FARM_SEED==='juanyunling'?'<small class="windbell-time">每阶段 10 分钟 · 30 分钟开花<br>收获 12 大师币</small>':'')+'</div>';
 }
 function homeFurnitureLayer(placed){
   const depth=key=>{
@@ -6910,7 +6952,7 @@ function homeRender(){
   HomeCompanion.stop();
   let ov=document.getElementById('homeOverlay');
   if(!ov){ ov=document.createElement('div'); ov.id='homeOverlay'; document.body.appendChild(ov); }
-  ov.innerHTML='<div class="home-wrap"><div class="home-top"><div class="home-title">🏡 家园 '+titleEquippedHTML()+'</div><div class="home-coins">🪙 普通 <b>'+(HOME.commonCoins||0)+'</b>　🟣 王者币 <b>'+HOME.kingCoins+'</b>　🟡 大师币 <b>'+HOME.masterCoins+'</b></div><button id="titleBtn">🏅 称号</button><button id="homeClose">✕</button></div>'+
+  ov.innerHTML='<div class="home-wrap"><div class="home-top"><div class="home-title">🏡 家园 '+titleEquippedHTML()+'</div><div class="home-coins">🪙 普通 <b data-home-balance="commonCoins">'+(HOME.commonCoins||0)+'</b>　🟣 王者币 <b>'+HOME.kingCoins+'</b>　🟡 大师币 <b data-home-balance="masterCoins">'+HOME.masterCoins+'</b></div><button id="titleBtn">🏅 称号</button><button id="homeClose">✕</button></div>'+
     homeTabHTML()+(HOME_TAB==='room'?homeRoomHTML('room'):(HOME_TAB==='farm'?homeRoomHTML('farm'):HOME_TAB==='pets'?HomeCompanion.panel():homeShopHTML()))+'</div>';
   HomeCompanion.hook(ov);
   const tb=ov.querySelector('#titleBtn'); if(tb) tb.onclick=function(){ openTitles(); };
@@ -10439,60 +10481,6 @@ const ARENA_TOURNAMENTS = [{
   });
 
   refreshLobbyTitle();
-
-  /* ---------- 3. S1 赛季种子下架 ---------- */
-  try {
-    if (typeof FARM_CROPS !== 'undefined' && FARM_CROPS.jiye) {
-      FARM_CROPS.jiye.retired = true;
-      FARM_CROPS.jiye.limited = 'S1 · 已绝版';
-    }
-    /* 商店只会刷普通种子 */
-    window.seedShopRoll = function () {
-      var normal = Object.keys(FARM_CROPS).filter(function (k) {
-        var d = FARM_CROPS[k]; return d && !d.season && !d.retired;
-      });
-      var out = [];
-      for (var i = 0; i < 6; i++) out.push(normal[Math.floor(Math.random() * normal.length)]);
-      return out;
-    };
-    /* 已存在的货架里若有绝版种子，换成普通种子；顺手改商店说明 */
-    var _openSeedShop = window.openSeedShop;
-    window.openSeedShop = function () {
-      try {
-        if (!homeLoad()) return;
-        if (Array.isArray(HOME.seedShop)) {
-          var bad = HOME.seedShop.some(function (id) { return FARM_CROPS[id] && FARM_CROPS[id].retired; });
-          if (bad) {
-            HOME.seedShop = HOME.seedShop.map(function (id) {
-              return (FARM_CROPS[id] && FARM_CROPS[id].retired) ? 'wheat' : id;
-            });
-            if (!homeSave()) return;
-          }
-        }
-      } catch (e) { }
-      var r = _openSeedShop.apply(this, arguments);
-      try {
-        var m = document.querySelectorAll('#seedShopOverlay .muted');
-        if (m.length) m[m.length - 1].innerHTML =
-          '普通种子一次买 10 颗 · S1 赛季种子「寂夜浮光」已下架绝版（仓库里已有的不受影响）';
-      } catch (e) { }
-      return r;
-    };
-  } catch (e) { console.error('[赛季] 种子下架失败', e); }
-
-  /* 种子图鉴里把 S1 种子的角标改成「已绝版」 */
-  try {
-    var _openSeedDex = window.openSeedDex;
-    window.openSeedDex = function () {
-      var r = _openSeedDex.apply(this, arguments);
-      try {
-        Array.prototype.forEach.call(document.querySelectorAll('#seedDexOverlay .seed-tag'), function (el) {
-          if (/S1/.test(el.textContent)) el.textContent = 'S1 · 已绝版';
-        });
-      } catch (e) { }
-      return r;
-    };
-  } catch (e) { }
 
   /* ---------- 4. S1 称号绝版（已获得保留，称号页显示原因） ---------- */
   try {
