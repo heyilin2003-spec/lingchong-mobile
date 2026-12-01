@@ -68,7 +68,7 @@
   .rhbar i{display:block;height:100%;background:linear-gradient(90deg,#57d17a,#8fe36a)}
   .rhsub{font-size:13px;color:var(--dim)}
   .rhstats{font-size:13px;color:var(--dim)}
-  .hpfill{height:100%;transition:width .35s}
+  .hpfill{height:100%}
   .hpn{font-size:12px;color:var(--dim)}
   .strow{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-start;min-height:18px}
   .hpside.foe .strow{justify-content:flex-end}
@@ -112,13 +112,13 @@
   .dmgpop.crit{font-size:66px;color:#ff5a3c;text-shadow:0 3px 12px #000,0 0 24px #ff3c1a}
   .dmgpop.heal{font-size:50px;color:#54e07a;text-shadow:0 3px 10px #000,0 0 18px #2fbf5f}
   .log .crit{color:#ff6a4a;font-weight:800}
-  @keyframes pop{0%{opacity:0;transform:translate(-50%,12px) scale(.6)}16%{opacity:1;transform:translate(-50%,0) scale(1.25)}30%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px) scale(1)}}
+  @keyframes pop{0%{opacity:1;transform:translate(-50%,12px) scale(.6)}16%{opacity:1;transform:translate(-50%,0) scale(1.25)}30%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px) scale(1)}}
   @media (prefers-reduced-motion:reduce){
     .pet.entering,.pet.leaving,.pet.hitred .art{animation:none}
   }
   /* 连击专用：出来→立刻上移→淡出，给下一段数字让位（每段间隔 0.25s） */
   .dmgpop.quick{animation:popQuick .62s ease-out forwards}
-  @keyframes popQuick{0%{opacity:0;transform:translate(-50%,14px) scale(.55)}9%{opacity:1;transform:translate(-50%,0) scale(1.16)}46%{transform:translate(-50%,-46px) scale(1)}100%{opacity:0;transform:translate(-50%,-64px) scale(.86)}}
+  @keyframes popQuick{0%{opacity:1;transform:translate(-50%,14px) scale(.55)}9%{opacity:1;transform:translate(-50%,0) scale(1.16)}46%{transform:translate(-50%,-46px) scale(1)}100%{opacity:0;transform:translate(-50%,-64px) scale(.86)}}
   .clawfx{position:fixed;inset:0;pointer-events:none;z-index:40}
   .clawfx svg{position:absolute;width:2.1vw;max-width:30px;opacity:0;transform-origin:50% 0;transform:translateX(-50%) rotate(13deg) scaleY(0);filter:drop-shadow(0 0 6px #caa04a) drop-shadow(0 0 15px #9a5a20)}
   .clawfx svg path{fill:#dcbc74}
@@ -297,6 +297,24 @@
 }
 </style>
 <style id="bp-pet-details">
+#bppool[data-ranked] .bpc{position:relative}
+#app .bp-cost{position:absolute;z-index:1;top:2px;right:2px;border:1px solid #617786;border-radius:5px;padding:1px 4px;background:#192832;color:#e2ebec;font:700 11px/1.25 system-ui,sans-serif;pointer-events:none}
+#app .bp-cost[data-cost="2"]{color:#bfe7d3;border-color:#668f7a;background:#18332d}
+#app .bp-cost[data-cost="3"]{color:#ffe3a2;border-color:#b79452;background:#392e1b}
+#app .bp-budget{display:flex;align-items:baseline;justify-content:space-between;gap:3px;flex-wrap:wrap;margin:3px 0 6px;font-size:12px;color:#e4edeb}
+#app .bp-budget span,.bp-rating small{font-size:10px;color:#acbfca}
+#app .bp-slot-cost{white-space:nowrap;color:#c7d7d9;font-size:.9em}
+#app #bppool .bp-over-budget .bpimg{filter:grayscale(1);opacity:.45}
+#app #bppool .bp-over-budget .bp-cost{background:#252b32;color:#c4cbd1;border-style:dashed;border-color:#798791}
+.bp-rating{margin:8px 0;padding:8px 10px;border-left:2px solid #9abdaa;background:#20332f;color:#e7f0eb;font-size:13px;line-height:1.55}
+.bp-rating small{display:block}
+@media(orientation:landscape) and (max-height:600px) and (max-width:1100px){
+  #app .bp-cost{font-size:9px;padding:0 2px}
+  #app .bp-budget{font-size:10px}
+  #app .bpslot.pick .bp-slot-cost{display:block;line-height:1;font-size:9px}
+  #app .bpwrap:has([data-ranked]) .bppicks button.bpslot{white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+}
+
 #app #bppool .bpdetails{display:block;width:100%;margin:4px 0 0;padding:5px 1px;min-height:28px;font-size:10px;line-height:1.2;white-space:nowrap;border-radius:5px;color:#c7d8e3;background:#1a2b38}
 #app #bppool .bpc.banned{opacity:1;filter:none}
 #app #bppool .bpc:is(.banned,.bp-locked)>:is(.bpimg,.bpnm,.typebubble){opacity:.3;filter:grayscale(1)}
@@ -396,8 +414,8 @@ const TYPE_SK={
   '暗':[{name:'暗影爪',cat:'物理',power:50,desc:'普通暗系攻击'},{name:'暗影波',cat:'魔法',power:70,desc:'强力暗系攻击'},{name:'夜幕',cat:'变化',power:0,debuff:{k:'def',lv:-1},desc:'令对手防御 -1 级'}],
   '机械':[{name:'铁砂炮',cat:'物理',power:50,desc:'普通机械系攻击'},{name:'磁暴脉冲',cat:'魔法',power:70,desc:'强力机械系攻击'},{name:'过载',cat:'变化',power:0,buff:{k:'atk',lv:1},desc:'自身攻击 +1 级'}],
   '火':[{name:'火苗',cat:'魔法',power:50,desc:'普通火系攻击'},{name:'火焰喷射',cat:'魔法',power:75,desc:'强力火系攻击'},{name:'灼热气息',cat:'变化',power:0,debuff:{k:'atk',lv:-1},desc:'令对手攻击 -1 级'}],
-  '水':[{name:'水枪',cat:'魔法',power:50,desc:'普通水系攻击'},{name:'水炮',cat:'魔法',power:75,desc:'强力水系攻击'},{name:'治愈之泉',cat:'变化',power:0,heal:.2,desc:'回复自身 20% 生命'}],
-  '草':[{name:'藤鞭',cat:'物理',power:50,desc:'普通草系攻击'},{name:'飞叶风暴',cat:'魔法',power:75,desc:'强力草系攻击'},{name:'光合作用',cat:'变化',power:0,heal:.3,desc:'回复自身 30% 生命'}],
+  '水':[{name:'水枪',cat:'魔法',power:50,desc:'普通水系攻击'},{name:'水炮',cat:'魔法',power:75,desc:'强力水系攻击'},{name:'治愈之泉',cat:'变化',power:0,spd:12,heal:.2,desc:'先手+4 · 回复自身 20% 生命'}],
+  '草':[{name:'藤鞭',cat:'物理',power:50,desc:'普通草系攻击'},{name:'飞叶风暴',cat:'魔法',power:75,desc:'强力草系攻击'},{name:'光合作用',cat:'变化',power:0,spd:12,heal:.3,desc:'先手+4 · 回复自身 30% 生命'}],
   '电':[{name:'电击',cat:'魔法',power:50,desc:'普通电系攻击'},{name:'十万伏特',cat:'魔法',power:75,desc:'强力电系攻击'},{name:'充电',cat:'变化',power:0,buff:{k:'spa',lv:1},desc:'自身魔攻 +1 级'}],
   '石':[{name:'落石',cat:'物理',power:55,desc:'普通石系攻击'},{name:'岩石封锁',cat:'物理',power:75,desc:'强力石系攻击'},{name:'硬化',cat:'变化',power:0,buff:{k:'def',lv:1},desc:'自身防御 +1 级'}],
   '风':[{name:'风刃',cat:'物理',power:50,desc:'普通风系攻击'},{name:'空气切裂',cat:'魔法',power:70,swift:true,desc:'【迅捷】上场当回合自动释放 · 强力风系攻击'},{name:'顺风',cat:'变化',power:0,buff:{k:'spe',lv:1},desc:'自身速度 +1 级'}],
@@ -433,7 +451,8 @@ function petPool(pet){ const tys=Array.isArray(pet.type)?pet.type:[pet.type];
 /* 技能池去重：同名同效（同类别/威力/效果）只留最优的一个 —— 专属 > 本属性 > 通用；
    双属性宠若两属性各有一招同效技能则都保留（不丢属性覆盖）。 */
 const POOL_META=['name','desc','type','src','pp','ppMax','stat','star','ppRestoreOne'];
-function poolSig(s){ const o=[]; for(const k in s){ if(POOL_META.indexOf(k)>=0) continue; o.push(k+':'+JSON.stringify(s[k])); } return s.cat+'|'+(s.power||0)+'|'+o.sort().join(','); }
+// 同速同回血量、但次数不同的治疗招仍需各占原来的配招栏位。
+function poolSig(s){ const o=[]; if(s.cat==='变化' && s.heal) o.push('healPP:'+defaultPP(s)); for(const k in s){ if(POOL_META.indexOf(k)>=0) continue; o.push(k+':'+JSON.stringify(s[k])); } return s.cat+'|'+(s.power||0)+'|'+o.sort().join(','); }
 function dedupePool(pool,tys){
   const by={}; pool.forEach(s=>{ const k=poolSig(s); (by[k]=by[k]||[]).push(s); });
   const drop=new Set();
@@ -477,7 +496,7 @@ const PETS=[
   {id:'leopard',passive:{typeCrit:true},name:'风雷疾豹',type:['电','风'],emoji:'🐆',art:'leopard',base:{hp:81,atk:110,def:48,spa:90,spd:48,spe:115},own:[
     {name:'万雷天牢',star:1,cat:'物理',power:105,desc:'专属 · 35% 麻痹',status:{n:'par',ch:.35}},
     {name:'风疾雷云',star:1,cat:'变化',power:0,pp:5,dot:{power:25,type:'电',turns:5},desc:'专属 · 使对手5回合内每回合受到25威力电系伤害'},
-    {name:'雷雨天灭',star:1,cat:'变化',power:0,pp:5,spd:11,heal:.15,buff:{k:'atk',lv:1},desc:'专属 · 先手+3 · 回复15%生命并提升自身1级物攻'},
+    {name:'雷雨天灭',star:1,cat:'变化',power:0,pp:5,spd:12,heal:.15,buff:{k:'atk',lv:1},desc:'专属 · 先手+4 · 回复15%生命并提升自身1级物攻'},
     {name:'风云残袭',star:1,cat:'物理',power:30,multi:[3,3],type:'风',critBonus:0.30,pp:3,desc:'专属 · 3段30威力风系物理；本技能暴击率+30%'}
   ]},
   {id:'golem',passive:{onFaintBlast:0.12},name:'层岩巨像',type:'石',emoji:'🗿',art:'golem',base:{hp:130,atk:90,def:91,spa:36,spd:70,spe:34},own:[
@@ -581,23 +600,23 @@ PETS.push({id:'bian',passive:{turnStartDown:{chance:0.25}},name:'狴犴',type:'�
     {name:'地覆',star:1,cat:'物理',power:100,spd:9,heal:.05,desc:'专属 · 100 威力物理 · 回复自身 5% 生命'},
     {name:'狂饮怒爪',star:1,cat:'物理',power:110,pp:4,ppRestoreOne:1,desc:'专属 · 110威力物理 · 随即随机恢复1个其他技能1点使用次数'},
     {name:'无相神拳',star:1,cat:'物理',power:120,pp:3,execute:0.25,desc:'专属 · 120威力物理；对手血量低于25%时直接斩杀'},
-    {name:'战意',star:1,cat:'变化',power:0,pp:5,spd:10,buff:{k:'atk',lv:1},heal:.2,desc:'专属 · 先手+2 · 自身物攻+1级并回复20%生命'}
+    {name:'战意',star:1,cat:'变化',power:0,pp:5,spd:12,buff:{k:'atk',lv:1},heal:.2,desc:'专属 · 先手+4 · 自身物攻+1级并回复20%生命'}
   ]});
 PETS.push({id:'dragon',passive:{finalDR:0.08},name:'星月辰龙',type:'龙',emoji:'🐉',art:'dragon',base:{hp:105,atk:15,def:90,spa:77,spd:95,spe:72},own:[
     {name:'龙腾九天',star:1,cat:'魔法',power:110,pp:5,type:'龙',desc:'专属 · 110威力龙系魔法'},
-    {name:'星辉守护',star:1,cat:'变化',power:0,pp:5,spd:11,type:'龙',heal:.2,desc:'专属 · 先手+3 · 回复自身20%生命'},
+    {name:'星辉守护',star:1,cat:'变化',power:0,pp:5,spd:12,type:'龙',heal:.2,desc:'专属 · 先手+4 · 回复自身20%生命'},
     {name:'辰龙威压',star:1,cat:'变化',power:0,pp:5,spd:10,type:'龙',topHeal:{heal:120,pp:2,by:['atk','spa']},desc:'专属 · 先手+2 · 为己方物攻、魔攻最高的队友（按加点算，不含增益）各回复120生命，并各随机恢复2点技能使用次数'},
     {name:'星月天陨',star:1,cat:'魔法',power:120,pp:3,spd:7,type:'火',lostHpPow:5,lostHpStep:7,desc:'专属 · 先手-1 · 120威力火系；自身每损失7%生命额外+5威力'}
   ]});
 PETS.push({id:'wuzhi',passive:{killPP:1},name:'武止天龙',type:['武','龙'],emoji:'🐲',art:'wuzhi',base:{hp:85,atk:100,def:65,spa:70,spd:65,spe:90},own:[
     {name:'天罡龙爪',star:1,cat:'物理',power:30,multi:[3,3],spd:9,pp:5,type:'武',drainFoePP:1,desc:'专属 · 先手+1 · 3段30威力武系物理；命中后随机删除对手1个技能 1 点PP'},
-    {name:'龙魂战意',star:1,cat:'变化',power:0,pp:5,type:'龙',buff:{k:'atk',lv:1},heal:.2,desc:'专属 · 提升自身物攻1级，并回复20%生命'},
+    {name:'龙魂战意',star:1,cat:'变化',power:0,spd:12,pp:5,type:'龙',buff:{k:'atk',lv:1},heal:.2,desc:'专属 · 先手+4 · 提升自身物攻1级，并回复20%生命'},
     {name:'天龙噬',star:1,cat:'物理',power:100,pp:5,spd:6,type:'龙',revenge:{cut:75,pow:60},desc:'专属 · 先手-2 · 100威力龙系物理；对手本回合先出手时，其对你造成的伤害 -75，随后本技额外+60威力'},
     {name:'武止天下',star:1,cat:'物理',power:75,pp:5,spd:10,type:'武',neutralBoost:0.5,desc:'专属 · 先手+2 · 75威力武系；若对手属性与自身无克制关系，伤害+50%'}
   ]});
 PETS.push({id:'bamboo',name:'幽篁剑竹',type:['草','武'],emoji:'🎋',art:'bamboo',passive:{drain:2},base:{hp:85,atk:105,def:60,spa:64,spd:60,spe:125},own:[
     {name:'青篁斩',star:1,cat:'物理',power:55,pp:5,type:'武',alwaysCrit:true,desc:'专属 · 55威力武系物理 · 必定暴击（竹叶化剑）'},
-    {name:'节节高升',star:1,cat:'变化',power:0,pp:5,spd:9,type:'草',heal:.15,buffs:[{k:'atk',lv:1}],convert:{below:0.3,buff:{k:'spe',lv:1},heal:0.10},desc:'专属 · 先手+1 · 回复自身15%生命、物攻+1级；血量低于30%时改为额外回复10%生命（攻击提升不变）'},
+    {name:'节节高升',star:1,cat:'变化',power:0,pp:5,spd:12,type:'草',heal:.15,buffs:[{k:'atk',lv:1}],convert:{below:0.3,buff:{k:'spe',lv:1},heal:0.10},desc:'专属 · 先手+4 · 回复自身15%生命、物攻+1级；血量低于30%时改为额外回复10%生命（攻击提升不变）'},
     {name:'竹影无痕',star:1,cat:'物理',power:30,pp:5,spd:10,type:'普通',buffScale:{base:30,per:20,cap:480},desc:'专属 · 先手+2 · 普通系物理；威力 = 30 + 全队(含场下)增益总级×20（能力增益+反伤层数+吸血等级；上限 480）'},
     {name:'万篁剑雨',star:1,cat:'物理',power:30,multi:[4,4],pp:3,spd:9,type:'草',critVsBuff:true,ppRestoreOne:1,desc:'专属 · 先手+1 · 4段30威力草系物理；对有增益的对手必定暴击；使用后随机恢复1个技能1点PP'}
   ]});
@@ -686,20 +705,20 @@ PETS.push({id:'shijia',name:'蚀甲机骸',type:['机械','毒'],emoji:'🦂',ar
     {name:'毒铆重拳',star:1,cat:'物理',power:80,pp:6,type:'机械',selfArmor:1,desc:'专属 · 80威力机械物理；命中后自身装甲+1，并附着锈蚀'},
     {name:'腐蚀喷流',star:1,cat:'魔法',power:65,pp:5,type:'毒',dot:{pct:0.03,turns:3,nm:'锈蚀',add:2},corrodeShield:0.2,desc:'专属 · 65威力毒系魔法；附加2层锈蚀DoT；腐蚀对手20%当前护盾'},
     {name:'过载碎甲',star:1,cat:'物理',power:55,pp:3,type:'机械',armorScale:{per:40},dotScale:{per:12},consumeArmor:true,breakShieldAt:3,desc:'专属 · 消耗全部装甲，每层+40威力；锈蚀每层+12威力；3层时击碎护盾'},
-    {name:'排毒装甲',star:1,cat:'变化',power:0,pp:4,spd:9,type:'机械',cleanse:true,heal:0.18,selfArmor:2,backGuard:{mul:0.88},desc:'专属 · 先手+1 · 清除自身负面，回复18%生命，装甲+2；本回合后手伤害-12%'}
+    {name:'排毒装甲',star:1,cat:'变化',power:0,pp:4,spd:12,type:'机械',cleanse:true,heal:0.18,selfArmor:2,backGuard:{mul:0.88},desc:'专属 · 先手+4 · 清除自身负面，回复18%生命，装甲+2；本回合后手伤害-12%'}
   ]});
 
 PETS.push({id:'mianhua',name:'棉花糖灵',type:['萌','草'],emoji:'🍡',art:'mianhua',passive:{finalDR:0.10},base:{hp:112,atk:72,def:80,spa:82,spd:80,spe:30},own:[
     {name:'甜糖重击',star:1,cat:'物理',power:70,pp:8,type:'萌',buff:{k:'spd',lv:1},desc:'专属 · 70威力萌系物理；命中后自身魔抗+1级'},
-    {name:'棉花糖壁',star:1,cat:'变化',power:0,pp:5,type:'萌',heal:0.20,shield:55,desc:'专属 · 回复20%生命并获得55护盾（永久）'},
+    {name:'棉花糖壁',star:1,cat:'变化',power:0,spd:12,pp:5,type:'萌',heal:0.20,shield:55,desc:'专属 · 先手+4 · 回复20%生命并获得55护盾（永久）'},
     {name:'甜梦摇篮',star:1,cat:'变化',power:0,pp:4,spd:10,type:'萌',freezeGamble:{chance:0.5,type:'萌',cat:'物理',ppCount:2},desc:'专属 · 先手+2 · 50%冻结；成功则造成双方双攻总和差值的萌系物理伤害，失败随机删对手2个技能各1点PP'},
     {name:'草糖爆弹',star:1,cat:'魔法',power:105,pp:3,type:'草',lowHpMul:{below:0.5,mul:1.35},killHeal:0.15,desc:'专属 · 105威力草系魔法；自身半血以下威力×1.35；击杀回15%生命'}
   ]});
 
 PETS.push({id:'xingyuan',name:'星愿绒狐',type:['萌','光'],emoji:'🦊',art:'xingyuan',passive:{onAllyFaintPow:{per:5}},base:{hp:88,atk:25,def:80,spa:114,spd:72,spe:92},own:[
     {name:'绒尾星闪',star:1,cat:'魔法',power:70,pp:8,spd:9,type:'萌',buff:{k:'spa',lv:1},desc:'专属 · 先手+1 · 70威力萌系魔法；自身魔攻+1级'},
-    {name:'许愿星尘',star:1,cat:'变化',power:0,pp:4,type:'萌',heal:0.25,cleanse:true,dodge:1,desc:'专属 · 回复25%生命、净化自身负面并获得1次闪避'},
-    {name:'流星绒雨',star:1,cat:'魔法',power:35,pp:5,type:'萌',multi:[2,4],desc:'专属 · 2~4段35威力萌系魔法'},
+    {name:'许愿星尘',star:1,cat:'变化',power:0,spd:12,pp:4,type:'萌',heal:0.25,cleanse:true,dodge:1,desc:'专属 · 先手+4 · 回复25%生命、净化自身负面并获得1次闪避'},
+    {name:'流星绒雨',star:1,cat:'魔法',power:35,spd:11,pp:5,type:'萌',multi:[2,4],desc:'专属 · 先手+3 · 2~4段35威力萌系魔法'},
     {name:'星愿终曲',star:1,cat:'魔法',power:110,pp:3,spd:9,type:'光',ambush:1.3,desc:'专属 · 先手+1 · 110威力光系魔法；本技能速度>8，实际威力常驻×1.3'}
   ]});
 
@@ -721,7 +740,7 @@ PETS.push({id:'yinghuo',name:'萤火蛛',type:['虫','幽'],emoji:'🕷️',art:
 PETS.push({id:'mingdeng',name:'冥灯水母',type:['幽','水'],emoji:'🪼',art:'mingdeng',passive:{onEnterDodgeBuff:{dodge:1,buff:1}},base:{hp:120,atk:38,def:82,spa:102,spd:80,spe:60},own:[
     {name:'冥灯幽波',star:1,cat:'魔法',power:75,pp:6,type:'水',debuff:{k:'spd',lv:-1},desc:'专属 · 75威力水系魔法；令对手魔抗-1级'},
     {name:'魂火浸染',star:1,cat:'变化',power:0,pp:5,type:'幽',dot:{pct:0.04,turns:3,nm:'魂火'},heal:0.10,desc:'专属 · 挂魂火DoT（3回合，可叠至3层），并回复10%生命'},
-    {name:'深海水幕',star:1,cat:'变化',power:0,pp:4,type:'水',heal:0.22,cleanse:true,desc:'专属 · 回复22%生命，净化自身负面'},
+    {name:'深海水幕',star:1,cat:'变化',power:0,spd:12,pp:4,type:'水',heal:0.22,cleanse:true,desc:'专属 · 先手+4 · 回复22%生命，净化自身负面'},
     {name:'万灯归冥',star:1,cat:'魔法',power:110,pp:3,type:'幽',vsDotMul:1.5,desc:'专属 · 110威力幽系魔法；对手带DoT时威力×1.5'}
   ]});
 
@@ -735,18 +754,18 @@ PETS.push({id:'junmu',name:'腐沼菌母',type:['毒','草'],emoji:'🍄',art:'j
     {name:'腐沼孢子',star:1,cat:'魔法',power:65,pp:6,type:'毒',dot:{pct:0.02,turns:3,nm:'腐沼',add:2},desc:'专属 · 65威力毒系魔法；给对手挂2层【腐沼】（每层2%最大生命，3回合）'},
     {name:'菌丝缠绕',star:1,cat:'变化',power:0,pp:5,spd:9,type:'草',debuff:{k:'spe',lv:-2},extendDot:{turns:2},desc:'专属 · 先手+1 · 对手速度-2级，并将其身上的持续伤害延长2回合'},
     {name:'孢爆',star:1,cat:'魔法',power:60,pp:5,type:'草',tickDot:{times:1},dotBonusPow:20,desc:'专属 · 60威力草系魔法；立即结算对手1次持续伤害（不消耗），对手带持续伤害时威力+20'},
-    {name:'共生菌毯',star:1,cat:'变化',power:0,pp:4,spd:9,type:'草',heal:0.2,addDotLayer:{n:1},desc:'专属 · 先手+1 · 回复自身20%生命；对手身上的持续伤害层数+1（最多3层）'}
+    {name:'共生菌毯',star:1,cat:'变化',power:0,pp:4,spd:12,type:'草',heal:0.2,addDotLayer:{n:1},desc:'专属 · 先手+4 · 回复自身20%生命；对手身上的持续伤害层数+1（最多3层）'}
   ]});
 PETS.push({id:'shigu',name:'拾骨鬣蜥',type:['幽','虫'],emoji:'🦎',art:'shigu',passive:{onEnterEatAllyPP:{cap:5}},base:{hp:96,atk:92,def:78,spa:52,spd:74,spe:84},own:[
     {name:'骨刺突袭',star:1,cat:'物理',power:80,pp:6,type:'虫',spd:9,desc:'专属 · 先手+1 · 80威力虫系物理'},
     {name:'掘墓',star:1,cat:'变化',power:0,pp:5,type:'幽',spd:9,drainFoePP:{count:2,each:1},desc:'专属 · 先手+1 · 随机删除对手2个技能各1点使用次数'},
     {name:'噬魂噬咬',star:1,cat:'物理',power:70,pp:6,type:'幽',ppGapPow:25,desc:'专属 · 70威力幽系物理；对手有技能次数不满时威力+25'},
-    {name:'骨甲再生',star:1,cat:'变化',power:0,pp:4,type:'虫',buffs:[{k:'def',lv:1}],heal:0.22,desc:'专属 · 回复自身22%生命；防御+1级'}
+    {name:'骨甲再生',star:1,cat:'变化',power:0,spd:12,pp:4,type:'虫',buffs:[{k:'def',lv:1}],heal:0.22,desc:'专属 · 先手+4 · 回复自身22%生命；防御+1级'}
   ]});
 PETS.push({id:'yinhun',name:'引魂灯使',type:['幽','火'],emoji:'🕯️',art:'yinhun',passive:{onSelfFaintTeam:{heal:0.12,dodge:1}},base:{hp:100,atk:50,def:80,spa:88,spd:80,spe:70},own:[
     {name:'引魂火',star:1,cat:'魔法',power:70,pp:6,type:'幽',heal:0.06,desc:'专属 · 70威力幽系魔法；命中后回复自身6%生命'},
     {name:'灯油泼洒',star:1,cat:'魔法',power:60,pp:5,type:'火',status:{n:'burn',ch:0.6},desc:'专属 · 60威力火系魔法；60%使对手灼烧'},
-    {name:'长明',star:1,cat:'变化',power:0,pp:4,spd:9,type:'火',heal:0.18,teamHeal:0.08,desc:'专属 · 先手+1 · 回复自身18%生命，场下队友各回复8%'},
+    {name:'长明',star:1,cat:'变化',power:0,pp:4,spd:12,type:'火',heal:0.18,teamHeal:0.08,desc:'专属 · 先手+4 · 回复自身18%生命，场下队友各回复8%'},
     {name:'舍身引魂',star:1,cat:'变化',power:0,pp:1,type:'幽',reviveAlly:{hp:0.5},selfKill:true,desc:'专属 · 消耗自身全部生命，随机复活一名阵亡队友（回复50%生命，技能次数补到至少1）'},
     {name:'晴天',cat:'变化',power:0,pp:4,type:'火',weather:{id:'sunny',turns:4},desc:'天气 · 铺展4回合【晴天】：火系+25%，水系-20%'}
   ]});
@@ -760,18 +779,18 @@ PETS.push({id:'lvyi',name:'戒律仲裁者',type:['武','暗'],emoji:'⚖️',ar
     {name:'碎律三连',star:1,cat:'物理',power:30,multi:[3,3],pp:5,spd:9,type:'武',desc:'专属 · 先手+1 · 3段30威力武系物理'},
     {name:'裂律',star:1,cat:'物理',power:85,pp:6,type:'武',debuff:{k:'def',lv:-1},desc:'专属 · 85威力武系物理；命中后对手防御-1级'},
     {name:'禁声',star:1,cat:'变化',power:0,pp:5,spd:9,type:'暗',debuffs:[{k:'atk',lv:-1},{k:'spe',lv:-1}],desc:'专属 · 先手+1 · 对手攻击、速度各-1级'},
-    {name:'静心',star:1,cat:'变化',power:0,pp:4,type:'武',heal:0.22,cleanse:true,desc:'专属 · 回复自身22%生命，并净化自身负面'}
+    {name:'静心',star:1,cat:'变化',power:0,spd:12,pp:4,type:'武',heal:0.22,cleanse:true,desc:'专属 · 先手+4 · 回复自身22%生命，并净化自身负面'}
   ]});
 PETS.push({id:'zuiyan',name:'罪言巫师',type:['暗','毒'],emoji:'🕯️',art:'zuiyan',passive:{negTeamPow:8},base:{hp:88,atk:50,def:76,spa:104,spd:82,spe:84},own:[
     {name:'罪状宣告',star:1,cat:'魔法',power:70,pp:6,type:'暗',debuff:{k:'spd',lv:-1},desc:'专属 · 70威力暗系魔法；命中后对手魔抗-1级'},
     {name:'荆棘诅咒',star:1,cat:'变化',power:0,pp:5,type:'毒',debuffs:[{k:'atk',lv:-1},{k:'def',lv:-1}],desc:'专属 · 对手攻击、防御各-1级'},
-    {name:'群鸦啄食',star:1,cat:'魔法',power:50,multi:[2,2],pp:6,type:'暗',drain:3,desc:'专属 · 二连击，每击50威力暗系魔法；吸取30%伤害回复自身'},
-    {name:'静默祷告',star:1,cat:'变化',power:0,pp:4,type:'毒',heal:0.2,cleanse:true,ppRestoreOne:1,desc:'专属 · 回复自身20%生命，净化自身负面，并随机恢复1个技能1点PP'}
+    {name:'群鸦啄食',star:1,cat:'魔法',power:50,spd:11,multi:[3,3],pp:6,type:'暗',drain:3,desc:'专属 · 先手+3 · 三连击，每击50威力暗系魔法；吸取30%伤害回复自身'},
+    {name:'静默祷告',star:1,cat:'变化',power:0,spd:12,pp:4,type:'毒',heal:0.2,cleanse:true,ppRestoreOne:1,desc:'专属 · 先手+4 · 回复自身20%生命，净化自身负面，并随机恢复1个技能1点PP'}
   ]});
 PETS.push({id:'jinbi',name:'封缄巨像',type:['幽','机械'],emoji:'🗿',art:'jinbi',passive:{buffLockBelow:0.4},base:{hp:118,atk:60,def:110,spa:70,spd:92,spe:40},own:[
     {name:'巨像碾压',star:1,cat:'物理',power:85,pp:6,type:'机械',desc:'专属 · 85威力机械系物理'},
     {name:'镇魂符',star:1,cat:'变化',power:0,pp:5,type:'幽',debuffs:[{k:'spe',lv:-1},{k:'spd',lv:-1}],desc:'专属 · 符纸镇魂：对手速度、魔抗各-1级'},
-    {name:'补符',star:1,cat:'变化',power:0,pp:4,type:'机械',heal:0.18,buffs:[{k:'def',lv:1}],desc:'专属 · 贴上新的符纸：回复自身18%生命，防御+1级'},
+    {name:'补符',star:1,cat:'变化',power:0,spd:12,pp:4,type:'机械',heal:0.18,buffs:[{k:'def',lv:1}],desc:'专属 · 先手+4 · 贴上新的符纸：回复自身18%生命，防御+1级'},
     {name:'崩符',star:1,cat:'魔法',power:70,pp:5,type:'机械',lowHpMul:{below:0.4,mul:1.4},desc:'专属 · 70威力机械系魔法；自身血量<40%时符纸崩裂，威力×1.4'}
   ]});
 PETS.push({id:'bingzhu',name:'冰铸守卫',type:['冰','机械'],emoji:'🧊',art:'bingzhu',passive:{onHitFear:{every:7}},base:{hp:108,atk:70,def:96,spa:66,spd:84,spe:48},own:[
@@ -797,14 +816,14 @@ PETS.push({id:'qingluan',name:'青鸾驿使',type:['风','光'],emoji:'🕊️',
 PETS.push({id:'moying',name:'摹影史官',type:['幽','普通'],emoji:'📜',art:'moying',passive:{copyBoost:0.05},base:{hp:100,atk:60,def:80,spa:92,spd:82,spe:60},own:[
     {name:'落笔',star:1,cat:'魔法',power:60,pp:6,spd:9,type:'幽',desc:'专属 · 先手+1 · 60威力幽系魔法'},
     {name:'临摹',star:1,cat:'变化',power:0,pp:3,type:'普通',copyFoe:true,desc:'专属 · 复制对手上一次使用的技能，以自身属性立刻释放'},
-    {name:'墨守',star:1,cat:'变化',power:0,pp:4,type:'幽',buffs:[{k:'def',lv:1}],heal:0.15,desc:'专属 · 防御+1级，并回复15%生命'},
+    {name:'墨守',star:1,cat:'变化',power:0,spd:12,pp:4,type:'幽',buffs:[{k:'def',lv:1}],heal:0.15,desc:'专属 · 先手+4 · 防御+1级，并回复15%生命'},
     {name:'定稿',star:1,cat:'魔法',power:100,pp:4,type:'幽',ifCopiedTurn:1.6,desc:'专属 · 100威力幽系魔法；本回合使用过临摹则威力×1.6'}
   ]});
 PETS.push({id:'zhongyan',name:'重械驮兽',type:['机械','普通'],emoji:'🪨',art:'zhongyan',passive:{slowDR:0.15},base:{hp:115,atk:88,def:96,spa:38,spd:88,spe:44},own:[
     {name:'岩锤',star:1,cat:'物理',power:90,pp:6,type:'机械',desc:'专属 · 90威力机械系物理'},
     {name:'铁壁',star:1,cat:'变化',power:0,pp:4,type:'普通',buffs:[{k:'def',lv:1}],guard:{turns:1,mul:0.7},desc:'专属 · 自身防御+1级；本回合受到的伤害-30%'},
     {name:'地裂',star:1,cat:'物理',power:105,pp:3,type:'机械',sureHit:true,desc:'专属 · 105威力机械系物理；必中，命中前消除对手全部闪避'},
-    {name:'坚守',star:1,cat:'变化',power:0,pp:4,type:'机械',heal:0.18,desc:'专属 · 回复18%生命'},
+    {name:'坚守',star:1,cat:'变化',power:0,spd:12,pp:4,type:'机械',heal:0.18,desc:'专属 · 先手+4 · 回复18%生命'},
     {name:'薄雾',cat:'变化',power:0,pp:4,type:'普通',weather:{id:'mist',turns:4},desc:'天气 · 铺展4回合【薄雾】：普通系+20%；闪避效果减半；命中率+10%'}
   ]});
 PETS.push({id:'rongzhu',name:'熔铸机龙',type:['机械','龙'],emoji:'🐲',art:'rongzhu',passive:{ppDebuff:{step:2}},base:{hp:100,atk:94,def:96,spa:50,spd:84,spe:50},own:[
@@ -840,9 +859,9 @@ PETS.push({id:'shiying',name:'时逆之影',type:['幽','光'],emoji:'🔄',art:
 PET_ART.shiying={"idle":"media/e2a2f9fa8589a78bfea001e0.png"};
 PET_ART.shijin={"idle":"media/a22d6172cf358ab5bf0de5a7.png"};
 PETS.push({id:'shijin',name:'拾烬傀',type:['火','幽'],emoji:'🕯️',art:'shijin',passive:{ppSpentHits:{per:4}},base:{hp:104,atk:48,def:92,spa:86,spd:78,spe:74},own:[
-    {name:'薪火连击',star:1,cat:'物理',power:25,pp:5,type:'火',flatHits:{base:3,flat:30},desc:'专属 · 基础3段，每段25威力火系物理+30点固定伤害；对手全体每累计消耗4点PP，段数+1（无上限）'},
+    {name:'薪火连击',star:1,cat:'物理',power:25,spd:11,pp:5,type:'火',flatHits:{base:3,flat:30},desc:'专属 · 先手+3 · 基础3段，每段25威力火系物理+30点固定伤害；对手全体每累计消耗4点PP，段数+1（无上限）'},
     {name:'断供',star:1,cat:'变化',power:0,pp:4,spd:9,type:'火',spreadDrainPP:{skills:2,each:1},debuff:{k:'spe',lv:-1},desc:'专属 · 先手+1 · 随机削去对手2个技能各1点PP，并令其速度-1级'},
-    {name:'回收炉',star:1,cat:'变化',power:0,pp:5,type:'火',heal:0.26,cleanse:true,desc:'专属 · 回复26%生命，并清除自身全部负面'},
+    {name:'回收炉',star:1,cat:'变化',power:0,spd:12,pp:5,type:'火',heal:0.26,cleanse:true,desc:'专属 · 先手+4 · 回复26%生命，并清除自身全部负面'},
     {name:'引燃残响',star:1,cat:'魔法',power:90,pp:4,type:'火',emptyPPBoost:{per:20,cap:60},desc:'专属 · 90威力火系魔法；对手每有1个PP归零的技能，威力+20（最多+60）'}
   ]});
 /* ============================================================ 引擎 */
@@ -1109,7 +1128,7 @@ const NightMarket = (() => {
     a._lastHitDmg=loss; a.turnDmgTaken=(a.turnDmgTaken||0)+loss;
     logLine('　↳ 【打铁花】碎甲迸出铁花，'+a.name+' 损失 '+loss+' 体力'+(blocked?'，护盾抵挡 '+blocked:'')+'。');
     S.fx.push({on:key,fxType:'火',fxCat:'物理',shake:true,txt:'-'+loss,crit:result.crit,eff:result.e,
-      hpFrom:Math.round(100*before/a.maxhp),hpTo:Math.round(100*a.hp/a.maxhp)});
+      targetUid:a.uid,beforeHP:before,afterHP:a.hp,hpFrom:100*before/a.maxhp,hpTo:100*a.hp/a.maxhp});
     if (!a.hp) { tryFaint(a); if (a.fainted) S.fx.push({die:key}); }
     if(forgeReply) IronForgeMotion.endCounter(forgeReply);
   }
@@ -1336,7 +1355,11 @@ function hasMoves(p){ return p.moves.some(m=>m.pp>0); }
 /* 反伤统一按「层数」计：1 层 = 25% */
 function thornsLayers(t){ if(!t) return 0; const n=(t.layers!=null)?t.layers:Math.max(1,Math.round((t.pct||0)/0.25)); return Math.max(2,n); }  // 反伤最低 2 层
 function thornsPct(t){ return thornsLayers(t)*0.25; }
-function drOf(p){ return Math.min(0.9,((p&&p.def&&p.def.passive&&p.def.passive.finalDR)||0)+((p&&p.finalDRBonus)||0)); }   // 被动：永久最终减伤
+function drOf(p){
+  const base=Math.min(0.9,(p?.def?.passive?.finalDR||0)+(p?.finalDRBonus||0));
+  if(!S?.tower?.companionBonus || !S.me.team.includes(p)) return base;
+  return 1-(1-base)*(1-S.tower.companionBonus/100);
+}   // 被动：永久最终减伤
 function armorCappedDamage(p,d){
   let out=d;
   const _ar=(p&&p.armor)||0;
@@ -1436,7 +1459,50 @@ function ppDrainPassive(A){ const pv=A&&A.def&&A.def.passive; if(!pv||!pv.ppDebu
     const _hp0=A.hp; const _hl=Math.round(A.maxhp*(pv.ppDebuff.heal||0.07)*healMul(A)); A.hp=Math.min(A.maxhp,A.hp+_hl); const _hg=A.hp-_hp0;
     logLine(`　↳ 🔥 <b>熔炉吞蚀</b>：${_txt?(_txt+'，'):''}${_hg>0?('自身回复 '+_hg+' 生命'):'自身生命已满'}。`);
   } }
-function drainPPMulti(pet,count,each,attacker,slot=null){ if(!pet) return []; const idx=[]; pet.moves.forEach(function(m,i){ if(m.pp>0 && (slot===null || i===slot)) idx.push(i); }); for(let i=idx.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=idx[i]; idx[i]=idx[j]; idx[j]=t; } const names=[]; let _rm=0; idx.slice(0,count).forEach(function(k){ const _b=pet.moves[k].pp; pet.moves[k].pp=Math.max(0,_b-each); _rm+=_b-pet.moves[k].pp; names.push(pet.moves[k].name); }); if(_rm>0&&S){ try{ const _vs=(S.me.team.indexOf(pet)>=0)?S.me:S.foe; _vs.ppSpent=(_vs.ppSpent||0)+_rm; }catch(e){} } if(attacker&&_rm>0){ attacker.ppDrained=(attacker.ppDrained||0)+_rm; ppDrainPassive(attacker); } return names; }
+const roundMoveChoices=new WeakMap();
+function rememberRoundMoves(acts){
+  for(const {side,a} of acts){
+    const pet=active(side);
+    if(a.kind==='skill') roundMoveChoices.set(pet,{battle:S,turn:S.turn,slot:a.i});
+    else roundMoveChoices.delete(pet);
+  }
+}
+function lastChosenPP(pet){
+  const entry=roundMoveChoices.get(pet);
+  if(!entry || entry.battle!==S || entry.turn!==S.turn) return null;
+  const move=pet.moves[entry.slot];
+  return move?.pp===1 ? move : null;
+}
+function drainPPMulti(pet,count,each,attacker,slot=null){
+  if(!pet)return [];
+  const reserved=lastChosenPP(pet), pool=[];
+  let fallback=null;
+  pet.moves.forEach((move,index)=>{
+    if(move.pp<=0 || (slot!==null && index!==slot))return;
+    if(move===reserved)fallback=move;
+    else pool.push(move);
+  });
+  for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  if(fallback)pool.push(fallback);
+  const targets=pool.slice(0,count);
+  let removed=0;
+  for(const move of targets){
+    const loss=Math.min(move.pp,each);
+    move.pp-=loss; removed+=loss;
+  }
+  if(removed && S){
+    const side=S.me.team.includes(pet)?S.me:S.foe;
+    side.ppSpent=(side.ppSpent||0)+removed;
+  }
+  if(attacker && removed){
+    attacker.ppDrained=(attacker.ppDrained||0)+removed;
+    ppDrainPassive(attacker);
+  }
+  return targets.map(move=>move.name);
+}
 function checkLow(p){ if(!p||p.fainted||!S) return; const pv=p.def&&p.def.passive; if(!pv||!pv.onFirstLow||p._lowUsed) return; if((p.hp/Math.max(1,p.maxhp))<pv.onFirstLow.below){ p._lowUsed=true; const os=(S.me.team.indexOf(p)>=0)?S.foe:S.me; const t=os.team[os.active]; if(t&&!t.fainted){ const nm=drainPPMulti(t,pv.onFirstLow.skills||2,pv.onFirstLow.each||1); if(nm.length) logLine(`　↳ ${p.name} 血量首次告急——削去了对手「${nm.join('」「')}」各 ${pv.onFirstLow.each||1} 点使用次数！`); } } }
 function onEnter(p,swiftOK){ if(!p||p.fainted) return; NightMarket.enter(p); StatusBell.switchIn(); const pv=p.def&&p.def.passive;
   try{ /* 【遗赠】结算：接住上一位队友留下的强化/PP */
@@ -1615,7 +1681,7 @@ function weatherTickSide(sd,od,w){
     p.turnDmgTaken=(p.turnDmgTaken||0)+d;
     logLine(`　↳ ${w.emoji} ${w.name}：${p.name} 受到 ${d} 点${w.dot.type||''}系伤害。`);
     S.fx.push({on:(sd===S.foe?'foe':'me'),txt:'-'+d,shake:true,hpFrom:Math.round(pre/Math.max(1,p.maxhp)*100),hpTo:Math.round(p.hp/Math.max(1,p.maxhp)*100)});
-    if(p.hp<=0){ tryFaint(p); logLine(`💥 ${p.name} 倒下了！`); S.fx.push({die:(sd===S.foe?'foe':'me')}); return; }
+    if(p.hp<=0){ tryFaint(p); if(p.fainted){logLine(`💥 ${p.name} 倒下了！`); if(p===active(sd))S.fx.push({die:sd===S.foe?'foe':'me'});} return; }
   }
   if(w.heal&&(w.heal.pct||0)>0&&(!w.heal.types||w.heal.types.some(has))){
     const pre=p.hp; const h=Math.round(p.maxhp*w.heal.pct*healMul(p)); p.hp=Math.min(p.maxhp,p.hp+h);
@@ -1642,8 +1708,8 @@ function resolveWeather(){
         let d=Math.max(1,Math.round(p.maxhp*w.dotAll.pct)); d=capDmg(p,d);
         const pre=p.hp; p.hp=Math.max(0,p.hp-d); p.turnDmgTaken=(p.turnDmgTaken||0)+d;
         logLine(`　↳ ${w.emoji} ${w.name}：${p.name} 受到 ${d} 点伤害。`);
-        S.fx.push({on:(sd===S.foe?'foe':'me'),txt:'-'+d,hpFrom:Math.round(pre/Math.max(1,p.maxhp)*100),hpTo:Math.round(p.hp/Math.max(1,p.maxhp)*100)});
-        if(p.hp<=0){ tryFaint(p); logLine(`💥 ${p.name} 倒下了！`); S.fx.push({die:(sd===S.foe?'foe':'me')}); }
+        if(p===active(sd)) S.fx.push({on:sd===S.foe?'foe':'me',targetUid:p.uid,txt:'-'+d,beforeHP:pre,afterHP:p.hp,hpFrom:100*pre/p.maxhp,hpTo:100*p.hp/p.maxhp});
+        if(p.hp<=0){ tryFaint(p); if(p.fainted){logLine(`💥 ${p.name} 倒下了！`); if(p===active(sd))S.fx.push({die:sd===S.foe?'foe':'me'});} }
       });
     });
   }
@@ -1653,8 +1719,8 @@ function resolveWeather(){
         let d=Math.max(1,Math.round(p.maxhp*w.parDot.pct)); d=capDmg(p,d);
         const pre=p.hp; p.hp=Math.max(0,p.hp-d); p.turnDmgTaken=(p.turnDmgTaken||0)+d;
         logLine(`　↳ ${w.emoji} ${w.name}：麻痹的 ${p.name} 受到 ${d} 点伤害。`);
-        S.fx.push({on:(sd===S.foe?'foe':'me'),txt:'-'+d,hpFrom:Math.round(pre/Math.max(1,p.maxhp)*100),hpTo:Math.round(p.hp/Math.max(1,p.maxhp)*100)});
-        if(p.hp<=0){ tryFaint(p); logLine(`💥 ${p.name} 倒下了！`); S.fx.push({die:(sd===S.foe?'foe':'me')}); }
+        if(p===active(sd)) S.fx.push({on:sd===S.foe?'foe':'me',targetUid:p.uid,txt:'-'+d,beforeHP:pre,afterHP:p.hp,hpFrom:100*pre/p.maxhp,hpTo:100*p.hp/p.maxhp});
+        if(p.hp<=0){ tryFaint(p); if(p.fainted){logLine(`💥 ${p.name} 倒下了！`); if(p===active(sd))S.fx.push({die:sd===S.foe?'foe':'me'});} }
       });
     });
   }
@@ -1729,7 +1795,7 @@ function calcDamage(A,D,skill,dmgMul=1){
   }
   { const _sd=(S&&S.me&&S.me.team.indexOf(A)>=0)?S.me:(S?S.foe:null); if(_sd&&_sd._grassAura&&typeHas(A.type,'草')) dmg*=1.25; }   // 【万木同源】己方草系+25%
   if(S?.tower && D===active(S.foe) && S.me.team.includes(A)){
-    dmg*=TrialTower.damageMultiplier(A,D,skill,type,e);
+    dmg*=TrialTower.damageMultiplier(A,D,skill,type,e)*(1+(S.tower.companionBonus||0)/100);
     if(S.tower.boostActor===A) dmg*=S.tower.boostMultiplier;
   } else if(S?.tower && A===active(S.foe) && S.me.team.includes(D)){
     dmg*=S.tower.bossDamage;
@@ -1874,8 +1940,8 @@ function showRDetail(i){
   let sk=''; p.moves.forEach(function(m){ const tt=m.type?'<span class="skilltype" style="color:'+typeColor(m.type)+';border-color:'+typeColor(m.type)+'">'+m.type+'</span>':''; sk+='<div class="rdsk">'+m.name+tt+' <span class="muted">'+m.cat+' PP'+m.pp+'/'+m.ppMax+'</span></div>'; });
   const _ra=artOf(p.def);
   d.innerHTML='<div class="rdtop"><div class="rdav">'+(_ra?'<img src="'+_ra.idle+'">':'<span class="pcemoji">'+p.emoji+'</span>')+'</div><div class="rdcol"><div class="rdname">'+p.name+' <span style="color:'+typeColor(p.type)+'">'+typeName(p.type)+'</span>'+(p.fainted?' <span style="color:#e2603f">（倒下）</span>':'')+'</div>'+
-    '<div class="rdbar"><div style="width:'+Math.round(p.hp/p.maxhp*100)+'%;background:'+pcBar(p.hp,p.maxhp)+'"></div></div>'+
-    '<div class="rdhp">HP '+p.hp+' / '+p.maxhp+'</div></div></div>'+
+    '<div class="rdbar"><div data-meter-for="'+p.uid+'" style="width:'+Math.round(hudHP(p)/p.maxhp*100)+'%;background:'+pcBar(hudHP(p),p.maxhp)+'"></div></div>'+
+    '<div class="rdhp" data-health-for="'+p.uid+'">HP '+hudHP(p)+' / '+p.maxhp+'</div></div></div>'+
     '<div class="rdrow">状态：'+(st||'—')+'</div>'+
     '<div class="rdrow">能力等级：'+(bf||'—')+'</div>'+
     '<div class="rdsks">'+sk+'</div>';
@@ -1897,7 +1963,7 @@ function openRoster(sel){
     const clickable=!p.fainted&&hasMoves(p)&&(S.pendSwitch?true:(i!==S.me.active&&!S.busy&&!S.over));
     el.className='pc'+(i===S.me.active?' cur':'')+(p.fainted?' dead':'')+(clickable?' sw':''); el.dataset.i=i;
     const _a=artOf(p.def);
-    el.innerHTML='<div class="pcav">'+(_a?'<img src="'+_a.idle+'">':'<span class="pcemoji">'+p.emoji+'</span>')+'</div><div class="pcinfo"><div class="pcn">'+(i===S.me.active?'▶ ':'')+p.name+'</div><div class="pct" style="color:'+typeColor(p.type)+'">'+typeName(p.type)+'</div><div class="pcb"><div style="width:'+Math.round(p.hp/p.maxhp*100)+'%;background:'+pcBar(p.hp,p.maxhp)+'"></div></div><div class="pch">HP '+p.hp+'/'+p.maxhp+(p.shield>0?' · 🛡'+p.shield:'')+(p.fainted?' · 倒下':'')+'</div></div>'+(clickable?'<button class="pbtn" data-sw2="'+i+'">换上</button>':'');
+    el.innerHTML='<div class="pcav">'+(_a?'<img src="'+_a.idle+'">':'<span class="pcemoji">'+p.emoji+'</span>')+'</div><div class="pcinfo"><div class="pcn">'+(i===S.me.active?'▶ ':'')+p.name+'</div><div class="pct" style="color:'+typeColor(p.type)+'">'+typeName(p.type)+'</div><div class="pcb"><div data-meter-for="'+p.uid+'" style="width:'+Math.round(hudHP(p)/p.maxhp*100)+'%;background:'+pcBar(hudHP(p),p.maxhp)+'"></div></div><div class="pch"><span data-health-for="'+p.uid+'">HP '+hudHP(p)+' / '+p.maxhp+'</span>'+(p.shield>0?' · 🛡'+p.shield:'')+(p.fainted?' · 倒下':'')+'</div></div>'+(clickable?'<button class="pbtn" data-sw2="'+i+'">换上</button>':'');
     cards.appendChild(el);
   });
   cards.querySelectorAll('[data-sw2]').forEach(b=>b.onclick=(e)=>{ e.stopPropagation(); doRosterSwitch(+b.dataset.sw2); });
@@ -1945,7 +2011,7 @@ function tryFaint(p){
     const _rv=p.def.passive.revive;
     const _rvPct=(typeof _rv==='object'&&_rv.hp!=null)?_rv.hp:1;
     p.reviveUsed=true; p.hp=Math.max(1,Math.round((p.maxhp||p.hp)*_rvPct)); p.fainted=false;
-    p.buffs={};   // B 方案：复活后不保留能力强化，避免同一批强化反复喂星愿
+    for(const k in p.buffs) if(p.buffs[k]?.lv>0) delete p.buffs[k];   // 自身复活只清正强化，负面继续计时
     const _sk=(S&&S.me&&S.me.team.indexOf(p)>=0)?'me':'foe';
     logLine(`　↳ 🔥 <b>${p.name}</b> 触发被动【不死凤羽】——复活并恢复 ${Math.round(_rvPct*100)}% 生命！`);
     if(typeof _rv==='object'&&_rv.teamDR){
@@ -1953,7 +2019,7 @@ function tryFaint(p){
       _side.team.forEach(function(t){ if(t) t.finalDRBonus=Math.min(0.8,(t.finalDRBonus||0)+_rv.teamDR); });
       logLine(`　↳ 🛡 ${p.name} 的全队获得 ${Math.round(_rv.teamDR*100)}% 最终减伤（不可驱散）。`);
     }
-    S.fx.push({on:_sk, heal:true, txt:'复活', hpFrom:0, hpTo:Math.round(_rvPct*100)});
+    if(active(S[_sk])===p) S.fx.push({on:_sk,targetUid:p.uid,heal:true,txt:'复活',beforeHP:0,afterHP:p.hp,hpFrom:0,hpTo:100*p.hp/p.maxhp});
     return;
   }
   if(p.def&&p.def.passive&&p.def.passive.surviveOnce&&!p._surviveUsed){ p._surviveUsed=true; p.hp=1; p.fainted=false; logLine(`　↳ <b>${p.name}</b> 触发被动【顽强】——保留 1 点生命！`); return; }
@@ -2018,10 +2084,18 @@ function hurt(side,p,d,pop){
   if(d>0){ const el=document.querySelector(`#fx_${side}_${''}`); }
 }
 function applyStatus(p,n){ if(p.clearMindT>0&&(n==='burn'||n==='par'||n==='frz'||n==='bind'||n==='fear')){ logLine(`　↳ ${p.name} 处于<b>清醒</b>——免疫了负面状态。`); return; } if(n==='burn'){p.status.burn=true;logLine(`　↳ ${p.name} 陷入<b>灼烧</b>！`);} if(n==='par'){p.status.par=3;logLine(`　↳ ${p.name} 被<b>麻痹</b>了（3回合）！`);} if(n==='bind'){p.status.bind=3;logLine(`　↳ ${p.name} 被<b>束缚</b>了（3回合，先手减半）！`);} if(n==='frz'){p.status.frz=2;logLine(`　↳ ${p.name} 被<b>冻结</b>了（2回合无法出招）！`);} if(n==='fear'){p.status.fear=2;logLine(`　↳ ${p.name} 陷入<b>恐惧</b>（2回合，受伤时场下队友受 1/7 波及）！`);} }
-function tick(p,who){ const _sk=(who==='你')?'me':'foe'; if(p.dot&&p.dot.turns>0&&p.dot.lastTurn!==S.turn){ const _dl=(p.dot.layers||1); const d=capDmg(p,p.dot.dmg*_dl); p._lastHitDmg=d; p.hp=Math.max(0,p.hp-d); if(!isFinite(p.hp)) p.hp=0; checkLow(p); const _dead=p.hp<=0; if(_dead) tryFaint(p); logLine(`${who}的 ${p.name} 受到<b>${p.dot.nm||'持续伤害'}</b> ${d} 伤害（${p.dot.layers||1} 层）。`); if(_dead&&p.fainted){ logLine(`💥 ${p.name} 倒下了！`); S.fx.push({die:_sk}); } p.dot.lastTurn=S.turn; p.dot.turns--; if(p.dot.turns<=0) delete p.dot; } if(p.status.burn){ const d=Math.max(4,Math.round(p.maxhp*0.06)); p.hp=Math.max(0,p.hp-d); const _dead=p.hp<=0; if(_dead) tryFaint(p); logLine(`${who}的 ${p.name} 受到<b>灼烧</b> ${d} 伤害。`); if(_dead&&p.fainted){ logLine(`💥 ${p.name} 倒下了！`); S.fx.push({die:_sk}); } if(typeof p.status.burn==='number'){ p.status.burn--; if(p.status.burn<=0) delete p.status.burn; } } if(typeof p.status.par==='number'){ p.status.par--; if(p.status.par<=0) delete p.status.par; } if(p.marks){ for(const k in p.marks){ p.marks[k]--; if(p.marks[k]<=0) delete p.marks[k]; } } }
+function tick(p,who){ const _sk=(who==='你')?'me':'foe'; if(p.dot&&p.dot.turns>0&&p.dot.lastTurn!==S.turn){ const _dl=(p.dot.layers||1); const pre=p.hp,d=capDmg(p,p.dot.dmg*_dl); p._lastHitDmg=d; p.hp=Math.max(0,p.hp-d); if(!isFinite(p.hp)) p.hp=0; checkLow(p); S.fx.push({on:_sk,targetUid:p.uid,txt:'-'+d,beforeHP:pre,afterHP:p.hp,hpFrom:100*pre/p.maxhp,hpTo:100*p.hp/p.maxhp}); const _dead=p.hp<=0; if(_dead) tryFaint(p); logLine(`${who}的 ${p.name} 受到<b>${p.dot.nm||'持续伤害'}</b> ${d} 伤害（${p.dot.layers||1} 层）。`); if(_dead&&p.fainted){ logLine(`💥 ${p.name} 倒下了！`); S.fx.push({die:_sk}); } p.dot.lastTurn=S.turn; p.dot.turns--; if(p.dot.turns<=0) delete p.dot; } if(p.status.burn && !p.fainted){ const pre=p.hp,d=Math.max(4,Math.round(p.maxhp*0.06)); p.hp=Math.max(0,p.hp-d); S.fx.push({on:_sk,targetUid:p.uid,txt:'-'+d,beforeHP:pre,afterHP:p.hp,hpFrom:100*pre/p.maxhp,hpTo:100*p.hp/p.maxhp}); const _dead=p.hp<=0; if(_dead) tryFaint(p); logLine(`${who}的 ${p.name} 受到<b>灼烧</b> ${d} 伤害。`); if(_dead&&p.fainted){ logLine(`💥 ${p.name} 倒下了！`); S.fx.push({die:_sk}); } if(typeof p.status.burn==='number'){ p.status.burn--; if(p.status.burn<=0) delete p.status.burn; } } if(typeof p.status.par==='number'){ p.status.par--; if(p.status.par<=0) delete p.status.par; } if(p.marks){ for(const k in p.marks){ p.marks[k]--; if(p.marks[k]<=0) delete p.marks[k]; } } }
+function showTeamRecovery(side,p,before,source){
+  const amount=p.hp-before;
+  if(amount<=0)return 0;
+  logLine('　↳ '+source+'：'+p.name+' 回复 '+amount+' 生命。');
+  if(active(side)===p) S.fx.push({on:side===S.me?'me':'foe',targetUid:p.uid,heal:true,txt:'+'+amount,
+    beforeHP:before,afterHP:p.hp,hpFrom:100*before/p.maxhp,hpTo:100*p.hp/p.maxhp});
+  return amount;
+}
 function restoreDistinctPP(A,mi,count,each){ if(!A) return []; const cand=A.moves.map((m,idx)=>({m,idx})).filter(o=>o.idx!==mi&&o.m.pp<o.m.ppMax); const names=[]; for(let k=0;k<count&&cand.length;k++){ const j=Math.floor(Math.random()*cand.length); const o=cand.splice(j,1)[0]; o.m.pp=Math.min(o.m.ppMax,o.m.pp+(each||1)); names.push(o.m.name); } return names; }
-function restoreOnePP(A,mi,n){
-  const cand=A.moves.map((m,idx)=>({m,idx})).filter(o=>o.idx!==mi && o.m.pp<o.m.ppMax);
+function restoreOnePP(A,mi,n,eligible){
+  const cand=A.moves.map((m,idx)=>({m,idx})).filter(o=>o.idx!==mi && o.m.pp<o.m.ppMax && (!eligible || eligible(o.m)));
   if(!cand.length) return null;
   const pick=cand[Math.floor(Math.random()*cand.length)];
   pick.m.pp=Math.min(pick.m.ppMax, pick.m.pp+n);
@@ -2185,12 +2259,26 @@ function doSkill(sideKey,side,other,mi,who){
     if(skill.thorns){ const _L=thornsLayers(skill.thorns); A.thorns={layers:_L, turns:skill.thorns.turns}; logLine(`　↳ ${A.name} 获得 ${_L} 层反伤（每层 25%，共 ${_L*25}%，${skill.thorns.turns} 回合）。`); }
     if(skill.dodge){ A.dodge=(A.dodge||0)+skill.dodge; logLine(`　↳ ${A.name} 获得 ${skill.dodge} 次闪避。`); }
     if(skill.survive){ A.surviveT=skill.survive; logLine(`　↳ ${A.name} 获得免死（${skill.survive} 回合内有效）。`); }
-    if(skill.teamHeal||skill.teamPP){ let _hs=0; side.team.forEach(function(tp){ if(tp===A||tp.fainted) return; const _pre=tp.hp; if(skill.teamHeal) tp.hp=Math.min(tp.maxhp,tp.hp+Math.round(skill.teamHeal*healMul(tp))); if(tp.hp>_pre) _hs++; if(skill.teamPP) restoreOnePP(tp,-1,skill.teamPP); }); if(skill.teamPP) side.team.forEach(function(tp){ if(tp===A) restoreOnePP(tp,-1,skill.teamPP); }); logLine(`　↳ ${A.name} 支援场下队友：${_hs} 名各回复 ${skill.teamHeal||0} 生命。`); }
+    if(skill.teamHeal || skill.teamPP){
+      for(const p of side.team){
+        if(p.fainted) continue;
+        if(p!==A && skill.teamHeal){
+          const before=p.hp;
+          const base=skill.teamHeal<1 ? p.maxhp*skill.teamHeal : skill.teamHeal;
+          p.hp=Math.min(p.maxhp,p.hp+Math.round(base*healMul(p)));
+          showTeamRecovery(side,p,before,skill.name);
+        }
+        if(skill.teamPP) restoreOnePP(p,-1,skill.teamPP);
+      }
+    }
     if(skill.teamPPick){ const _pk=skill.teamPPick, _pn=Math.max(1,_pk.count||2), _pe=Math.max(1,_pk.each||3); const _pool=side.team.filter(function(tp){return tp!==A&&!tp.fainted&&tp.moves.some(function(m){return m.pp<m.ppMax;});}); const _sel=[]; while(_sel.length<_pn&&_pool.length){ const _ri=Math.floor(Math.random()*_pool.length); _sel.push(_pool.splice(_ri,1)[0]); } let _pt=0; _sel.forEach(function(tp){ for(let _k=0;_k<_pe;_k++){ const _mv=restoreOnePP(tp,-1,1); if(!_mv) break; _pt++; } }); if(_sel.length){ logLine(`　↳ ${A.name} 随机支援 ${_sel.map(function(tp){return tp.name;}).join('、')} 共 ${_pt} 点PP。`); } }
     if(skill.healAll){
-      let _n=0;
-      side.team.forEach(function(tp){ if(tp.fainted) return; const _p0=tp.hp; tp.hp=Math.min(tp.maxhp,tp.hp+Math.round(tp.maxhp*skill.healAll*healMul(tp))); if(tp.hp>_p0) _n++; });
-      logLine(`　↳ 🌿 <b>${skill.name}</b>：全队 ${_n} 只各回复 ${Math.round(skill.healAll*100)}% 生命。`);
+      for(const p of side.team){
+        if(p.fainted)continue;
+        const before=p.hp;
+        p.hp=Math.min(p.maxhp,p.hp+Math.round(p.maxhp*skill.healAll*healMul(p)));
+        showTeamRecovery(side,p,before,skill.name);
+      }
     }
     if(skill.ppTeam){
       const _cfg=skill.ppTeam||{}; const _active=active(side);
@@ -2215,7 +2303,9 @@ function doSkill(sideKey,side,other,mi,who){
     if(skill.reverseWeatherBonus && S.weather && S.weather.id==='reverse'){ const _rb=skill.reverseWeatherBonus; if(_rb.heal){ const _p0=A.hp; A.hp=Math.min(A.maxhp,A.hp+Math.round(A.maxhp*_rb.heal*healMul(A))); const _g=A.hp-_p0; if(_g>0){ logLine(`　↳ 🔄 【逆序】加成：${A.name} 额外回复 ${_g} 生命。`); S.fx.push({on:sideKey,heal:true,txt:'+'+_g,hpFrom:Math.round(_p0/A.maxhp*100),hpTo:Math.round(A.hp/A.maxhp*100)}); } } if(_rb.dodge){ A.dodge=(A.dodge||0)+_rb.dodge; logLine(`　↳ 🔄 【逆序】加成：${A.name} 获得 ${_rb.dodge} 次闪避。`); } }
     if(skill.clearMind){ A.clearMindT=skill.clearMind; logLine(`　↳ ${A.name} 进入【清醒】（${skill.clearMind} 回合）：无视除 DoT 外的负面效果。`); }
 
-    if(skill.sacrificeSupport){ const _bench=side.team.filter(function(t,i){return i!==side.active&&!t.fainted;}); if(!_bench.length){ logLine(`　↳ ${A.name} 没有可支援的场下队友。`); } else { const _hp0=Math.max(0,A.hp); const _pp0=A.moves.reduce(function(s,m){return s+Math.max(0,m.pp);},0); let _hpPool=_hp0, _ppPool=_pp0; const _hpGot=[], _ppGot=[]; const _ppCap=new Map(); let _guard=0; while(_hpPool>0&&_guard++<300){ const _cand=_bench.filter(function(t){return t.hp<t.maxhp;}); if(!_cand.length)break; _cand.sort(function(x,y){return (x.hp/x.maxhp)-(y.hp/y.maxhp);}); const _pick=_cand[Math.floor(Math.random()*Math.min(2,_cand.length))]; const _amt=Math.min(_pick.maxhp-_pick.hp,_hpPool,Math.max(1,Math.round(_hpPool*(0.2+Math.random()*0.4)))); _pick.hp+=_amt; _hpPool-=_amt; _hpGot.push(_pick.name+' +'+_amt); } _guard=0; const _ppRatio=function(t){ const _mx=t.moves.reduce(function(s,m){return s+m.ppMax;},0)||1; return t.moves.reduce(function(s,m){return s+m.pp;},0)/_mx; }; while(_ppPool>0&&_guard++<600){ const _cand=_bench.filter(function(t){return t.moves.some(function(m){return m.pp<m.ppMax;})&&(_ppCap.get(t)||0)<4;}); if(!_cand.length)break; _cand.sort(function(x,y){return _ppRatio(x)-_ppRatio(y);}); const _pick=_cand[Math.floor(Math.random()*Math.min(2,_cand.length))]; const _mv=restoreOnePP(_pick,-1,1); if(!_mv)break; _ppPool--; _ppCap.set(_pick,(_ppCap.get(_pick)||0)+1); _ppGot.push(_pick.name+' '+_mv.name); } logLine(`　↳ ${A.name} 将 ${_hp0} 点生命与 ${_pp0} 点PP随机分给场下（优先残血/残PP）——回血：${_hpGot.slice(0,6).join('、')||'无'}；回PP：${_ppGot.slice(0,6).join('、')||'无'}。`); } }
+    if(skill.sacrificeSupport){ const _bench=side.team.filter(function(t,i){return i!==side.active&&!t.fainted;}); if(!_bench.length){ logLine(`　↳ ${A.name} 没有可支援的场下队友。`); } else { const _hp0=Math.max(0,A.hp); const _pp0=A.moves.reduce(function(s,m){return s+Math.max(0,m.pp);},0); let _hpPool=_hp0, _ppPool=_pp0; const _hpGot=new Map(), _ppGot=[]; const _ppCap=new Map(); let _guard=0; while(_hpPool>0&&_guard++<300){ const _cand=_bench.filter(function(t){return t.hp<t.maxhp;}); if(!_cand.length)break; _cand.sort(function(x,y){return (x.hp/x.maxhp)-(y.hp/y.maxhp);}); const _pick=_cand[Math.floor(Math.random()*Math.min(2,_cand.length))]; const _amt=Math.min(_pick.maxhp-_pick.hp,_hpPool,Math.max(1,Math.round(_hpPool*(0.2+Math.random()*0.4)))); const before=_pick.hp; _pick.hp+=_amt; _hpPool-=_amt;
+        const gained=_pick.hp-before;
+        if(gained>0)_hpGot.set(_pick,(_hpGot.get(_pick)||0)+gained); } _guard=0; const _ppRatio=function(t){ const _mx=t.moves.reduce(function(s,m){return s+m.ppMax;},0)||1; return t.moves.reduce(function(s,m){return s+m.pp;},0)/_mx; }; while(_ppPool>0&&_guard++<600){ const _cand=_bench.filter(function(t){return t.moves.some(function(m){return m.pp<m.ppMax;})&&(_ppCap.get(t)||0)<4;}); if(!_cand.length)break; _cand.sort(function(x,y){return _ppRatio(x)-_ppRatio(y);}); const _pick=_cand[Math.floor(Math.random()*Math.min(2,_cand.length))]; const _mv=restoreOnePP(_pick,-1,1); if(!_mv)break; _ppPool--; _ppCap.set(_pick,(_ppCap.get(_pick)||0)+1); _ppGot.push(_pick.name+' '+_mv.name); } logLine(`　↳ ${A.name} 支援场下队友——实际回血：${Array.from(_hpGot,([p,g])=>p.name+' +'+g).join('、')||'无'}；回复PP：${_ppGot.join('、')||'无'}。`); } }
     if(skill.backGuard){ A.backGuard={mul:skill.backGuard.mul, heal:skill.backGuard.heal, turn:S.turn, used:false}; logLine(`　↳ 🛡 ${A.name} 摆出【沉甲潜航】：本回合受到的对手后手伤害 -${Math.round((1-skill.backGuard.mul)*100)}%。`); }
     if(skill.guard){ A.guardT=skill.guard.turns; A.guardMul=skill.guard.mul; logLine(`　↳ 🛡 ${A.name} 布下【定海】（${skill.guard.turns} 回合，受到伤害 -${Math.round((1-skill.guard.mul)*100)}%）。`); }
     if(skill.blackMoon){ A.blackMoon={turn:S.turn, fear:skill.blackMoon.fear, off:skill.blackMoon.off}; logLine(`　↳ ${A.name} 张开黑月——记录本回合受伤，回合结束反噬对手。`); }
@@ -2232,7 +2322,7 @@ function doSkill(sideKey,side,other,mi,who){
       _t.buffs={};   // B 方案：复活后不保留能力强化
       _t.moves.forEach(function(m){ if(m.pp<=0&&m.ppMax>0) m.pp=1; });
       logLine(`　↳ 🕯 <b>${A.name}</b> 献祭自身 —— <b>${_t.name}</b> 复活并回复 ${Math.round((skill.reviveAlly.hp||0.5)*100)}% 生命！`);
-      if(S.fx) S.fx.push({on:(side===S.me?'me':'foe'), heal:true, txt:'复活', hpFrom:0, hpTo:Math.round(_t.hp/_t.maxhp*100)});
+      if(S.fx && active(side)===_t) S.fx.push({on:(side===S.me?'me':'foe'),targetUid:_t.uid, heal:true, txt:'复活', hpFrom:0, hpTo:Math.round(_t.hp/_t.maxhp*100)});
     }
   }
   if(skill.selfKill&&!A.fainted){ A.hp=0; A._selfKillFaint=true; logLine(`　↳ 💀 ${A.name} 燃尽了生命。`); try{ tryFaint(A); } finally { A._selfKillFaint=false; } }
@@ -2241,7 +2331,7 @@ function doSkill(sideKey,side,other,mi,who){
   if(skill.clearbuff&&D&&!D.fainted&&buffLockOwner()){ logLine(`　↳ 🔒 能力等级被【禁锢】锁定，无法消除。`); }
     if(skill.clearbuff&&!D.fainted&&!buffLockOwner()){ let _cn=0,_lv=0; for(const _k in D.buffs){ if(D.buffs[_k]&&(D.buffs[_k].lv||0)>0){ _lv+=(D.buffs[_k].lv||0); delete D.buffs[_k]; _cn++; } } if(D.thorns){ delete D.thorns; _cn++; } if(D.drain){ delete D.drain; _cn++; } logLine(`　↳ 消除了 ${D.name} 的全部增益${_cn?'':'（本就无增益）'}。`);
       if(skill.clearbuffDmg&&_lv>0&&!D.fainted){ let _cd=_lv*(skill.clearbuffDmg.per||35); if(D.shield>0){ const _ab=Math.min(D.shield,_cd); D.shield-=_ab; _cd-=_ab; if(D.shield<=0){D.shield=0;D.shieldT=0;} } if(_cd>0){ D.hp=Math.max(0,D.hp-_cd); D.turnDmgTaken=(D.turnDmgTaken||0)+_cd; logLine(`　↳ 💥 消除 ${_lv} 级增益 —— 对 ${D.name} 造成 ${_cd} 点固定伤害！`); S.fx.push({on:(other===S.foe?'foe':'me'),txt:'-'+_cd,shake:true,hpFrom:Math.round((D.hp+_cd)/D.maxhp*100),hpTo:Math.round(D.hp/D.maxhp*100)}); if(D.hp<=0) tryFaint(D); } } }
-    if(skill.siphonHeal&&_foeActed){ const _H=(A.turnDmgTaken||0); const _bench=[]; side.team.forEach(function(p,idx){ if(idx!==side.active&&!p.fainted) _bench.push(p); }); _bench.sort(function(x,y){return (x.hp/x.maxhp)-(y.hp/y.maxhp);}); const _low=_bench.slice(0,skill.siphonHeal.bench||2); const _rec=[A].concat(_low); if(_H>0){ const _w=_rec.map(function(){return Math.random()+0.01;}); const _sum=_w.reduce(function(a,b){return a+b;},0); let _rem=_H; _rec.forEach(function(p,i){ let _amt=(i===_rec.length-1)?_rem:Math.round(_H*_w[i]/_sum); if(_amt>_rem)_amt=_rem; if(_amt<0)_amt=0; const _pre=p.hp; p.hp=Math.min(p.maxhp,p.hp+Math.round(_amt*healMul(p))); const _g=p.hp-_pre; if(_g>0){ logLine(`　↳ ${p.name} 吸伤转化，回复 ${_g} 生命。`); S.fx.push({on:sideKey,heal:true,txt:'+'+_g,hpFrom:Math.round(_pre/p.maxhp*100),hpTo:Math.round(p.hp/p.maxhp*100)}); } _rem-=_amt; }); } const _poor=_low.filter(function(tp){return tp.moves.some(function(m){return m.pp<m.ppMax;});}); _poor.forEach(function(tp){ restoreOnePP(tp,-1,skill.siphonHeal.pp||1); }); logLine(`　↳ <b>${skill.name}</b>：对手先手伤害→治疗，按随机比例分给自身与场下 2 名残血队友，并各回其 1 点 PP。`); }
+    if(skill.siphonHeal&&_foeActed){ const _H=(A.turnDmgTaken||0); const _bench=[]; side.team.forEach(function(p,idx){ if(idx!==side.active&&!p.fainted) _bench.push(p); }); _bench.sort(function(x,y){return (x.hp/x.maxhp)-(y.hp/y.maxhp);}); const _low=_bench.slice(0,skill.siphonHeal.bench||2); const _rec=[A].concat(_low); if(_H>0){ const _w=_rec.map(function(){return Math.random()+0.01;}); const _sum=_w.reduce(function(a,b){return a+b;},0); let _rem=_H; _rec.forEach(function(p,i){ let _amt=(i===_rec.length-1)?_rem:Math.round(_H*_w[i]/_sum); if(_amt>_rem)_amt=_rem; if(_amt<0)_amt=0; const _pre=p.hp; p.hp=Math.min(p.maxhp,p.hp+Math.round(_amt*healMul(p))); const _g=p.hp-_pre; if(_g>0){ showTeamRecovery(side,p,_pre,skill.name); } _rem-=_amt; }); } const _poor=_low.filter(function(tp){return tp.moves.some(function(m){return m.pp<m.ppMax;});}); _poor.forEach(function(tp){ restoreOnePP(tp,-1,skill.siphonHeal.pp||1); }); logLine(`　↳ <b>${skill.name}</b>：对手先手伤害→治疗，按随机比例分给自身与场下 2 名残血队友，并各回其 1 点 PP。`); }
     if(skill.spreadDrainPP && D && !D.fainted){ const _nm=drainPPMulti(D,skill.spreadDrainPP.skills||2,skill.spreadDrainPP.each||1,A); if(_nm.length) logLine(`　↳ <b>${skill.name}</b> 削去了 ${D.name}「${_nm.join('」「')}」各 ${skill.spreadDrainPP.each||1} 点使用次数！`); }
     applyTianqiu(A,D,other);
     return;
@@ -2366,7 +2456,11 @@ function doSkill(sideKey,side,other,mi,who){
       if(D.fainted&&A.def&&A.def.passive){ const _kpv=A.def.passive; if(_kpv.onKill&&_kpv.onKill.heal){ const _h=Math.round(A.maxhp*_kpv.onKill.heal*healMul(A)); const _p0=A.hp; A.hp=Math.min(A.maxhp,A.hp+_h); if(A.hp>_p0) logLine(`　↳ ${A.name} 触发【猎食】回复 ${A.hp-_p0} 生命。`); } if(_kpv.killPP){ A.moves.forEach(function(m){ if(m.pp<m.ppMax) m.pp=Math.min(m.ppMax,m.pp+_kpv.killPP); }); logLine(`　↳ ${A.name} 触发【止戈】全技能 +${_kpv.killPP} 次。`); } }
       if(D.thorns&&D.thorns.turns>0&&_dmg>0){ const _r=capDmg(A,Math.round(_dmg*thornsPct(D.thorns)*(1-drOf(A)))); if(_r>0){ A.hp=Math.max(0,A.hp-_r); A.turnDmgTaken=(A.turnDmgTaken||0)+_r; if(A.hp<=0)tryFaint(A); logLine(`　↳ ${D.name} 反伤 ${_r} 点伤害（${thornsLayers(D.thorns)}层）。`); S.fx.push({on:sideKey, txt:'-'+_r, shake:true, hpFrom:Math.round((A.hp+_r)/Math.max(1,A.maxhp)*100), hpTo:Math.round(A.hp/A.maxhp*100)}); } }
       logLine(`${who}的 ${A.name} 使用 <b>${skill.name}</b>，对 ${D.name} 造成 <b>${_dmg}</b> 伤害。${crit?'<span class="crit">暴击！</span>':''}${effText(e)}`);
-      S.fx.push({on:(other===S.foe?'foe':'me'), fxType:skill.type||A.type, fxCat:skill.cat, landed:!_weatherDodged, txt:'-'+_dmg, shake:true, crit, eff:(reps>1&&i>0?undefined:e), quick:reps>1, hpFrom:Math.round(preHp/D.maxhp*100), hpTo:Math.round(D.hp/D.maxhp*100), delay:(reps>1?i*250:0)});
+      const revived=D.reviveUsed!==nightReviveBefore, hitEndHP=revived?0:D.hp;
+      const reviveFrame=revived?S.fx.slice(_fxMark).find(f=>f.targetUid===D.uid && f.txt==='复活'):null;
+      if(reviveFrame) S.fx.splice(S.fx.indexOf(reviveFrame),1);
+      S.fx.push({on:(other===S.foe?'foe':'me'), fxType:skill.type||A.type, fxCat:skill.cat, landed:!_weatherDodged, txt:'-'+_dmg, shake:true, crit, eff:(reps>1&&i>0?undefined:e), quick:reps>1, targetUid:D.uid,beforeHP:preHp,afterHP:hitEndHP,hpFrom:100*preHp/D.maxhp,hpTo:100*hitEndHP/D.maxhp,delay:(reps>1?i*250:0)});
+      if(reviveFrame){reviveFrame.delay=(reps>1?i*250:0);S.fx.push(reviveFrame);}
       /* 技能机制【千足连噬】：每段随机引动对手场下 2 只带 DoT 的宠（真实DoT伤害，不消耗） */
       try{
         const _tbd=skill.triggerBenchDot;
@@ -2399,6 +2493,9 @@ function doSkill(sideKey,side,other,mi,who){
         if(skill.chargeHealBlock&&_hadCharge){ D.healBlock=skill.chargeHealBlock.turns; D.healBlockMul=skill.chargeHealBlock.mul; logLine(`　↳ 🧪 ${D.name} 受到【治疗削弱】（${skill.chargeHealBlock.turns} 回合，治疗 -${Math.round((1-skill.chargeHealBlock.mul)*100)}%）。`); }
         if(_sTp==='机械'&&side.field&&side.field.ppOnMech){ const _rm=restoreOnePP(A,mi,1); logLine(`　↳ 🌊 涌潮场域：${A.name} 的「${_rm?_rm.name:'技能'}」回复 1 点使用次数。`); }
         if(skill.tidal){ side.field={turns:skill.tidal.turns, dmg:skill.tidal.dmg, owner:sideKey, ppOnMech:true, type:'水'}; logLine(`　↳ 🌊 ${A.name} 铺展【涌潮场域】（${skill.tidal.turns} 回合，每回合敌方速度-1 并受 ${skill.tidal.dmg} 威力伤害）。`); }
+      }
+      if(reps>1)for(const frame of S.fx.slice(_fxMark)){
+        if(frame.heal && frame.delay==null)frame.delay=i*250;
       }
       if(lanternCast) LanternMothMotion.recordHit(lanternCast,_fxMark,reps);
       if(D.fainted){ logLine(`💥 ${D.name} 倒下了！`); S.fx.push({die:(other===S.foe?'foe':'me')}); break; }
@@ -2489,6 +2586,7 @@ function resolveTurn(playerAct){
   if(S.trackCaptainHP) for(const side of [S.me,S.foe]){
     for(const pet of side.team) pet.captainDamageTaken=0;
   }
+  rememberRoundMoves(acts);
   CaptainSeal.prepare(acts);
   S.queue=acts; S.qi=0;
   S.me.team.forEach(function(p){p.firstMove=false;}); S.foe.team.forEach(function(p){p.firstMove=false;});
@@ -2520,6 +2618,7 @@ function stepTurn(){
     clearCd();
     CaptainSeal.execute(st);
     const lastImpact=S.fx.reduce((last,f)=>Math.max(last,f.captainAt||0),0);
+    const lastNumber=S.fx.reduce((last,f)=>f.txt || f.die ? Math.max(last,impactDelay(f,S.fx)) : last,0);
     const sealVisualEnd=Math.max(primaryMotionEnd(S.fx),window.PetStrikeMotion?.queueEnd(S.fx)||0);
     const next=S.queue[S.qi];
     const gateApproach=S.fx.find(f=>f.captainApproach?.kind==='gate')?.captainApproach;
@@ -2530,9 +2629,9 @@ function stepTurn(){
     const nextReplies=listen?.enemy===st && listen.answered && !listen.ready &&
       next===listen.act && !listen.actor.fainted && !listen.foe.fainted;
     if(gateClosesRound && S.qi===S.queue.length && S.captainGates?.has(active(st.side))) {
-      battleLater(stepTurn,Math.max(lastImpact,sealVisualEnd ? sealVisualEnd+30 : 0));
+      battleLater(stepTurn,Math.max(lastImpact,lastNumber,sealVisualEnd ? sealVisualEnd+30 : 0));
     } else {
-      battleLater(stepTurn,Math.max(sealVisualEnd+30,nextReplies || nextIsGate || gateEndsOnImpact ? lastImpact+85 : Math.max(2050,lastImpact+700)));
+      battleLater(stepTurn,Math.max(lastNumber+30,sealVisualEnd+30,nextReplies || nextIsGate || gateEndsOnImpact ? lastImpact+85 : Math.max(2050,lastImpact+700)));
     }
   };
   if(quickReply || gateClosesRound) _act();
@@ -3411,20 +3510,67 @@ function aiChoose(){
 }
 
 /* ============================================================ 渲染：对战 */
+const visibleHP=new WeakMap(), lastDrawnHP=new WeakMap();
+function hpGradient(pct){
+  return pct>50?'linear-gradient(90deg,#57d17a,#8fe36a)':(pct>22?'linear-gradient(90deg,#e8b84b,#f0d060)':'linear-gradient(90deg,#e2603f,#ff8a5c)');
+}
+function hudPet(key){
+  if(!S?.[key]?.team)return null;
+  return window.ShenyingMotion?.hurtPet(key)||active(S[key]);
+}
+function nearHP(p,hp,pct){return Number.isFinite(hp) && Math.abs(100*hp/p.maxhp-pct)<=0.51;}
+function hpBeforeImpact(p,frame){
+  if(frame.beforeHP!=null)return frame.beforeHP;
+  const shown=visibleHP.get(p)?.value ?? lastDrawnHP.get(p);
+  if(nearHP(p,shown,frame.hpFrom))return shown;
+  // Older overkill effects sometimes reconstructed the starting percentage above 100.
+  if(Number.isFinite(shown) && frame.hpFrom>100)return clamp(shown,0,p.maxhp);
+  if(nearHP(p,p.hp,frame.hpFrom))return p.hp;
+  return clamp(Math.round(p.maxhp*frame.hpFrom/100),0,p.maxhp);
+}
+function hudHP(p){
+  const shown=visibleHP.get(p);
+  if(shown)return shown.value;
+  if(!S)return p.hp;
+  const matches=f=>f.hpFrom!=null && (f.targetUid!=null ? f.targetUid===p.uid : f.on && hudPet(f.on)===p);
+  // Counters can wait in a second animation batch after both attacks have already resolved.
+  const frame=S.fx?.find(matches) || S.pendingCounterHP?.find(matches);
+  return frame ? hpBeforeImpact(p,frame) : p.hp;
+}
+function paintHP(key,p,hp){
+  lastDrawnHP.set(p,hp);
+  const pct=100*hp/Math.max(1,p.maxhp);
+  const box=document.querySelector('.hpside.'+key);
+  if(box?.dataset.uid!==String(p.uid)) return;
+  const fill=box.querySelector('.hpfill'), label=box.querySelector('.hpn');
+  if(fill){fill.style.width=pct+'%';fill.style.background=hpGradient(pct);}
+  if(label)label.textContent='HP '+hp+' / '+p.maxhp;
+  for(const meter of document.querySelectorAll('[data-meter-for="'+p.uid+'"]')){
+    meter.style.width=pct+'%';meter.style.background=pcBar(hp,p.maxhp);
+  }
+  for(const label of document.querySelectorAll('[data-health-for="'+p.uid+'"]'))label.textContent='HP '+hp+' / '+p.maxhp;
+  const btn=document.getElementById(key==='me'?'myswitch':'foeswitch');
+  if(btn?.dataset.uid===String(p.uid)){
+    const mini=btn.querySelector('.svb-bar i'),num=btn.querySelector('.svb-hp');
+    if(mini){mini.style.width=pct+'%';mini.style.background=pcBar(hp,p.maxhp);}
+    if(num)num.textContent='HP '+hp+' / '+p.maxhp+(p.shield>0?' · 🛡'+p.shield:'');
+  }
+}
 function barsHTML(sideKey,side,label){
   const p=active(side);
   // 防御：任何情况下都不让血条显示 null/NaN
   if(p){ if(!Number.isFinite(+p.hp)){ try{console.warn('bad hp',p.name,p.hp);}catch(e){} p.hp=0; }
          if(!Number.isFinite(+p.maxhp)||+p.maxhp<=0){ try{console.warn('bad maxhp',p.name,p.maxhp);}catch(e){} p.maxhp=1; }
          if(p.shield!=null&&!Number.isFinite(+p.shield)) p.shield=0; }
-  const pct=clamp((p?p.hp:0)/((p&&p.maxhp)||1)*100,0,100);
-  const col=pct>50?'linear-gradient(90deg,#57d17a,#8fe36a)':(pct>22?'linear-gradient(90deg,#e8b84b,#f0d060)':'linear-gradient(90deg,#e2603f,#ff8a5c)');
+  const hp=p?hudHP(p):0;
+  const pct=clamp(hp/((p&&p.maxhp)||1)*100,0,100);
+  const col=hpGradient(pct);
   let sts=NightMarket.badge(p,side)+CopperRam.badge(side); try{ if(buffLockOwner()===p) sts+='<span class="st up">🔒 禁锢</span>'; }catch(e){} if(p.status.burn)sts+='<span class="st burn">灼烧'+(typeof p.status.burn==='number'&&p.status.burn>0?'·'+p.status.burn:'')+'</span>'; if(p.status.par)sts+='<span class="st par">麻痹'+(typeof p.status.par==='number'?'·'+p.status.par:'')+'</span>'; if(p.status.frz)sts+='<span class="st frz">冻结'+(typeof p.status.frz==='number'?'·'+p.status.frz:'')+'</span>'; if(p.status.bind>0)sts+='<span class="st dn">束缚·'+p.status.bind+'</span>'; if(p.status.fear>0)sts+='<span class="st dn">恐惧·'+p.status.fear+'</span>'; if(p.clearMindT>0)sts+='<span class="st up">清醒·'+p.clearMindT+'</span>'; if(side&&side.field&&side.field.turns>0)sts+='<span class="st up">🌊涌潮·'+side.field.turns+'</span>'; if(p.charge>0)sts+='<span class="st up">🔋充能·'+p.charge+'</span>'; if(p.healBlock>0)sts+='<span class="st dn">治疗削弱·'+p.healBlock+'</span>'; if(p.regen)sts+='<span class="st up">回血'+p.regen.amt+'x'+p.regen.left+'</span>'; if(p.drain&&S&&S.turn===p.drain.turn)sts+='<span class="st up">吸血'+p.drain.lv+'级</span>'; if(p.shield>0)sts+='<span class="st up">盾'+p.shield+'</span>'; if(p.dot&&p.dot.turns>0)sts+='<span class="st dn">'+(p.dot.nm||'雷云')+'·'+p.dot.turns+'</span>'; if(p.thorns&&p.thorns.turns>0)sts+='<span class="st up">反伤'+Math.round(thornsPct(p.thorns)*100)+'%</span>'; if(p.dodge>0)sts+='<span class="st up">闪避x'+p.dodge+'</span>'; if(p.leimark>0)sts+='<span class="st dn">引雷印·'+p.leimark+'</span>'; if(p.status.root>0)sts+='<span class="st dn">锁足·'+p.status.root+'</span>'; if(p.guardT>0)sts+='<span class="st up">定海·'+p.guardT+'</span>';
   for(const k in p.buffs){ if(p.buffs[k]){ const lv=p.buffs[k].lv||0; sts+=`<span class="st ${lv>=1?'up':'dn'}">${SNAME[k]}${lv>0?'+'+lv:lv}</span>`; } }
-  return `<div class="hpside ${sideKey}">
+  return `<div class="hpside ${sideKey}" data-uid="${p.uid}">
     <div class="nm">${p.emoji} ${p.name} ${typeBubbleHTML(p.type)} <span class="muted">${label}</span></div>
     <div class="hpbar"><div class="hpfill" style="width:${pct}%;background:${col}"></div>${p.shield>0?`<div class="hpshield" style="width:${Math.min(100,p.shield/Math.max(1,p.maxhp)*100)}%"></div>`:''}</div>
-    <div class="hpn">HP ${p.hp} / ${p.maxhp}</div>
+    <div class="hpn">HP ${hp} / ${p.maxhp}</div>
     <div class="strow">${sts}</div>
   </div>`;
 }
@@ -3486,6 +3632,13 @@ function closePsv(){
 }
 function renderBattle(){
   if(!S)return;
+  for(const key of ['me','foe']){
+    const p=hudPet(key), old=document.querySelector('.hpside.'+key);
+    if(old?.dataset.uid===String(p.uid)){
+      const shown=old.querySelector('.hpn')?.textContent.match(/HP\s+(\d+)/);
+      if(shown) lastDrawnHP.set(p,Number(shown[1]));
+    }
+  }
   $('#app').innerHTML=`
     <div class="battle${S.tower?' tower-battle':''}">
       <div class="bars">
@@ -3895,10 +4048,38 @@ function playFx(){
   BGM.observe?.(S,S.fx);
   if(!S.fx.length) return;
   const frames=S.fx;
-  const captainBars=new Set();
+  const hpSteps=new Map(), deaths=new Map();
+  const atImpact=(show,delay)=>{if(delay>0)battleLater(show,delay);else show();};
+  for(const key of ['me','foe']){
+    const p=hudPet(key);
+    const targetFrames=frames.filter(f=>f.on===key && f.hpFrom!=null && (f.targetUid==null || f.targetUid===p.uid));
+    const ordered=targetFrames.slice().sort((a,b)=>impactDelay(a,frames)-impactDelay(b,frames));
+    if(ordered.length){
+      const start=hpBeforeImpact(p,ordered[0]);
+      const state={value:start}; visibleHP.set(p,state);
+      paintHP(key,p,start);
+      let hp=start;
+      for(const f of ordered){
+        const before=f.beforeHP ?? hp,delta=parseFloat(f.txt);
+        const byNumber=before+(Number.isFinite(delta)?delta:0);
+        hp=f.afterHP ?? (f===ordered.at(-1) && nearHP(p,p.hp,f.hpTo)?p.hp:nearHP(p,byNumber,f.hpTo)?byNumber:Math.round(p.maxhp*f.hpTo/100));
+        hp=clamp(hp,0,p.maxhp);
+        hpSteps.set(f,{p,state,before,after:hp,last:f===ordered.at(-1)});
+      }
+    }
+    // Some effects emit several death markers, or use die:true plus on.
+    const markers=frames.filter(f=>(f.die===true?f.on:f.die)===key);
+    if(p.fainted){
+      const impacts=ordered.filter(f=>!f.heal && (f.afterHP===0 || f.hpTo===0));
+      if(!markers.length && !impacts.length)continue;
+      const at=Math.max(...markers.concat(impacts).map(f=>impactDelay(f,frames)));
+      deaths.set(key,{p,at});
+    }
+  }
   S.fx.forEach(f=>{
     const delay=impactDelay(f,frames);
-    const numberLag=0;
+    if(f.targetUid!=null && f.on && hudPet(f.on)?.uid!==f.targetUid)return;
+
     if(f.weatherCast) WeatherStoatMotion.cast(f.weatherCast);
     if(f.captainApproach) CaptainMotion.approach(f.captainApproach);
     else if(!f.customLaunch){
@@ -3926,38 +4107,46 @@ function playFx(){
       el.classList.add('hitred'); playHurt(f.on); SFX.hit();
       battleLater(()=>{ el.classList.remove('shake'); el.classList.remove('hitred'); }, 220); }, delay); }
     // 数字与命中同帧出现。
-    if(f.txt){ const _tu=(f.on&&S[f.on])?active(S[f.on]):null, _tid=_tu?_tu.uid:-1; battleLater(()=>{ const _cur=(f.on&&S[f.on])?active(S[f.on]):null; if(f.on&&(!_cur||_cur.uid!==_tid)) return; const el=$('#fig_'+f.on); if(!el)return;
-      const _r=el.getBoundingClientRect();
-      const lane=(f.lanternNumberSlot||0)*Math.min(36,_r.width*.38)*(f.on==='me'?1:-1);
-      const _cx=Math.round(_r.left+_r.width/2+lane), _cy=Math.round(_r.top+2);
-      const d=document.createElement('div'); d.className='dmgpop'+(f.crit?' crit':'')+(f.heal?' heal':'')+(f.quick?' quick':'');
-      d.textContent=(f.crit?'暴击 ':'')+f.txt; d.style.position='fixed'; d.style.left=_cx+'px'; d.style.top=_cy+'px'; fxLayer('dmglayer',44).appendChild(d); setTimeout(()=>d.remove(),f.quick?700:1550); if(f.heal) SFX.heal(); else if(f.crit) SFX.crit();
-      if(f.eff!=null&&f.eff!==1){ const s2=document.createElement('div'); s2.className='effpop '+(f.eff>1?'up':'dn');
-        s2.textContent=(f.eff>1?'克制 ×':'抵抗 ×')+f.eff+(f.eff>1?'！':''); s2.style.position='fixed'; s2.style.left=_cx+'px'; s2.style.top=(_cy+56)+'px'; fxLayer('dmglayer',44).appendChild(s2); setTimeout(()=>s2.remove(),1550); } },
-      delay+(f.heal?0:numberLag)); }
-    // 同一批连击从第一段血量开始，随后依次推进。
-    if(f.on&&f.hpFrom!=null){ const _tu=(S[f.on]?active(S[f.on]):null), _tid=_tu?_tu.uid:-1;
-      const wrap=document.querySelector('.hpside.'+f.on+' .hpbar'); const bar=wrap&&wrap.querySelector('.hpfill');
-      if(bar){
-        if(!captainBars.has(f.on)){
-          bar.style.transition='none';
-          bar.style.width=f.hpFrom+'%';
+    const step=hpSteps.get(f);
+    if(f.txt || step){
+      const recipient=f.on && hudPet(f.on);
+      atImpact(()=>{
+        if(f.on && hudPet(f.on)!==recipient){if(step?.last && visibleHP.get(step.p)===step.state)visibleHP.delete(step.p);return;}
+        const el=f.txt && $('#fig_'+f.on);
+        if(el){
+          const _r=el.getBoundingClientRect();
+          const lane=(f.lanternNumberSlot||0)*Math.min(36,_r.width*.38)*(f.on==='me'?1:-1);
+          const _cx=Math.round(_r.left+_r.width/2+lane), _cy=Math.round(_r.top+2);
+          const d=document.createElement('div'); d.className='dmgpop'+(f.crit?' crit':'')+(f.heal?' heal':'')+(f.quick?' quick':'');
+          d.textContent=(f.crit?'暴击 ':'')+f.txt; d.style.position='fixed'; d.style.left=_cx+'px'; d.style.top=_cy+'px'; fxLayer('dmglayer',44).appendChild(d); setTimeout(()=>d.remove(),f.quick?700:1550); if(f.heal) SFX.heal(); else if(f.crit) SFX.crit();
+          if(f.eff!=null&&f.eff!==1){ const s2=document.createElement('div'); s2.className='effpop '+(f.eff>1?'up':'dn');
+            s2.textContent=(f.eff>1?'克制 ×':'抵抗 ×')+f.eff+(f.eff>1?'！':''); s2.style.position='fixed'; s2.style.left=_cx+'px'; s2.style.top=(_cy+56)+'px'; fxLayer('dmglayer',44).appendChild(s2); setTimeout(()=>s2.remove(),1550); }
         }
-        captainBars.add(f.on);
-        const showAt=delay+(f.heal?(f.captainAt!=null||f.candleSyncHeal||f.lanternAt!=null||f.forgeAt!=null||f.ferryAt!=null||f.petStrikeAt!=null?0:260):numberLag);
-        battleLater(()=>{
-          const _cur=(S[f.on]?active(S[f.on]):null); if(!_cur||_cur.uid!==_tid) return;   // 已换宠 → 别把旧宠血条动画套到新宠上
+        if(!step)return;
+        const {p,state,before,after,last}=step;
+        if(visibleHP.get(p)!==state)return;
+        state.value=after;
+        const wrap=document.querySelector('.hpside.'+f.on+' .hpbar');
+        const bar=wrap?.querySelector('.hpfill');
+        if(bar && before!==after){
           const chg=document.createElement('div');
-          if(f.heal){ chg.className='hpchg heal'; chg.style.left=f.hpFrom+'%'; chg.style.width=Math.max(1,f.hpTo-f.hpFrom)+'%'; }
-          else { chg.className='hpchg'; chg.style.left=f.hpTo+'%'; chg.style.width=Math.max(1,f.hpFrom-f.hpTo)+'%'; }
+          chg.className=f.heal?'hpchg heal':'hpchg';
+          chg.style.left=100*Math.min(before,after)/p.maxhp+'%';
+          chg.style.width=100*Math.abs(after-before)/p.maxhp+'%';
           wrap.appendChild(chg);
-          const dur=f.heal?'.55s':(f.quick?'.18s':'.32s'), ease='cubic-bezier(.2,.7,.3,1)';
-          requestAnimationFrame(()=>{ bar.style.transition='width '+dur+' '+ease; bar.style.width=f.hpTo+'%'; chg.style.opacity=0; });
-          setTimeout(()=>chg.remove(), f.heal?1400:900);
-        }, showAt); } }
-    // 倒下：延迟到伤害显示时做消散（克隆动画，独立于重绘，避免被清掉）
-    if(f.die){ if(f.lanternAt!=null||f.forgeAt!=null||f.ferryAt!=null||f.petStrikeAt!=null)battleLater(()=>SFX.die(),delay);else SFX.die(); const _du=(S[f.die]?active(S[f.die]):null), _did=_du?_du.uid:-1; battleLater(()=>doDissipate(f.die,_did),delay+numberLag); }
+          bar.style.transition='width '+(f.quick?'.18s':'.32s')+' ease-out';
+          requestAnimationFrame(()=>{chg.style.opacity=0;});
+          setTimeout(()=>chg.remove(),900);
+        }
+        paintHP(f.on,p,after);
+        if(last)visibleHP.delete(p);
+      },delay);
+    }
   });
+  // 注册在飘字之后，连击取同一个目标真正归零的那一段。
+  for(const [key,{p,at}] of deaths)atImpact(()=>{
+    if(active(S[key])===p && p.fainted && !p.gone){SFX.die();doDissipate(key,p.uid);}
+  },at);
   S.fx=[];
 }
 const playForgeFeedback=playFx;
@@ -4077,13 +4266,14 @@ function rankQueue(first){
     ['pick',first],['pick',second],['pick',second],['pick',first]
   ];
 }
-function rankLoad(){ try{ const r=JSON.parse(localStorage.getItem('lc_rank_v1')||'null'); if(r){ RANK.points=+r.points||0; RANK.wins=+r.wins||0; RANK.losses=+r.losses||0; RANK.best=+r.best||0; RANK.streak=+r.streak||0; RANK.history=Array.isArray(r.history)?r.history:[]; RANK._ts=+r.ts||0; } }catch(e){} }
+function rankCupWins(value){ return [5,6,7].includes(value)?value:0; }
+function rankLoad(){ try{ const r=JSON.parse(localStorage.getItem('lc_rank_v1')||'null'); if(r){ RANK.cupBestWins=rankCupWins(r.cupBestWins); RANK.points=+r.points||0; RANK.wins=+r.wins||0; RANK.losses=+r.losses||0; RANK.best=+r.best||0; RANK.streak=+r.streak||0; RANK.history=Array.isArray(r.history)?r.history:[]; RANK._ts=+r.ts||0; } }catch(e){} }
 
 /* iOS App：把排位存档写到「文件」App 可见的 Documents（固定名 + 带时间戳的滚动备份） */
 function iosBackupRank(payload){
   const br=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.bridge; if(!br) return;
   const body=JSON.stringify({game:'灵宠对决',type:'ranked_save',version:1,ts:new Date().toISOString(),
-    rank:{points:payload.points,wins:payload.wins,losses:payload.losses,best:payload.best,streak:payload.streak},history:payload.history||[]});
+    rank:{cupBestWins:payload.cupBestWins,points:payload.points,wins:payload.wins,losses:payload.losses,best:payload.best,streak:payload.streak},history:payload.history||[]});
   br.postMessage({action:'save',name:'排位自动备份',text:body});
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   const stamp=''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes());
@@ -4091,7 +4281,8 @@ function iosBackupRank(payload){
 }
 
 function rankSave(skipCloud,preserveTimestamp=false){
-  const payload={points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak,history:(RANK.history||[]).slice(0,30),ts:preserveTimestamp?(RANK._ts||0):Date.now()};
+  const payload=rankPayload();
+  payload.ts=preserveTimestamp?(RANK._ts||0):Date.now();
   RANK._ts=payload.ts;
   try{ localStorage.setItem('lc_rank_v1',JSON.stringify(payload)); }catch(e){}
   try{ iosBackupRank(payload); }catch(e){}
@@ -4112,7 +4303,7 @@ function apiBase(){
   }catch(e){ return null; }
 }
 function cloudOnline(){ return !!CLOUD.user && apiBase()!==null; }
-function rankPayload(){ return {points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak,history:(RANK.history||[]).slice(0,30),ts:RANK._ts||0}; }
+function rankPayload(){ return {cupBestWins:rankCupWins(RANK.cupBestWins),points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak,history:(RANK.history||[]).slice(0,30),ts:RANK._ts||0}; }
 let _cloudT=null, _cloudErrShown=false;
 function cloudPush(force){
   if(!cloudOnline()) return;
@@ -4142,7 +4333,7 @@ function cloudPull(cb){
       if(CLOUD.user!==user||CLOUD.pin!==pin){ cb&&cb(false,'账号已切换，忽略旧同步结果'); return; }
       if(j&&j.ok&&j.data&&j.data.points!=null){
         const d=j.data;
-        if((+d.ts||0) > (+RANK._ts||0)){ RANK.points=+d.points||0; RANK.wins=+d.wins||0; RANK.losses=+d.losses||0; RANK.best=+d.best||0; RANK.streak=+d.streak||0; RANK.history=Array.isArray(d.history)?d.history:[]; RANK._ts=+d.ts||0; rankSave(true,true); refreshRankView(); }
+        if((+d.ts||0) > (+RANK._ts||0)){ RANK.cupBestWins=Math.max(rankCupWins(RANK.cupBestWins),rankCupWins(d.cupBestWins)); RANK.points=+d.points||0; RANK.wins=+d.wins||0; RANK.losses=+d.losses||0; RANK.best=+d.best||0; RANK.streak=+d.streak||0; RANK.history=Array.isArray(d.history)?d.history:[]; RANK._ts=+d.ts||0; rankSave(true,true); refreshRankView(); }
         cb&&cb(true);
       } else cb&&cb(false, (j&&j.err)||null);
     })
@@ -4170,7 +4361,169 @@ function cloudAccountUI(){
 
 function rankTier(points){ let t=RANK_TIERS[0]; RANK_TIERS.forEach(function(x){ if(points>=x.min)t=x; }); return t; }
 function rankTierNow(){ return rankTier(RANK.points); }
-function rankAvail(){ return PETS.filter(function(p){ return !RANK.banned[p.id] && !RANK.picksA.some(function(x){return x.id===p.id;}) && !RANK.picksB.some(function(x){return x.id===p.id;}); }); }
+const RANK_BP_LIMIT=12, RANK_BP_TEAM_SIZE=6;
+
+// 每项 1～5 级。输出和团队作用取较高项作为主职，另一项作为兼任能力。
+function rankRating(trait, readiness, offense, survival, support, reason){
+  const score=6*trait+4*readiness+5*Math.max(offense,support)+3*survival+2*Math.min(offense,support);
+  return {trait, readiness, offense, survival, support, reason, score, cost:score>=80?3:score>=60?2:1};
+}
+const RANK_BP_RATINGS={
+  lion:rankRating(3, 4, 3, 2, 2, '天火削双防并触发自疗，灼热对已灼烧目标打四段。'),
+  whale:rankRating(4, 3, 3, 4, 3, '水月镜花积累强化后可边打边删 PP，潜泳补回自身其他技能。'),
+  serpent:rankRating(2, 3, 3, 3, 2, '克制伤害和吸血适合打对位，石破天惊能为队友清掉强化。'),
+  leopard:rankRating(3, 3, 4, 2, 1, '风电轮转后可把必暴留给连击，双防较低。'),
+  golem:rankRating(3, 4, 3, 4, 2, '倒下也能压低敌方全队血线，山崩地裂可直接破盾。'),
+  falcon:rankRating(5, 5, 4, 3, 1, '先手给每段加威力，疾风乱舞五段都吃加成，抢到先手还能回血。'),
+  fox:rankRating(4, 3, 4, 2, 3, '冰封千里能主动制造空回合，倒下仍可能留下两回合冻结。'),
+  sandfox:rankRating(3, 2, 3, 3, 2, '持续伤害技能兼顾自疗，流沙幻影成功挡招才能打出额外反击。'),
+  turtle:rankRating(5, 4, 4, 5, 1, '免死触发永久加威力，不死熔岩和护甲让它能反复争取成长回合。'),
+  eel:rankRating(3, 3, 4, 2, 3, '天气提供持续减益，电磁风暴可自行麻痹后接高倍率电招。'),
+  sprite:rankRating(4, 4, 3, 4, 3, '连续回血可以反复获得强化，生生不息还能补其他招的 PP。'),
+  yeti:rankRating(3, 2, 3, 4, 1, '护盾挨打才给下一招积累威力和吸血，对手能避开蓄力窗口。'),
+  bian:rankRating(3, 4, 4, 3, 2, '天囚追加伤害有助跨过加先手门槛，无相神拳负责收残血。'),
+  dragon:rankRating(3, 4, 2, 4, 5, '辰龙威压给双攻核心补血和 PP，自身减伤与自疗支持多次轮换。'),
+  wuzhi:rankRating(3, 2, 4, 3, 2, '先制多段能削 PP，完成击杀才给全技能续次。'),
+  bamboo:rankRating(5, 4, 5, 4, 2, '高速带来减伤与吸血，竹影无痕还能兑现全队积累的强化。'),
+  phoenix:rankRating(5, 4, 3, 5, 4, '满血复活换来第二次行动机会，涅槃清强化，凤唳九天能救后排。'),
+  dawn:rankRating(2, 4, 2, 4, 3, '入场回血方便轮换，祝福放大自身强化，晨曦微光可养后排。'),
+  koi:rankRating(3, 3, 3, 4, 3, '受伤与主动招都能削 PP，对手出现空招后沧浪纳川回复更高。'),
+  cfl:rankRating(4, 3, 4, 3, 3, '上场迅捷挂凋零，后续轮换能回血补 PP，多段还能必暴。'),
+  yhx:rankRating(5, 4, 4, 5, 2, '单次受伤封顶保护低血量输出，遇到多段仍要逐段承伤。'),
+  zhen:rankRating(4, 3, 4, 4, 3, '束缚帮助抢到先手必暴，也为回复和净化创造条件。'),
+  moxiao:rankRating(3, 3, 3, 4, 2, '受重击能从不同对手吸双攻转为双抗，残月羽斩负责压残血。'),
+  tianci:rankRating(3, 2, 3, 3, 3, '水招充能再用机械招破盾或压治疗，爆发需要两类招式配合。'),
+  mingting:rankRating(3, 3, 3, 3, 3, '雷狱能封回血并叠引雷印，随后才兑现固定伤害。'),
+  canglan:rankRating(2, 3, 3, 4, 3, '回合自疗配合定海适合久站，青藤缚可锁住目标挂持续伤害。'),
+  fenyao:rankRating(4, 4, 4, 3, 2, '火招命中稳定灼烧，既能放大特攻也能为后续招式铺路。'),
+  gangfeng:rankRating(2, 3, 4, 3, 2, '高物攻配合速度压制与斩杀，暴击收益仍有波动。'),
+  shijia:rankRating(4, 4, 3, 4, 3, '受击和排毒装甲都能攒甲，锈蚀让过载碎甲兼有爆发与破盾。'),
+  mianhua:rankRating(2, 4, 2, 4, 2, '减伤、永久盾和回血让它能扛，甜梦摇篮的控制有概率。'),
+  xingyuan:rankRating(5, 3, 5, 4, 2, '队友带强化倒下，永久加成会落到流星绒雨的每一段，许愿星尘还能回血并闪避。'),
+  tiejia:rankRating(2, 4, 2, 4, 2, '非克制减伤配合岩甲闭合能反打，面对克制招时承伤压力大。'),
+  yinghuo:rankRating(3, 3, 4, 3, 2, '束缚和降速能争到先手，流萤连刺段数有波动。'),
+  mingdeng:rankRating(4, 4, 3, 4, 3, '上场自带闪避和强化，轮换可重复获益，魂火还能为队友铺持续伤害。'),
+  yexun:rankRating(5, 5, 2, 5, 5, '首次倒下便给全队永久减伤，复活后仍能给场下队友补血和 PP。'),
+  junmu:rankRating(5, 3, 4, 3, 5, '带持续伤害的目标会在菌母登场时立即结算两次，孢子与延时能自行铺场。'),
+  shigu:rankRating(4, 2, 5, 3, 4, '吞阵亡队友剩余 PP 换强化，轮换可继续拾骨，也能把强化留给绒狐。'),
+  yinhun:rankRating(5, 4, 3, 3, 5, '倒下同时打击两个残弱目标并削 PP，舍身引魂还可换回一名阵亡队友。'),
+  wanxiang:rankRating(3, 2, 4, 3, 2, '接替队友取得属性增幅，需要预先安排轮换和对应属性招式。'),
+  lvyi:rankRating(5, 3, 5, 3, 3, '无视抗性强化，对手每层强化都给全技能加威力，碎律三连能多次兑现。'),
+  zuiyan:rankRating(5, 4, 5, 3, 3, '场下和阵亡宠的负面都能继续供威力，群鸦啄食三段放大这份收益。'),
+  jinbi:rankRating(3, 2, 2, 4, 3, '低血量时能锁住双方能力变化，需要卡住血线并考虑己方强化进度。'),
+  bingzhu:rankRating(2, 2, 2, 4, 2, '累计受击七次才施加恐惧，寒铁壁帮助撑到触发。'),
+  zhimeng:rankRating(3, 3, 2, 4, 2, '抽丝对已强化目标同时拆强化和回血，目标不强化时收益较小。'),
+  qingluan:rankRating(3, 3, 2, 3, 5, '阵亡能把剩余 PP 交给接手者，提前用掉多少次会影响传递量。'),
+  moying:rankRating(4, 2, 4, 3, 2, '临摹成功让全技能永久成长，收益取决于能否多次成功临摹。'),
+  zhongyan:rankRating(3, 3, 2, 5, 2, '低速时克制减伤极高，能承担特定对位，较难主动逼退对手。'),
+  rongzhu:rankRating(4, 3, 4, 4, 4, '削 PP 同时触发减益和自疗，能把资源消耗转为长期优势。'),
+  shiying:rankRating(4, 3, 3, 3, 4, '延长并保护自己召唤的天气，给依赖特定天候的队友争取出招窗口。'),
+  shijin:rankRating(5, 4, 5, 3, 2, '对方全队用掉的 PP 都能增加薪火连击段数，留在场下也能等待收割。'),
+  shiyin:rankRating(4, 3, 3, 3, 4, '存活于场下就能给对方后排挂蚀毒，队友可接手引爆持续伤害。'),
+  zushu:rankRating(5, 2, 2, 5, 5, '草队存活数和强化都达标后，同时获得永久自保和全草队增伤。'),
+  juanyun:rankRating(2, 3, 2, 3, 3, '延长自己召唤的天气，又能吹散对方天气，收益集中在天气对局。'),
+  shuchen:rankRating(5, 5, 2, 4, 5, '场下全队每回合回血，垂光庇护与曙光补给让核心轮换后仍有血和攻击 PP。'),
+  ronglei:rankRating(2, 2, 3, 2, 2, '命中后有概率降物攻，对物攻手的干扰强于对魔攻手。'),
+  xuetuan:rankRating(2, 3, 2, 3, 2, '首次跌破半血能削三个技能的 PP，一场只能触发一次。'),
+  shuangzhi:rankRating(4, 2, 3, 3, 4, '留场可锁住天气，但交给队友出战就会失去天气保护。'),
+  lianting:rankRating(3, 3, 3, 3, 2, '连锁期间提速并靠命中回血，需要维持连锁才能持续获益。'),
+  jianmengdie:rankRating(4, 3, 4, 4, 3, '茧态减伤争取觉醒时间，蝶态增伤和持续回血支持长时间输出。'),
+  xingwoluo:rankRating(3, 3, 4, 4, 2, '星云期间兼得增伤与回血，能自己开天气，天气结束还有一次回复。'),
+  mingpan:rankRating(3, 2, 4, 3, 2, '同招连用可积累回响再爆发，被迫换招或换宠会丢层。'),
+  kuiniu:rankRating(5, 4, 2, 3, 5, '存活就能让队友攻击叠鼓点，全队攻击技能受益，多段招尤其合拍。'),
+  yinglian:rankRating(4, 3, 5, 3, 2, '刀势可追加三次不耗 PP 的追击，被迫换下会中断刀势。'),
+  suilingwei:rankRating(3, 2, 2, 3, 4, '承受克制招能溅射后排，适合替收割手压血线，溅射本身不能收头。'),
+  yanmo:rankRating(3, 3, 4, 3, 2, '恐惧目标会吃到额外增伤，先制造恐惧再进攻才划算。'),
+  tizui:rankRating(5, 5, 2, 5, 5, '主动轮换后能替核心整招承伤，倒下时还给多名队友加双抗。'),
+  saoting:rankRating(4, 3, 2, 4, 4, '逐客令配合对手换人时的全队回血，能主动为轮换队创造恢复机会。'),
+  fuxinlan:rankRating(5, 4, 3, 4, 4, '把敌方治疗转成伤害，腐心瘴让队友上场后也能利用这个窗口。'),
+  yanji:rankRating(4, 3, 3, 3, 4, '先登场即可为队伍火招开启燃痕，叠层后能持续压血线。'),
+  chaoxi:rankRating(3, 3, 2, 3, 4, '水招累计三次自动开阴雨，队友的水招越密集，天气覆盖越稳定。'),
+  leiyin:rankRating(5, 4, 3, 3, 5, '一次麻痹即可开启全队减伤和电系麻痹增益，自身有手段启动。'),
+  shuangya:rankRating(4, 3, 4, 3, 4, '冻结或霜痕为冰队放大后续伤害，需要先命中合适的状态目标。'),
+  zhenyue:rankRating(5, 2, 2, 5, 5, '三石系持续叠岩心最高可得四成以上减伤，偏慢但长局收益高。'),
+  fengyan:rankRating(5, 4, 4, 3, 5, '存活即可给风招迅捷和暴击收益，风宠轮换还能拿首击增伤。'),
+  naihu:rankRating(5, 3, 2, 5, 5, '三萌系让全队每回合回血，承受大招时还能减伤转盾。'),
+  changtuo:rankRating(4, 2, 2, 4, 4, '四普通系才开启群体抗克制和削 PP，占用较多队伍名额。'),
+  jilin:rankRating(4, 3, 4, 3, 4, '三龙成队便有穿防与暴击加成，裂天龙爪也能吃到这份收益。'),
+  guyi:rankRating(3, 2, 2, 4, 3, '需保持半血以下才能保护毒队，对手用克制招时价值最高。'),
+  jianzhu:rankRating(5, 4, 3, 4, 5, '虫招持续给目标挂卵，伤害还能波及后排，虫群掩护同时保护队伍。'),
+  randeng:rankRating(5, 4, 2, 5, 5, '队友有负面时自动全队净化回血，供灯还能主动抬全队血线。'),
+  chilun:rankRating(5, 3, 2, 5, 5, '三机械启动后护盾同时提供保护、增伤与破盾反伤。'),
+  shiyingsi:rankRating(4, 3, 4, 3, 4, '对方出现空 PP 后暗队即可滚动削 PP，沉影能主动加速启动。'),
+  leizhu:rankRating(5, 3, 5, 3, 5, '三武系共享永久连段，蓄势能提早叠层，后期整队武招都能收割。'),
+  shouling:rankRating(5, 3, 4, 4, 5, '队友倒下可转成幽系威力和双攻，还能用失魂阻止对方获得增益。'),
+  tianyan:rankRating(5, 4, 4, 4, 4, '月链固定伤害兼有免异常，清强化、吸血和高先手净化有利于持续压场。'),
+  chenzhou:rankRating(4, 3, 4, 4, 3, '成功抵挡能锁住对手并永久增强沉舟槊，泊舟帮助再次找机会。'),
+  xianjian:rankRating(5, 4, 2, 4, 5, '印记交给队友可触发两次，群体护盾还能给强化核心争取行动。'),
+  jinyuxiao:rankRating(5, 3, 5, 4, 2, '一次击杀同时提高先手、种族值、威力和最终伤害，第二次击杀能继续叠加。'),
+  canzhuyan:rankRating(4, 3, 4, 4, 2, '三次成功出招后保留觉醒资格，凝蜡与蜡衣帮助撑到燃芯。'),
+  milafeng:rankRating(4, 3, 3, 4, 4, '自己能挂印破盾，场下存活也能让队友引爆属性烙印时拿盾。'),
+  chiyin:rankRating(5, 4, 4, 4, 5, '后手刻印可加快积累全队永久增伤，破阵龙牙还能清强化再打。'),
+  luefeng:rankRating(4, 3, 4, 4, 4, '速度对位决定减伤或增伤，低血超频留下的极速烙印能放大后续先手多段。'),
+  shifengli:rankRating(4, 2, 4, 3, 2, '提前结束有剩余回合的天气才能充分吃到永久成长，蓄风回身提供续航。'),
+  peilian:rankRating(4, 2, 2, 4, 5, '无伤回合能永久提升队伍特定通用招的威力，递毛巾另有定向补给。'),
+  fuxian:rankRating(3, 2, 3, 4, 2, '读中攻击可减伤或返还伤害再获得强化，遇到变化招容易空过。'),
+  xuntian:rankRating(4, 3, 4, 4, 3, '自带多属性招与开天气手段，命中天气增益属性可续天气并附加固定伤害。'),
+  mingtongpanyang:rankRating(3, 2, 3, 3, 4, '先击倒并有溢伤才能储存余势，分势再把加成交给队友逐段消耗。'),
+  lieyuan:rankRating(5, 4, 5, 5, 2, '受伤永久增伤，首次致命伤免疫再获先手和威力，配合回血可持续反攻。'),
+  shuangji:rankRating(5, 3, 5, 5, 3, '对手带高显示威力招时大幅减伤，三段龙啸可逐段删 PP，触发看对位。'),
+  kuirong:rankRating(4, 3, 3, 4, 4, '主动挂蔓生印并让治疗催层，队友引爆时能同时输出和回血。'),
+  shenying:rankRating(4, 4, 4, 3, 4, '轮换招式可更快攒出免费攻击并强制换人，打断对手留场强化。'),
+  feifuta:rankRating(3, 2, 3, 3, 2, '火招烧水再用水招穿盾，对高盾目标优势明显，需要预留起手回合。'),
+  zoumadenge:rankRating(2, 2, 3, 3, 2, '同一对手反复用同招才能触发减伤，换招或换宠都能绕开。'),
+  tiehualinjia:rankRating(3, 2, 3, 4, 2, '补盾再诱使对面打破可反击，主动消耗盾放重锤时没有反击。'),
+  dudengshuiniu:rankRating(3, 3, 2, 4, 4, '主动接替受伤队友能为其回四分之一血，各队友每场限一次。'),
+  tunyuenuoshi:rankRating(3, 2, 4, 3, 2, '点睛后一次攻击有威力增幅，点睛时实际挨打还能争到先手。'),
+  jianlingningmao:rankRating(3, 2, 4, 2, 3, '探咒铃读中变化招能追加伤害并多削 PP，对手直接强攻时较难获益。'),
+  jiefengdaiwu:rankRating(4, 2, 3, 3, 5, '跨半血并在同回合打伤对手才有疾逸，交接时可让核心免费用第一招。'),
+  liucaihaitu:rankRating(4, 3, 3, 3, 4, '交替出招攒改写资格，换下可回满接替者首个攻击技的 PP，但属性会随机改变。')
+};
+// 新宠在赛季评定前暂按中档计费，详情明确标注暂定。
+const RANK_BP_PROVISIONAL={cost:2};
+function rankPetRating(id){ return RANK_BP_RATINGS[id] || RANK_BP_PROVISIONAL; }
+function rankSpent(team){ return team.reduce((n,p)=>n+rankPetRating(p.id).cost,0); }
+function rankValidTeam(team){
+  return Array.isArray(team) && team.length===RANK_BP_TEAM_SIZE &&
+    team.every(p=>p && PETS.includes(p)) && new Set(team.map(p=>p.id)).size===team.length &&
+    rankSpent(team)<=RANK_BP_LIMIT;
+}
+function rankBudgetInfo(team){
+  const used=rankSpent(team);
+  return `<div class="bp-budget" aria-label="队伍点数"><b>${used} / ${RANK_BP_LIMIT} 点</b><span>余 ${RANK_BP_LIMIT-used} 点</span></div>`;
+}
+function rankRatingDetails(id){
+  const r=rankPetRating(id);
+  if(r.score==null)return '<div class="bp-rating">排位 BP 暂定 2 点，等待赛季评定。</div>';
+  return `<div class="bp-rating"><strong>${r.cost} 点 · S3 排位评分 ${r.score}/100</strong>
+    <div>${r.reason}</div><small>特性 ${r.trait} · 启动 ${r.readiness} · 输出 ${r.offense} · 生存 ${r.survival} · 团队 ${r.support}（各项满级 5）</small></div>`;
+}
+// 预留其余名额在当前公共池中的最低费用。同档候选的可选性相同。
+function rankAffordableCosts(team,pool){
+  const counts=[0,0,0,0], affordable=new Set();
+  for(const pet of pool) counts[rankPetRating(pet.id).cost]++;
+  const remain=RANK_BP_LIMIT-rankSpent(team), slots=RANK_BP_TEAM_SIZE-team.length;
+  for(let cost=1;slots>0 && cost<=3;cost++){
+    if(!counts[cost] || cost>remain)continue;
+    let needed=slots-1, total=cost;
+    for(let other=1;other<=3 && needed>0;other++){
+      const take=Math.min(needed,counts[other]-(other===cost?1:0));
+      total+=take*other;
+      needed-=take;
+    }
+    if(needed===0 && total<=remain)affordable.add(cost);
+  }
+  return affordable;
+}
+function rankAvail(){
+  const taken=new Set([...RANK.picksA,...RANK.picksB].map(p=>p.id));
+  const pool=PETS.filter(p=>!RANK.banned[p.id] && !taken.has(p.id));
+  const q=RANK.queue[RANK.step];
+  if(q?.[0]!=='pick')return pool;
+  const team=q[1]==='A'?RANK.picksA:RANK.picksB;
+  const costs=rankAffordableCosts(team,pool);
+  return pool.filter(p=>costs.has(rankPetRating(p.id).cost));
+}
 function rankBotScore(pet,myPicks,foePicks,kind,style){
   const t=primaryType(pet.type);
   const st=style||aiStyleBy(RANK.aiStyle||AI_STYLE_KEY||'read');
@@ -4199,10 +4552,10 @@ PETS.push({id:'shiyin',name:'蚀影千足',type:['虫','毒'],emoji:'🐛',art:'
   {name:'千足连噬',star:1,cat:'物理',power:35,pp:5,spd:9,type:'虫',multi:[3,3],triggerBenchDot:{count:2},desc:'专属 · 先手+1 · 35威力虫系物理三连击；每段随机引动对手场下2只带DoT的宠（真实DoT伤害，不消耗）'},
   {name:'蚀毒喷注',star:1,cat:'变化',power:0,pp:4,spd:9,type:'毒',dot:{pct:0.05,turns:4,nm:'蚀毒',add:2},desc:'专属 · 先手+1 · 给对手挂2层【蚀毒】（每层5%最大生命，4回合）'},
   {name:'腐潮蔓延',star:1,cat:'变化',power:0,pp:3,type:'毒',spreadDotToBench:{pct:0.5,turns:3},desc:'专属 · 把对手场上的DoT扩散给其场下全体（50%伤害/3回合）；若场上无DoT则给场下各挂1层【蚀毒】'},
-  {name:'蜕壳回生',star:1,cat:'变化',power:0,pp:4,type:'虫',heal:0.22,cleanse:true,benchDotBuff:{k:'atk',lv:1},desc:'专属 · 回复22%生命并净化自身负面；若对手场下有带DoT的宠，自身物攻+1级'}
+  {name:'蜕壳回生',star:1,cat:'变化',power:0,spd:12,pp:4,type:'虫',heal:0.22,cleanse:true,benchDotBuff:{k:'atk',lv:1},desc:'专属 · 先手+4 · 回复22%生命并净化自身负面；若对手场下有带DoT的宠，自身物攻+1级'}
 ]});
 PETS.push({id:'zushu',name:'青岚祖树',type:['草'],emoji:'🌳',art:'zushu',passive:{grassCore:{count:3,levels:8,dr:0.4,dmg:0.25}},base:{hp:130,atk:25,def:95,spa:100,spd:105,spe:62},own:[
-  {name:'根深叶茂',star:1,cat:'变化',power:0,pp:5,spd:11,type:'草',healAll:0.07,desc:'专属 · 先手+3 · 己方全队回复7%生命'},
+  {name:'根深叶茂',star:1,cat:'变化',power:0,pp:5,spd:12,type:'草',healAll:0.07,desc:'专属 · 先手+4 · 己方全队回复7%生命'},
   {name:'青岚回响',star:1,cat:'变化',power:0,pp:3,spd:9,type:'草',ppTeam:{active:2,bench:1},desc:'专属 · 先手+1 · 场上宠物回复2点PP（两个不同技能各1点，不含本技能）；场下每只存活草系各1点PP'},
   {name:'寄生汲取',star:1,cat:'变化',power:0,pp:4,type:'草',spreadDrainPP:{skills:2,each:1},drainBonusIfDotNeg:1,desc:'专属 · 随机删除对手2个技能各1点PP；对手带DoT/负面时额外再删1点'},
   {name:'万木归宗',star:1,cat:'魔法',power:80,pp:3,type:'草',grassScale:{perGrass:15,maxGrass:45,perBuff:5,maxBuff:40},desc:'专属 · 80威力草系魔法；每有1只存活草系+15威力（最多+45），所有草系每1级正面强化+5威力（最多+40）'}
@@ -4668,7 +5021,10 @@ function bpPickPet(){
     const sm=sec.main.filter(function(id){return avail.indexOf(id)>=0;});
     if(sm.length){ const p=bpPet(sm[0]); RANK._lastWhy=bpStyleName(RANK.bpStyle)+'｜切次体系 '+sec.name+'：'+(p?p.name:sm[0]); return p; }
   }
-  const fb=rankAvail()[0]; RANK._lastWhy=bpStyleName(RANK.bpStyle)+'｜兜底 pick：'+(fb?fb.name:''); return fb||null;
+  const fits=rankAvail().map(p=>({pet:p,score:rankBotScore(p,RANK.picksB,RANK.picksA,'pick')}));
+  fits.sort((a,b)=>b.score-a.score);
+  const fb=fits[0]?.pet;
+  RANK._lastWhy=bpStyleName(RANK.bpStyle)+'｜按剩余点数与对位补位：'+(fb?fb.name:''); return fb||null;
 }
 function bpBattleStyle(id){
   return ({setupSweep:'rush',ppDrain:'stall',stall:'stall',dot:'field',burst:'rush',revive:'read',antiBuff:'read'})[id]||'read';
@@ -4683,7 +5039,9 @@ function rankChooseBot(kind){
 }
 function rankApply(side,kind,pet){
   const q=RANK.queue&&RANK.queue[RANK.step];
-  if(!RANK.active||!pet||!q||q[0]!==kind||q[1]!==side||!rankAvail().some(p=>p.id===pet.id)) return;
+  if(!RANK.active||!pet||!q||q[0]!==kind||q[1]!==side) return;
+  pet=rankAvail().find(p=>p.id===pet.id);
+  if(!pet)return;
   if(kind==='ban'){ RANK.banned[pet.id]=1; (side==='A'?RANK.bansA:RANK.bansB).push(pet.id); }
   else { (side==='A'?RANK.picksA:RANK.picksB).push(pet); }
   RANK.log.push({side:side,kind:kind,id:pet.id,name:pet.name,why:RANK._lastWhy||''});
@@ -4718,6 +5076,7 @@ function rankRememberBuilds(){
   catch(e){if(!rankBuildSaveWarned){rankBuildSaveWarned=true;toast('自动保存失败，请用保存预设备份配置',false);}}
 }
 function rankFinishBP(){
+  if(!rankValidTeam(RANK.picksA)||!rankValidTeam(RANK.picksB)){toast('排位需要双方各选满 6 只，每队最多 12 点',false);return;}
   RANK.active=true; RANK.before=RANK.points; RANK.settled=false;
   pick=RANK.picksA.slice(); builds={}; equips={}; allocTab=0;
   pick.forEach(function(p){ autoAlloc(p.id); equips[p.id]=defaultEquips(p); rankRestoreBuild(p); });
@@ -4736,7 +5095,7 @@ function rankFinishBP(){
 }
 function renderRankHome(){
   try{BGM.stop();}catch(e){}
-  const t=rankTierNow();
+  const t=rankTierNow(), reward=Championship.rankReward();
   const next=RANK_TIERS.find(function(x){return x.min>RANK.points;});
   const span=next?Math.max(1,next.min-t.min):1;
   const pct=next?Math.min(100,Math.max(0,Math.round((RANK.points-t.min)/span*100))):100;
@@ -4745,7 +5104,7 @@ function renderRankHome(){
   const diffName=({easy:'简单',normal:'普通',hard:'困难'})[AI_DIFF]||'普通';
   $('#app').innerHTML=`
     <h1>🏆 排位模式</h1>
-    <div class="sub">BP 上分 · 全局不重复 · 当前难度：<b>${diffName}</b></div>
+    <div class="sub">BP 上分 · 每队 6 只，最多 12 点 · 全局不重复 · 当前难度：<b>${diffName}</b>${reward?' · 冠军赛'+reward.name+'：每胜 +'+reward.points+' 分':''}</div>
     <div class="rankhome">
       ${art?('<img class="rhimg" src="'+art+'" alt="'+t.name+'">'):('<div class="rhemoji">'+(t.icon||'')+'</div>')}
       <div class="rhname">${t.name}</div>
@@ -4775,27 +5134,29 @@ function renderRankedBPScreen(cup){
   const rival = cup?.opponent || '🤖 AI';
   const avail=new Set((cup ? cup.pool : rankAvail()).map(p=>p.id));
   const pickedA=new Set(d.picksA.map(p=>p.id)), pickedB=new Set(d.picksB.map(p=>p.id));
+  const actingTeam=q?.[1]==='B'?d.picksB:d.picksA;
+  const budgetHint=!cup && q?.[0]==='pick' ? '还可用 '+(RANK_BP_LIMIT-rankSpent(actingTeam))+' 点，需选 '+(RANK_BP_TEAM_SIZE-actingTeam.length)+' 只' : '';
   const status=q?(q[1]==='A'?('👤 轮到你 '+(q[0]==='ban'?'Ban 1 只':'选 1 只')):(rival+' '+(q[0]==='ban'?'Ban':'选人')+'中…')):'✅ BP 完成，进入养成…';
   // 同一局反复更新比分、选中状态时，复用已经解码的灵宠立绘。
-  const oldPool=cup && document.querySelector('#bppool[data-cup]');
+  const oldPool=document.querySelector(cup?'#bppool[data-cup]':'#bppool[data-ranked]');
   const scroll=oldPool?.scrollTop || 0;
-  const cards=oldPool ? '' : PETS.map(p=>`<div class="bpc" data-id="${p.id}"><div class="bpimg">${petIcon(p,46)}</div><div class="bpnm">${p.name}</div>${typeBubbleHTML(p.type,'bpt')}${cup?'<small class="cup-lock"></small>':''}<button class="bpdetails" data-bp-info="${p.id}" aria-label="查看${p.name}的技能与被动">技能 · 被动</button></div>`).join('');
+  const cards=oldPool ? '' : PETS.map(p=>`<div class="bpc" data-id="${p.id}">${cup?'':`<span class="bp-cost" data-cost="${rankPetRating(p.id).cost}">${rankPetRating(p.id).cost}点</span>`}<div class="bpimg">${petIcon(p,46)}</div><div class="bpnm">${p.name}</div>${typeBubbleHTML(p.type,'bpt')}${cup?'<small class="cup-lock"></small>':''}<button class="bpdetails" data-bp-info="${p.id}" aria-label="查看${p.name}的技能与被动">技能 · 被动</button></div>`).join('');
   const slots=side=>{
-    function box(id,kind){const label=id?bpPet(id).name:'—';return id?`<button class="bpslot ${kind}" data-bp-info="${id}" aria-label="查看${label}的技能与被动">${label}</button>`:`<div class="bpslot ${kind}">—</div>`;}
+    function box(id,kind){const label=id?bpPet(id).name:'—';return id?`<button class="bpslot ${kind}" data-bp-info="${id}" aria-label="查看${label}的技能与被动">${label}${cup?'':` <small class="bp-slot-cost">${rankPetRating(id).cost}点</small>`}</button>`:`<div class="bpslot ${kind}">—</div>`;}
     const bans=Array.from({length:3},(_,i)=>box(d['bans'+side][i],'ban')).join('');
     const picks=Array.from({length:6},(_,i)=>box(d['picks'+side][i]?.id,'pick')).join('');
-    return '<div class="bpbans">'+bans+'</div><div class="bppicks">'+picks+'</div>';
+    return (cup?'':rankBudgetInfo(d['picks'+side]))+'<div class="bpbans">'+bans+'</div><div class="bppicks">'+picks+'</div>';
   };
   const logTxt=d.log.slice(-8).map(x=>`<div>${x.side==='A'?'👤 你':rival} ${x.kind==='ban'?'Ban':'选'} <b>${x.name}</b></div>`).join('');
   const caption=cup ? cup.caption : tierIcon(rankTierNow())+' '+rankTierNow().name+' '+RANK.points+' 分 · '+RANK.wins+'胜'+RANK.losses+'负';
   $('#app').innerHTML=`<h1>${cup?cup.title:'⚔️ 排位 BP'}</h1>
     <div class="bpseries">${caption} · 第 ${Math.min(d.step+1,d.queue.length)}/${d.queue.length} 手</div>
     <div class="sub">6v6 · 每方 3 ban · <b>本局先 Ban：${d.firstSide==='A'?'👤 你':rival}</b>
-      ${cup?' · 本局共用选人池，任一方 Ban 或选定后即锁定。系列赛后续小局，各队只能选自己还没用过的灵宠。':' · 顺序：ban1 → 选2 → ban1 → 选2 → ban1 → 选2'}</div>
+      ${cup?' · 本局共用选人池，任一方 Ban 或选定后即锁定。系列赛后续小局，各队只能选自己还没用过的灵宠。':' · 每队最多 12 点，禁用不占点数'}</div>
     <div class="bpwrap"><div class="bpside left"><div class="bpname">👤 你</div><div class="bpsublab">Ban 3 · Pick 6</div>${slots('A')}</div>
-      <div class="bppool" id="bppool"${cup?' data-cup="1"':''}>${cards}</div>
+      <div class="bppool" id="bppool"${cup?' data-cup="1"':' data-ranked="1"'}>${cards}</div>
       <div class="bpside right"><div class="bpname">${rival}</div><div class="bpsublab">Ban 3 · Pick 6</div>${slots('B')}</div></div>
-    <div class="bplog"><b>${status}</b>${logTxt?'<br>'+logTxt:''}</div>
+    <div class="bplog"><b>${status}</b>${budgetHint?' · '+budgetHint:''}${logTxt?'<br>'+logTxt:''}</div>
     <div class="row" style="margin-top:10px"><button id="rpback">${cup?'← 返回赛程':'← 返回主界面'}</button></div>`;
   if(oldPool) $('#bppool').replaceWith(oldPool);
   const pool=$('#bppool');
@@ -4807,6 +5168,10 @@ function renderRankedBPScreen(cup){
     }else{
       if(pickedA.has(id))classes.push('pickedA');
       if(pickedB.has(id))classes.push('pickedB');
+      if(q?.[0]==='pick' && !avail.has(id) && !d.banned[id] && !pickedA.has(id) && !pickedB.has(id)){
+        classes.push('bp-over-budget');
+        card.title='选入后无法在 12 点内凑齐 6 只。'+budgetHint;
+      }else card.removeAttribute('title');
     }
     if(q?.[1]==='A' && avail.has(id))classes.push('selectable');
     card.className=classes.join(' ');
@@ -4822,10 +5187,14 @@ function renderRankedBPScreen(cup){
   pool.scrollTop=scroll;
   pool.onclick=e=>{
     if(e.target.closest('[data-bp-info]'))return;
+    if(q?.[1]==='A'){
+      const locked=e.target.closest('.bp-over-budget');
+      if(locked){toast(locked.title,false);return;}
+    }
     const card=e.target.closest('.bpc.selectable');
     if(card&&q?.[1]==='A'){const p=bpPet(card.dataset.id); if(cup)cup.pick(p);else rankApply('A',q[0],p);}
   };
-  document.querySelectorAll('[data-bp-info]').forEach(b=>{b.onclick=e=>{e.stopPropagation();e.preventDefault();showPetSkills(b.dataset.bpInfo);};});
+  document.querySelectorAll('[data-bp-info]').forEach(b=>{b.onclick=e=>{e.stopPropagation();e.preventDefault();showPetSkills(b.dataset.bpInfo,!cup);};});
   $('#rpback').onclick=cup ? cup.back : ()=>{RANK.active=false;if(RANK.prevDiff)AI_DIFF=RANK.prevDiff;RANK.prevDiff=null;renderSelect();};
 }
 function rankStep(){
@@ -4845,25 +5214,28 @@ function rankStep(){
       if(TYPE_CHART_OPEN||PET_DETAILS_OPEN>0){ later(rankStep,250); return; }
       if(!RANK.active||RANK.step>=RANK.queue.length) return;
       const pet=rankChooseBot(q[0]);
-      if(pet) rankApply('B',q[0],pet); else rankFinishBP();
+      if(pet) rankApply('B',q[0],pet);
     },3000);
   }
 }
 function rankSettle(win){
   const before=RANK.points;
   const _diffBonus=({easy:-4,normal:2,hard:6})[AI_DIFF]||0;   // 难度加成/惩罚（只作用在胜场）
-  let delta=win?(26+Math.min(12,RANK.streak*3)+_diffBonus):-18;
+  const reward=win?Championship.rankReward():null;
+  const cupBonus=reward?.points||0, cupName=reward?.name||'';
+  const baseDelta=win?(26+Math.min(12,RANK.streak*3)+_diffBonus):-18;
+  const delta=baseDelta+cupBonus;
   if(win)RANK.streak++; else RANK.streak=0;
   RANK.points=Math.max(0,before+delta);
   if(win)RANK.wins++; else RANK.losses++;
   RANK.best=Math.max(RANK.best,RANK.points);
-  try{ RANK.history=RANK.history||[]; RANK.history.unshift({date:new Date().toISOString(),win:!!win,delta:delta,before:before,after:RANK.points,
+  try{ RANK.history=RANK.history||[]; RANK.history.unshift({date:new Date().toISOString(),win:!!win,delta,baseDelta,cupBonus,cupName,before:before,after:RANK.points,
     tierBefore:rankTier(before).name,tierAfter:rankTier(RANK.points).name,turns:(typeof S!=='undefined'&&S)?S.turn:0,
     player:(pick||[]).map(function(p){return p.name;}),ai:(RANK.picksB||[]).map(function(p){return p.name;})});
     RANK.history=RANK.history.slice(0,30); }catch(e){}
   rankSave();
   try{ if(typeof homeRankReward==='function') homeRankReward(win,RANK.points); }catch(e){}
-  return {before:before,after:RANK.points,delta:delta,tierBefore:rankTier(before),tierAfter:rankTier(RANK.points)};
+  return {before:before,after:RANK.points,delta,baseDelta,cupBonus,cupName,tierBefore:rankTier(before),tierAfter:rankTier(RANK.points)};
 }
 function rankStrip(s){ return String(s).replace(/<[^>]+>/g,''); }
 function rankExport(win,info){
@@ -4872,7 +5244,7 @@ function rankExport(win,info){
     const mine=pick.map(function(p){ return {id:p.id,name:p.name,type:p.type,build:Object.assign({},builds[p.id]||{}),skills:skillsOf(p,eqOf(p.id))}; });
     const ai=(RANK.aiCfg||[]).map(function(c){ return {id:c.pet.id,name:c.pet.name,type:c.pet.type,build:Object.assign({},c.build||{}),skills:skillsOf(c.pet,c.equips)}; });
     const data={version:1,mode:'ranked',date:new Date().toISOString(),
-      rank:{before:info.before,after:info.after,delta:info.delta,tierBefore:info.tierBefore.name,tierAfter:info.tierAfter.name},
+      rank:{before:info.before,after:info.after,delta:info.delta,baseDelta:info.baseDelta,cupBonus:info.cupBonus,cupName:info.cupName,tierBefore:info.tierBefore.name,tierAfter:info.tierAfter.name},
       result:win?'win':'loss',turns:S?S.turn:0,player:mine,ai:ai,bp:RANK.log,
       battleLog:(S&&S.log?S.log.map(rankStrip):[])};
     const json=JSON.stringify(data,null,1);
@@ -4905,12 +5277,13 @@ function rankSaveFile(){
   const t=new Date(), pad=function(n){return String(n).padStart(2,'0');};
   const name=`灵宠排位存档_${t.getFullYear()}${pad(t.getMonth()+1)}${pad(t.getDate())}_${pad(t.getHours())}${pad(t.getMinutes())}.json`;
   const ok=saveJsonFile(name,{game:'灵宠对决',type:'ranked_save',version:1,ts:t.toISOString(),
-    rank:{points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak},history:RANK.history||[]});
+    rank:{cupBestWins:Championship.rankReward()?.wins||0,points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak},history:RANK.history||[]});
   if(ok) toast('排位存档已保存：'+name);
 }
 function hasBridge(){ return !!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.bridge); }
 function applyRankObject(o){
   if(!o||o.game!=='灵宠对决'||!o.rank) throw new Error('不是灵宠排位存档');
+  RANK.cupBestWins=Math.max(rankCupWins(RANK.cupBestWins),rankCupWins(o.rank.cupBestWins));
   RANK.points=Math.max(0,+o.rank.points||0); RANK.wins=Math.max(0,+o.rank.wins||0);
   RANK.losses=Math.max(0,+o.rank.losses||0); RANK.best=Math.max(0,+o.rank.best||0);
   RANK.streak=Math.max(0,+o.rank.streak||0); RANK.history=Array.isArray(o.history)?o.history:[];
@@ -4951,7 +5324,7 @@ try{ setTimeout(function(){ cloudPull(); },400); }catch(e){}
 /* 选宠界面：查看某只宠的全部技能 */
 function skillChip(s){ return `<div class="move" style="cursor:default">${s.star?'<span class="star">★</span>':''}${s.name}${s.type?'<span class="skilltype" style="color:'+typeColor(s.type)+';border-color:'+typeColor(s.type)+'">'+s.type+'</span>':''}${s.dot?'<span class="skilltag dot">DoT</span>':''}${s.swift?'<span class="skilltag" style="background:rgba(120,200,255,.2);color:#9fd8ff;border:1px solid #3f7fa8">迅捷</span>':''}<span class="cat ${s.cat==='物理'?'物':s.cat==='魔法'?'魔':'变'}">${s.cat}</span><span class="dc">${s.fixedOpening?'固定伤害 '+s.fixedOpening:'威力'+(s.powers?s.powers.join('+'):(s.power||'—'))} · 次数${defaultPP(s)} · ${s.desc||''}</span></div>`; }
 let PET_DETAILS_OPEN=0;
-function showPetSkills(id){
+function showPetSkills(id,ranked=false){
   const pet=PETS.find(p=>p.id===id); if(!pet) return;
   const pool=petPool(pet);
   const ov=document.createElement('div'); ov.className='overlay';
@@ -4960,6 +5333,7 @@ function showPetSkills(id){
       <div><b>${pet.emoji}${pet.name}</b> <span class="tag" style="background:${typeColor(pet.type)}22;color:${typeColor(pet.type)}">${typeName(pet.type)}</span></div>
       <div class="row"><span class="muted">总种族值 ${STATS.reduce((a,k)=>a+pet.base[k],0)}</span><button class="pet-detail-close" aria-label="关闭详情">关闭</button></div>
     </div>
+    ${ranked?rankRatingDetails(id):''}
     <div class="stats" style="margin:10px 0">${STATS.map(k=>`<span>${SNAME[k]} ${pet.base[k]}</span>`).join('')}</div>
     <div class="sub" style="margin-top:8px">【被动】</div>
     <div class="moves"><div class="move" style="cursor:default"><span class="star">✦</span><b>${passiveDesc(pet)||'（无被动）'}</b></div></div>
@@ -5005,6 +5379,63 @@ function renderSelect(){
 }
 function tb(id){ const b=builds[id]||{}; return STATS.reduce((s,k)=>s+(b[k]||0),0); }
 function eqOf(id){ if(!equips[id]) equips[id]=defaultEquips(PETS.find(x=>x.id===id)); return equips[id]; }
+function openLineupOrder(){
+  if(!pick.length || document.getElementById('lineupOrder'))return;
+  const order=new Map(pick.map(p=>[p.id,eqOf(p.id).slice()]));
+  const dialog=document.createElement('dialog');
+  dialog.id='lineupOrder';
+  dialog.setAttribute('aria-labelledby','lineupTitle');
+  dialog.innerHTML=`<h2 id="lineupTitle">首发与技能顺序</h2>
+    <div class="lineup-fields">
+      <label>首发宠物<select id="lineupLead"></select></label>
+      <label>调整哪只宠物的技能<select id="lineupMember"></select></label>
+    </div>
+    <fieldset><legend>技能栏顺序</legend><p>在目标格选择已携带的技能，两招会交换位置。</p>
+      <div id="lineupSlots"></div>
+    </fieldset>
+    <div class="lineup-actions"><button type="button" id="lineupCancel">取消</button>
+      <button type="button" id="lineupApply">确认安排</button></div>`;
+  const lead=dialog.querySelector('#lineupLead'), member=dialog.querySelector('#lineupMember');
+  for(const pet of pick){
+    lead.add(new Option(pet.name,pet.id));
+    member.add(new Option(pet.name,pet.id));
+  }
+  lead.value=pick[0].id; member.value=pick[allocTab].id;
+  const slots=dialog.querySelector('#lineupSlots');
+  function showSkills(){
+    const pet=pick.find(p=>p.id===member.value);
+    const equipped=order.get(pet.id), pool=petPool(pet);
+    slots.replaceChildren();
+    equipped.forEach((move,slot)=>{
+      const label=document.createElement('label');
+      label.textContent='第 '+(slot+1)+' 格';
+      const select=document.createElement('select');
+      for(const index of eqOf(pet.id))select.add(new Option(pool[index].name,String(index)));
+      select.value=String(move);
+      select.onchange=()=>{
+        const previous=equipped.indexOf(Number(select.value));
+        [equipped[previous],equipped[slot]]=[equipped[slot],equipped[previous]];
+        [...slots.querySelectorAll('select')].forEach((field,i)=>{field.value=String(equipped[i]);});
+      };
+      label.append(select);slots.append(label);
+    });
+  }
+  lead.onchange=()=>{member.value=lead.value;showSkills();};
+  member.onchange=showSkills;
+  dialog.querySelector('#lineupCancel').onclick=()=>dialog.close();
+  dialog.querySelector('#lineupApply').onclick=()=>{
+    const first=pick.find(p=>p.id===lead.value);
+    pick=[first,...pick.filter(p=>p!==first)];
+    for(const p of pick)equips[p.id]=order.get(p.id);
+    allocTab=pick.findIndex(p=>p.id===member.value);
+    dialog.close();
+    renderBuild();
+    document.getElementById('editLineup')?.focus({preventScroll:true});
+  };
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  showSkills(); document.body.append(dialog); dialog.showModal();
+}
+
 function renderBuild(){
   try{if(rankBuildEditing && RANK.active && !RANK.typeMode) BGM.build(); else BGM.stop();}catch(e){} if(AI_STYLE_FORCE!=='random'&&!bpSystem(AI_STYLE_FORCE)) AI_STYLE_FORCE='random'; pick.forEach(p=>{ if(!builds[p.id])builds[p.id]={}; eqOf(p.id); });
   rankRememberBuilds();
@@ -5012,7 +5443,7 @@ function renderBuild(){
   $('#app').innerHTML=`
     <h1>养成${RANK.active?' · 🏆 排位':''}</h1>
     <div class="sub">加点：每只 ${POOL} 点、单项 ≤${CAP}｜技能：从池里最多选 ${MAXSK} 个（各带使用次数）${RANK.active?'｜当前 '+tierIcon(rankTierNow())+' '+rankTierNow().name+' '+RANK.points+' 分':''}</div>
-    <div class="tabs">${pick.map((x,i)=>`<button class="${i===allocTab?'on':''}" data-tab="${i}">${petIcon(x,22)} ${x.name} <span class="muted">剩${POOL-tb(x.id)}点·技${eqOf(x.id).length}</span></button>`).join('')}</div>
+    <div class="tabs">${pick.map((x,i)=>`<button class="${i===allocTab?'on':''}" data-tab="${i}">${petIcon(x,22)} ${x.name} <span class="muted">${i===0?'首发 · ':''}剩${POOL-tb(x.id)}点·技${eqOf(x.id).length}</span></button>`).join('')}</div>
     <div class="petpanel">
       <div class="row" style="justify-content:space-between">
         <div><b>${p.emoji}${p.name}</b> ${typeBubbleHTML(p.type)}</div>
@@ -5034,7 +5465,7 @@ function renderBuild(){
       <span class="tabs" id="styleTabs"><button data-style="random" class="${AI_STYLE_FORCE==='random'?'on':''}">🎲 随机</button>${BP_SYSTEMS.map(s=>`<button data-style="${s.id}" class="${AI_STYLE_FORCE===s.id?'on':''}" title="${s.name}">${s.name}</button>`).join('')}</span>
       <span class="muted" id="styleDesc">${AI_STYLE_FORCE==='random'?'每局随机一套体系':(bpSystem(AI_STYLE_FORCE)?bpSystem(AI_STYLE_FORCE).name:'随机')}</span></div>
     <div class="row"><button id="backSel">← 重选宠</button><button id="savePreset">💾 保存预设</button><button id="loadPreset">📂 读取预设</button>
-      <span class="grow"></span><button id="startBtn">开始对战 ▶</button></div>
+      <span class="grow"></span><button type="button" id="editLineup" aria-haspopup="dialog">首发与技能顺序</button><button id="startBtn">开始对战 ▶</button></div>
     <input type="file" id="fileinput" accept=".json,application/json" style="display:none">`;
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ allocTab=+b.dataset.tab; renderBuild(); });
   document.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{ const k=b.dataset.plus,c=builds[p.id][k]||0,left=POOL-tb(p.id); if(c<CAP&&left>=5){builds[p.id][k]=Math.min(CAP,c+5);} renderBuild(); });
@@ -5046,7 +5477,13 @@ function renderBuild(){
   $('#backSel').onclick=renderSelect; $('#savePreset').onclick=savePreset; $('#loadPreset').onclick=()=>$('#fileinput').click(); bindFileInput();
   document.querySelectorAll('#diffTabs [data-diff]').forEach(b=>b.onclick=()=>{ setAiDiff(b.dataset.diff); renderBuild(); });
   document.querySelectorAll('#styleTabs [data-style]').forEach(b=>b.onclick=()=>{ setAiStyle(b.dataset.style); renderBuild(); });
-  $('#startBtn').onclick=()=>{ pick.forEach(x=>topUpPoints(x.id)); rankRememberBuilds();
+  $('#editLineup').onclick=openLineupOrder;
+  $('#startBtn').onclick=()=>{
+    if(rankBuildEditing && RANK.active && !RANK.typeMode &&
+       (!rankValidTeam(pick)||!rankValidTeam(RANK.aiCfg?.map(c=>c.pet)))){
+      toast('排位需要双方各选满 6 只，每队最多 12 点',false);return;
+    }
+    pick.forEach(x=>topUpPoints(x.id)); rankRememberBuilds();
     const mine=pick.map(x=>({pet:x, build:{...builds[x.id]}, equips:eqOf(x.id).slice()}));
     const foe=(RANK.active&&RANK.aiCfg)?RANK.aiCfg:makeAiFoeTeam();
     RANK.settled=false; startBattle(mine,foe); };
@@ -5169,7 +5606,7 @@ function showResult(win,why){
   const ov=document.createElement('div'); ov.className='overlay';
   ov.innerHTML=`<div class="dialog"><h2>${win?'🏆 胜利！':'💀 战败…'}</h2>${why?`<div class="muted">${why}</div>`:''}<div class="muted">历经 ${S.turn} 回合</div>
     <div class="muted">对手难度：${aiDiffObj().name} ｜ 对手体系：${aiStyleName(S.foe)}${RANK.active&&RANK.bpSystem?(' ｜ BP：'+bpStyleName(RANK.bpStyle)+' / '+bpSys(RANK.bpSystem).name):''}</div>
-    ${rInfo?`<div class="rankdelta">${rInfo.delta>=0?'+':''}${rInfo.delta} 分 · ${tierIcon(rInfo.tierBefore)}${rInfo.tierBefore.name} → ${tierIcon(rInfo.tierAfter)}${rInfo.tierAfter.name}（${rInfo.after} 分）</div>`:''}
+    ${rInfo?`<div class="rankdelta">${rInfo.delta>=0?'+':''}${rInfo.delta} 分 · ${tierIcon(rInfo.tierBefore)}${rInfo.tierBefore.name} → ${tierIcon(rInfo.tierAfter)}${rInfo.tierAfter.name}（${rInfo.after} 分）${rInfo.cupBonus?'<div class="muted">对局 +'+rInfo.baseDelta+' · 赛事'+rInfo.cupName+' +'+rInfo.cupBonus+'</div>':''}</div>`:''}
     ${_tokens?`<div class="muted">🪙 获得普通代币 +${_tokens}</div>`:''}
     <div class="row center" style="margin-top:14px">${RANK.active?'<button id="rankNext">🎯 再排一局</button><button id="rankHome">🏠 返回主界面</button>':'<button id="again">再战一场</button><button id="reselect">重新养成</button>'}</div></div>`;
   document.body.appendChild(ov);
@@ -5220,6 +5657,40 @@ body:has(.battle) #homebtn{display:none}
 .home-coins{margin-left:auto;font-size:14px;color:#cbb98f}
 .home-coins b{color:#ffd77a}
 #homeClose{margin-left:8px;background:#2a3446;color:#e8eefc;border:1px solid #3b4b63;border-radius:10px;padding:6px 12px;cursor:pointer}
+#homeOverlay .companion-panel{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(135px,32%) minmax(0,1fr);align-content:start;align-items:center;gap:16px 24px;padding:clamp(12px,2.5vw,28px);border:1px solid #42554d;border-radius:14px;background:#192b29;color:#e9ede6}
+#homeOverlay .companion-info progress{display:block;width:min(100%,330px);height:9px;accent-color:#9ad8af}
+#homeOverlay .companion-total{display:block;color:#c2d0c9;margin:5px 0 10px;font-variant-numeric:tabular-nums}
+#homeOverlay .companion-meal{grid-column:1/-1;border-top:1px solid #40534b;padding-top:12px;min-width:0}
+#homeOverlay .companion-meal header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#homeOverlay .companion-meal h3{margin:0}
+#homeOverlay .companion-foods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px 16px;margin:8px 0 12px}
+#homeOverlay .companion-food{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #374d43}
+#homeOverlay .companion-food small{display:block;color:#bfd2c5}
+#homeOverlay .companion-food input{width:70px;min-height:36px;box-sizing:border-box;padding:4px 6px;border:1px solid #607a6d;border-radius:6px;background:#162820;color:#f0f5ee;font:inherit;text-align:center}
+#homeOverlay .companion-meal output{align-self:center;color:#dbdfcb}
+#homeOverlay .companion-portion{white-space:nowrap;color:#d6e1d8}
+#homeOverlay .companion-art{width:100%;max-width:245px;aspect-ratio:300/288;justify-self:center;background-color:#c9dacf;background-size:500% 400%;background-position:0 0;background-repeat:no-repeat;border-radius:12px}
+#homeOverlay .companion-info h2,#homeOverlay .companion-perks h3{margin:0}
+#homeOverlay .companion-level{margin:5px 0;color:#edcf8b;font-weight:650}
+#homeOverlay .companion-panel p{margin:7px 0 10px;color:#d1ddd4;line-height:1.5}
+#homeOverlay .companion-actions{display:flex;flex-wrap:wrap;gap:8px}
+#homeOverlay .companion-actions button{min-height:38px;border:1px solid #597067;border-radius:8px;padding:7px 13px;background:#273d37;color:#ecf3eb}
+#homeOverlay .companion-actions .companion-main:enabled{background:#e7ce9d;color:#322b20;border-color:#e7ce9d;font-weight:650}
+#homeOverlay .companion-actions button:disabled{opacity:.65}
+#homeOverlay .companion-perks{grid-column:1/-1;border-top:1px solid #40534b;padding-top:12px}
+#homeOverlay .companion-roamer{cursor:pointer;touch-action:manipulation}
+#homeOverlay .companion-roamer:focus,#homeOverlay .companion-roamer:focus-visible{outline:none}
+#homeOverlay .companion-roamer:focus-visible>rect{stroke:#f6db9e;stroke-width:2;vector-effect:non-scaling-stroke}
+#homeOverlay .companion-roamer,#homeOverlay .companion-roamer *{-webkit-tap-highlight-color:transparent}
+@media (max-height:540px) and (orientation:landscape){
+  #homeOverlay .companion-panel{grid-template-columns:minmax(110px,24%) minmax(0,1fr);gap:7px 18px;padding:9px 16px;font-size:12px}
+  #homeOverlay .companion-art{max-width:122px}
+  #homeOverlay .companion-info h2{font-size:17px}
+  #homeOverlay .companion-perks{padding-top:6px}
+  #homeOverlay .companion-panel p{margin:4px 0}
+  #homeOverlay .mf-home-tools .home-tabs:has([data-tab="pets"]){display:grid!important;grid-template-columns:1fr 1fr}
+}
+
 .home-tabs{display:flex;gap:8px;margin:14px 0}
 .home-tabs button{padding:8px 16px;border-radius:10px;border:1px solid #3b4b63;background:#1a2332;color:#c9d6ea;cursor:pointer}
 .home-tabs button.on{background:#3a2c1e;border-color:#ffd77a;color:#ffd77a}
@@ -5538,6 +6009,7 @@ const HOME_QUALITY={
   purple:{full:'紫色品质',color:'#c08bff',coin:'kingCoins',cname:'王者币',icon:'🟣'},
   gold:{full:'金色品质',color:'#ffd77a',coin:'masterCoins',cname:'大师币',icon:'🟡'}
 };
+
 var HOME;
 const HOME_NEW_PREFIX = 'lc_home_created_v1:';
 const HOME_COPY_SUFFIX = ':copy';
@@ -5652,6 +6124,7 @@ function homeLoad(allowNew=true, notify=true){
     HOME.shop=Array.from(new Set(HOME.shop.map(homeCatalogKey).filter(id=>HOME_FURNITURE[id])));
   }
   if(!Array.isArray(HOME.shop)||HOME.shop.length!==8)HOME.shop=homeRollShop();
+  if(!HOME.companionMasterUnlocked && HomeCompanion.eligible()) HOME.companionMasterUnlocked=true;
   const today=new Date().toISOString().slice(0,10);
   const grantUpdateGift = !HOME.updateGift20261129;
   if(grantUpdateGift){
@@ -5705,6 +6178,7 @@ function homeSave(notify=true){
   }
 }
 function homePlacedMap(){ if(!HOME.farm) HOME.farm={}; return HOME_SCENE==='farm'?HOME.farm:HOME.placed; }
+
 function homeRollShop(){
   const W={blue:6,purple:3,gold:1.8};
   const pool=homeAllKeys().filter(function(k){ return !homeOwnedKey(k); });
@@ -5726,12 +6200,14 @@ function homeRollShop(){
   }
   return pick;
 }
+
 function homeRankReward(win,points){
   if(!homeLoad()) return;
   if(points>=770) HOME.kingCoins += win?10:3;
   if(points>=1500) HOME.masterCoins += win?10:1;
   homeSave();
 }
+
 function homeToast(msg){ try{ toast(msg); }catch(e){ alert(msg); } }
 function homeBuy(id){
   const item=HOME_FURNITURE[id];if(!item)return;
@@ -5743,11 +6219,6 @@ function homeBuy(id){
     HOME[q.coin]-=price;HOME.owned.push(id);if(homeSave())homeRender();
   });
 }
-function homeCropWrite(commit){
-  if(navigator.locks?.request)return navigator.locks.request('lingchong-home-companion',commit).catch(()=>homeToast('操作未完成，请重试。'));
-  return commit();
-}
-
 function homeRefresh(){
   if(!homeLoad()) return;
   if(HOME.kingCoins<HOME_REFRESH_COST){ homeToast('王者币不够，刷新要 '+HOME_REFRESH_COST); return; }
@@ -5760,8 +6231,263 @@ function homeTokenDrop(win, ranked){
   if(!homeLoad()) return 0;
   HOME.commonCoins=(HOME.commonCoins||0)+amt; return homeSave() ? amt : 0;
 }
+
+// 家园养成随钱包存档。试炼塔只读取等级，不写入或重置养成资料。
+const HomeCompanion=(()=>{
+  const cost=150, maxLevel=100;
+  const art={walk:'media/3bc63f7a3736094a2b7662f8.webp',pet:'media/14dcf9bbb1423afc7c803c5e.webp'};
+  const petTiming=[100, 80, 80, 80, 90, 90, 90, 90, 100, 120, 130, 150, 150, 120, 110, 100, 90, 90, 90, 110];
+  const petLength=petTiming.reduce((sum,v)=>sum+v,0);
+  let roomFrame=0,dayTimer=0;
+  function state(home){return home?.companions?.yexun;}
+  function levelOf(home){
+    const n=state(home)?.level;
+    return Number.isSafeInteger(n)&&n>=1?Math.min(n,maxLevel):0;
+  }
+  function savedLevel(){
+    try{return levelOf(homeFindSlot()?.data);}
+    catch(e){return levelOf(HOME);}
+  }
+  function bonus(level){return Math.floor(level/10)*5;}
+  function eligible(){
+    const past=window.__S2?.().s1;
+    const best=Math.max(Number(RANK.best)||0,Number(RANK.points)||0,Number(past?.best)||0,Number(past?.points)||0);
+    return HOME?.companionMasterUnlocked===true || best>=RANK_TIERS.find(t=>t.key==='master').min;
+  }
+  function day(date=new Date()){
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  }
+  function fed(home){return (state(home)?.lastFed||'')>=day();}
+  const maxXP=10_000_000, firstStep=1500;
+  const fmt=n=>n.toLocaleString('zh-CN');
+  // Interpolate cumulative thresholds so integer rounding preserves both endpoints.
+  function threshold(level){
+    const n=level-1, steps=maxLevel-1;
+    return firstStep*n+Math.round((maxXP-firstStep*steps)*n*(n-1)/(steps*(steps-1)));
+  }
+  function totalOf(home){
+    const level=levelOf(home);
+    if(!level)return 0;
+    if(level===maxLevel)return maxXP;
+    const xp=state(home).xp;
+    const within=Number.isSafeInteger(xp)?Math.max(0,Math.min(xp,threshold(level+1)-threshold(level)-1)):0;
+    return threshold(level)+within;
+  }
+  function planMeal(home,portions){
+    const level=levelOf(home);
+    if(!level)return {error:'请先购买家园宠物。'};
+    if(level===maxLevel)return {error:'影猫已经满级。'};
+    if(fed(home))return {error:'今天已经喂过，明天可以再来。'};
+    const total=totalOf(home), room=maxXP-total;
+    let offered=0,smallest=Infinity;
+    for(const [id,count] of Object.entries(portions)){
+      if(!Object.prototype.hasOwnProperty.call(FARM_CROPS,id))return {error:'作物不存在，请重新选择。'};
+      const crop=FARM_CROPS[id],stock=homeHarvestCount(home,id);
+      if(!Number.isSafeInteger(count)||count<0)return {error:crop.name+'的份数须为非负整数。'};
+      if(count>stock)return {error:crop.name+'库存仅有 '+fmt(stock)+' 份。'};
+      if(!count)continue;
+      const unit=cropFeedXP(crop);
+      smallest=Math.min(smallest,unit);
+      offered+=count*unit;
+    }
+    if(!offered)return {error:'请选择本餐使用的收成。'};
+    if(offered-smallest>=room)return {error:'已超过满级所需，还需 '+fmt(room)+' 经验，请减少所选份数。'};
+    const gained=Math.min(room,offered),after=total+gained;
+    let next=level;
+    while(next<maxLevel && after>=threshold(next+1))next++;
+    return {gained,level:next,xp:after-threshold(next)};
+  }
+  function mealForm(){
+    const ids=Object.keys(FARM_CROPS).filter(id=>homeHarvestCount(HOME,id)>0)
+      .sort((a,b)=>(FARM_CROPS[a].season||0)-(FARM_CROPS[b].season||0));
+    const empty=!ids.length;
+    const rows=ids.map(id=>{
+      const d=FARM_CROPS[id],stock=homeHarvestCount(HOME,id);
+      return '<label class="companion-food"><span><b>'+d.name+'</b><small>每份 '+fmt(cropFeedXP(d))+' 经验 · 库存 '+fmt(stock)+'</small></span>'+
+        '<span class="companion-portion"><input data-food="'+id+'" aria-label="'+d.name+'喂养份数" type="number" inputmode="numeric" min="0" step="1" max="'+stock+'" value="0"> 份</span></label>';
+    }).join('');
+    return '<section class="companion-meal"><header><h3>今日喂养</h3><button id="companionFarm">去农田</button></header>'+
+      (empty?'<p>仓库还没有收成。去农田种下种子，成熟后收获即可喂养。</p>':
+        '<p>每天一餐，可搭配多种收成。</p><div class="companion-foods">'+rows+'</div><div class="companion-actions"><button id="companionFeed" class="companion-main" disabled>喂给影猫</button><output id="companionMealPreview" aria-live="polite">请选择本餐使用的收成。</output></div>')+'</section>';
+  }
+  function panel(){
+    const level=levelOf(HOME), current=bonus(level), total=totalOf(HOME), full=level===maxLevel;
+    const allowed=eligible(), enough=HOME.masterCoins>=cost;
+    const next=Math.min(maxLevel,(Math.floor(level/10)+1)*10);
+    let controls,meal='';
+    if(level){
+      const progress=full?maxXP:total-threshold(level),goal=full?maxXP:threshold(level+1)-threshold(level);
+      const label=full?'已满级 · 累计 '+fmt(total)+' 经验':'本级经验 '+fmt(progress)+' / '+fmt(goal);
+      controls='<p class="companion-xp">'+label+'</p><progress aria-label="等级经验" value="'+progress+'" max="'+goal+'"></progress>'+
+        (!full?'<small class="companion-total">累计经验 '+fmt(total)+' / '+fmt(maxXP)+'</small>':'')+
+        '<div class="companion-actions"><button id="companionVisit">去我的房间</button></div>';
+      if(!full)meal=fed(HOME)?'<section class="companion-meal"><h3>今日已喂养</h3><p>明天可以再喂一餐。</p></section>':mealForm();
+    }else{
+      const status=!allowed?'排位曾达到大师后可购买。':!enough?'大师资格已解锁，还差 '+(cost-HOME.masterCoins)+' 大师币。':'大师资格已解锁。';
+      controls='<p>'+status+'</p><div class="companion-actions"><button class="companion-main" id="companionBuy" '+(allowed&&enough?'':'disabled')+'>购买 · '+cost+' 大师币</button></div>';
+    }
+    return '<section class="companion-panel"><div class="companion-art" aria-hidden="true"></div><div class="companion-info"><h2>夜巡影猫</h2>'+
+      '<div class="companion-level">'+(level?'Lv.'+level+' / '+maxLevel:'家园宠物')+'</div>'+controls+'</div>'+meal+
+      '<div class="companion-perks"><h3>试炼塔加护</h3><p>每 10 级为己方全队增加 5% 最终伤害与 5% 最终减伤，100 级各达 50%。</p>'+
+      (level?'<p><b>当前各 +'+current+'%</b>'+(level<maxLevel?' · 下档 Lv.'+next+'，各 +'+bonus(next)+'%':'')+'</p>':'<p>买下时为 Lv.1，可用农田收成喂养。首级需要 1,500 经验，升满 100 级共需 1,000 万经验。</p>')+'</div></section>';
+  }
+  function transact(kind,portions={}){
+    return homeCropWrite(()=>{
+      if(!homeLoad())return;
+      const level=levelOf(HOME);
+      let message;
+      if(kind==='buy'){
+        if(level||!eligible()||HOME.masterCoins<cost){homeRender();return;}
+        HOME.companions ||= {};
+        HOME.companions.yexun={level:1,xp:0,lastFed:''};
+        HOME.masterCoins-=cost;
+        message='夜巡影猫已住进你的房间。';
+      }else{
+        const meal=planMeal(HOME,portions);
+        if(meal.error){homeRender();homeToast(meal.error);return;}
+        for(const [id,count] of Object.entries(portions)){
+          if(count)HOME.harvest[id]=homeHarvestCount(HOME,id)-count;
+        }
+        Object.assign(state(HOME),{level:meal.level,xp:meal.xp,lastFed:day()});
+        message='影猫获得 '+fmt(meal.gained)+' 经验'+(meal.level>level?'，升到 Lv.'+meal.level:'')+'。';
+      }
+      if(!homeSave())return;
+      if(document.getElementById('homeOverlay'))homeRender();
+      homeToast(message);
+    });
+  }
+  function stop(){
+    cancelAnimationFrame(roomFrame);roomFrame=0;
+    clearTimeout(dayTimer);dayTimer=0;
+  }
+  function visit(){HOME_TAB='room';HOME_SEL=null;HOME_EDIT=false;HOME_EDIT_SEL=null;homeRender();}
+  function hook(ov){
+    if(HOME_TAB==='pets'){
+      ov.querySelector('.companion-art').style.backgroundImage='url("'+art.walk+'")';
+      const buy=ov.querySelector('#companionBuy'),feed=ov.querySelector('#companionFeed'),room=ov.querySelector('#companionVisit'),farm=ov.querySelector('#companionFarm');
+      if(buy)buy.onclick=()=>transact('buy');
+      if(room)room.onclick=visit;
+      if(farm)farm.onclick=()=>{HOME_TAB='farm';HOME_EDIT=false;HOME_EDIT_SEL=null;HOME_SEL=null;homeRender();};
+      if(feed){
+        const inputs=[...ov.querySelectorAll('[data-food]')],preview=ov.querySelector('#companionMealPreview');
+        function quantities(){
+          return Object.fromEntries(inputs.map(el=>[el.dataset.food,el.validity.badInput?NaN:(el.value===''?0:el.valueAsNumber)]));
+        }
+        function update(){
+          const meal=planMeal(HOME,quantities());
+          feed.disabled=!!meal.error;
+          preview.textContent=meal.error||('本餐 +'+fmt(meal.gained)+' 经验 · 喂后 Lv.'+meal.level);
+        }
+        inputs.forEach(el=>{el.oninput=update;el.onfocus=()=>el.select();});
+        feed.onclick=()=>{if(!feed.disabled)transact('feed',quantities());};
+      }
+      if(levelOf(HOME)>0 && levelOf(HOME)<maxLevel && fed(HOME)){
+        const next=new Date();next.setHours(24,0,0,0);
+        dayTimer=setTimeout(()=>{if(ov.isConnected && HOME_TAB==='pets' && homeLoad())homeRender();},Math.max(1,next.getTime()-Date.now()+50));
+      }
+    }else if(HOME_TAB==='room' && !HOME_EDIT && levelOf(HOME)){
+      roam(ov.querySelector('.home-room-svg'));
+    }
+  }
+  function roam(svg){
+    if(!svg)return;
+    const ns='http://www.w3.org/2000/svg';
+    function make(name,attrs,parent){
+      const el=document.createElementNS(ns,name);
+      for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+      parent.appendChild(el);return el;
+    }
+    const group=make('g',{class:'companion-roamer',role:'button',tabindex:0,'aria-label':'抚摸夜巡影猫'},svg);
+    const flip=make('g',{},group);
+    const viewport=make('svg',{x:-59,y:-106.6,width:118,height:113.28,viewBox:'0 0 300 288',overflow:'hidden','pointer-events':'none'},flip);
+    const image=make('image',{href:art.walk,width:1500,height:1152},viewport);
+    make('rect',{x:-63,y:-111,width:126,height:119,fill:'transparent','pointer-events':'all'},group);
+    // 踩地毯可行走，其余家具按实际占地和前后顺序避让。
+    const open=new Map();
+    for(let i=0;i<10;i++)for(let j=0;j<10;j++){
+      const k=homeFindAt(i,j);
+      if(!k||homeParts(HOME.placed[k]).pid==='rug')open.set(i+','+j,{i,j});
+    }
+    // 斜格对角线在画面上是横向通道；两个拐角都通畅才允许穿过。
+    const moves=[[1,-1],[-1,1],[1,0],[-1,0],[0,1],[0,-1]];
+    const at=(i,j)=>open.get(i+','+j);
+    function step(c,di,dj){
+      if(di&&dj&&(!at(c.i+di,c.j)||!at(c.i,c.j+dj)))return;
+      return at(c.i+di,c.j+dj);
+    }
+    const cells=[...open.values()].sort((a,b)=>Math.hypot(a.i-5,a.j-6)-Math.hypot(b.i-5,b.j-6));
+    let cell=cells.find(c=>moves.some(([i,j])=>step(c,i,j)))||cells[0];
+    if(!cell){group.remove();return;}
+    const furniture=[...svg.querySelectorAll('[data-furn-key]')].map(n=>{
+      const [i,j]=n.dataset.furnKey.split('-').map(Number),foot=homeFoot(n.dataset.furnId);
+      return {n,depth:(homeParts(n.dataset.furnId).pid==='rug'?-100:0)+i+j+foot[0]+foot[1]};
+    });
+    const pos={i:cell.i+.5,j:cell.j+.5};
+    // 一圈二十帧的水平步幅，按图集像素换算成房间坐标。
+    const stride=96*118/300, pace=stride/1120;
+    let route=null, previous=null, phase=0, pause=0, last=null, speed=0;
+    let action='walk',elapsed=0,shown=-1,front=null;
+    function next(){
+      const choices=[];
+      for(const dir of moves){
+        const [di,dj]=dir;
+        let end=cell, length=0;
+        const max=2+Math.floor(Math.random()*3);
+        while(length<max && step(end,di,dj)){end=step(end,di,dj);length++;}
+        if(length)choices.push({dir,end,score:Math.random()*2+Math.min(3,length)*.32+((di && dj) ? .5 : 0)});
+      }
+      if(!choices.length){route=null;return;}
+      const forward=choices.filter(({dir})=>!previous||dir[0]!==-previous[0]||dir[1]!==-previous[1]);
+      const pick=(forward.length?forward:choices).reduce((a,b)=>a.score>=b.score?a:b);
+      const from=homeFloorPoint(cell.i+.5,cell.j+.5),to=homeFloorPoint(pick.end.i+.5,pick.end.j+.5);
+      const span=Math.abs(to.x-from.x),facing=to.x>from.x?-1:1;
+      if(previous && Math.sign(previous[0]-previous[1])!==Math.sign(pick.dir[0]-pick.dir[1]))pause=180;
+      previous=pick.dir;
+      route={start:cell,end:pick.end,span,travel:0,facing};
+    }
+    function walk(dt){
+      if(!route)return;
+      if(pause>0){pause=Math.max(0,pause-dt);return;}
+      flip.setAttribute('transform','scale('+route.facing+' 1)');
+      const remaining=route.span-route.travel;
+      const target=Math.min(pace,Math.sqrt(2*.00017*remaining));
+      speed=Math.min(target,speed+.00017*dt);
+      const advance=Math.min(remaining,dt*speed);
+      route.travel+=advance;
+      phase=(phase+advance/stride)%1;
+      const t=route.travel/route.span;
+      pos.i=route.start.i+.5+(route.end.i-route.start.i)*t;
+      pos.j=route.start.j+.5+(route.end.j-route.start.j)*t;
+      if(advance>=remaining){cell=route.end;speed=0;next();}
+    }
+    function setAction(a){action=a;elapsed=0;shown=-1;image.setAttribute('href',art[a]);group.dataset.action=a;}
+    function touch(){if(action==='walk'){speed=0;setAction('pet');draw();}}
+    group.onclick=touch;
+    group.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();touch();}};
+    function draw(){
+      let f=0;
+      if(action==='walk')f=Math.round(phase*20)%20;
+      else{let ms=elapsed;while(f<19&&ms>=petTiming[f])ms-=petTiming[f++];}
+      if(f!==shown){viewport.setAttribute('viewBox',((f%5)*300)+' '+(Math.floor(f/5)*288)+' 300 288');shown=f;}
+      const p=homeFloorPoint(pos.i,pos.j);
+      group.setAttribute('transform','translate('+p.x+' '+p.y+')');
+      const nextF=furniture.find(v=>v.depth>pos.i+pos.j)?.n||null;
+      if(nextF!==front){svg.insertBefore(group,nextF);front=nextF;}
+    }
+    function tick(now){
+      if(!group.isConnected)return;
+      const dt=last===null?0:Math.min(80,now-last);last=now;
+      if(action==='pet'){elapsed+=dt;if(elapsed>=petLength)setAction('walk');}
+      else walk(dt);
+      draw();roomFrame=requestAnimationFrame(tick);
+    }
+    group.dataset.action='walk';next();walk(0);draw();roomFrame=requestAnimationFrame(tick);
+  }
+  return {eligible,levelOf,savedLevel,bonus,panel,hook,stop};
+})();
+
 function homeTabHTML(){
-  return '<div class="home-tabs"><button data-tab="shop" class="'+(HOME_TAB==='shop'?'on':'')+'">家具店</button><button data-tab="room" class="'+(HOME_TAB==='room'?'on':'')+'">🏠 我的房间</button><button data-tab="farm" class="'+(HOME_TAB==='farm'?'on':'')+'">🌾 农田</button></div>';
+  return '<div class="home-tabs"><button data-tab="shop" class="'+(HOME_TAB==='shop'?'on':'')+'">家具店</button><button data-tab="room" class="'+(HOME_TAB==='room'?'on':'')+'">🏠 我的房间</button><button data-tab="farm" class="'+(HOME_TAB==='farm'?'on':'')+'">🌾 农田</button><button data-tab="pets" class="'+(HOME_TAB==='pets'?'on':'')+'">宠物喂养</button></div>';
 }
 function homeShopHTML(){
   const random=homeShopShelf==='random';
@@ -5933,6 +6659,18 @@ function homeFarmBG(){
 }
 
 
+function cropFeedXP(crop){
+  if(crop.season)return crop.min*300;
+  return Math.min(2500,crop.min*125);
+}
+function homeHarvestCount(home,id){
+  const n=Number(home?.harvest?.[id]);
+  return Number.isSafeInteger(n)&&n>0?n:0;
+}
+function homeCropWrite(commit){
+  if(navigator.locks?.request)return navigator.locks.request('lingchong-home-companion',commit).catch(()=>homeToast('操作未完成，请重试。'));
+  return commit();
+}
 function homeSeeds(){ if(!HOME.seeds||typeof HOME.seeds!=='object') HOME.seeds={}; return HOME.seeds; }
 function seedCount(id){ return homeSeeds()[id]||0; }
 function addSeeds(id,n){ const s=homeSeeds(); s[id]=(s[id]||0)+n; }
@@ -5960,7 +6698,7 @@ function openSeedShop(){
     return '<div class="seed-card'+(season?' season':'')+'">'+
       '<div class="seed-preview">'+seedArtHTML(d,true)+'</div>'+
       '<div class="seed-name">'+d.name+(season?' <span class="seed-tag">S1 限定</span>':'')+'</div>'+
-      '<div class="seed-meta">'+(season?'季节种子 · 生长 '+d.min+' 分钟':'普通种子 · 生长 '+d.min+' 分钟')+'<br>单价 '+unit+' '+icon+'</div>'+
+      '<div class="seed-meta">'+(season?'季节种子 · 生长 '+d.min+' 分钟':'普通种子 · 生长 '+d.min+' 分钟')+'<br>单价 '+unit+' '+icon+' · 喂养 +'+cropFeedXP(d)+' 经验</div>'+
       '<div class="seed-qty"><button data-qminus="'+idx+'">−</button><span>×'+SEED_QTY+'</span><button data-qplus="'+idx+'">＋</button></div>'+
       '<button data-buyseed="'+idx+'">'+icon+' '+total+'</button></div>';
   }).join('');
@@ -6009,9 +6747,13 @@ function sellSeeds(id){
   openSeedDex(); homeRender();
 }
 function sellHarvest(id){
+  const quantity=SEED_QTY;
+  return homeCropWrite(()=>sellHarvestNow(id,quantity));
+}
+function sellHarvestNow(id,quantity){
   if(!homeLoad()) return; const d=FARM_CROPS[id]; if(!d||d.season) return;
-  const have=(HOME.harvest&&HOME.harvest[id])||0;
-  const n=Math.min(SEED_QTY,have); if(n<1){ homeToast('没有收成可卖'); return; }
+  const have=homeHarvestCount(HOME,id);
+  const n=Math.min(quantity,have); if(n<1){ homeToast('没有收成可卖'); return; }
   HOME.harvest[id]=have-n; HOME.commonCoins=(HOME.commonCoins||0)+d.gain*n;
   if(!homeSave()) return; homeToast('卖出 '+d.name+' 收成 ×'+n+' +'+(d.gain*n)+' 普通币');
   openSeedDex(); homeRender();
@@ -6022,9 +6764,9 @@ function openSeedDex(){
   if(!ov){ ov=document.createElement('div'); ov.id='seedDexOverlay'; document.body.appendChild(ov); }
   const cards=Object.keys(FARM_CROPS).map(function(id){
     const d=FARM_CROPS[id], n=seedCount(id), h=(HOME.dex[id]&&HOME.dex[id].harv)||0;
-    const known=n>0||h>0||(id==='juanyunling' && !!HOME.dex[id]);
+    const hv=homeHarvestCount(HOME,id);
+    const known=n>0||h>0||hv>0||(id==='juanyunling' && !!HOME.dex[id]);
     const unit=d.unit||Math.round(d.seedP/(d.seedN||1));
-    const hv=(HOME.harvest&&HOME.harvest[id])||0;
     let sell='';
     if(d.season && n>0){
       sell='<div class="seed-qty"><button data-sellminus="'+id+'">−</button><span>卖 '+Math.min(SEED_QTY,n)+'</span><button data-sellplus="'+id+'">＋</button></div>'+
@@ -6036,7 +6778,7 @@ function openSeedDex(){
     return '<div class="seed-card'+(d.season?' season':'')+(known?' known':'')+'">'+
       '<div class="seed-preview">'+(known?seedArtHTML(d,true):'<span class="seed-unk">？</span>')+'</div>'+
       '<div class="seed-name">'+(known?d.name:'未发现')+(d.limited?' <span class="seed-tag">'+d.limited+' 限定</span>':'')+'</div>'+
-      '<div class="seed-meta">种子 ×'+n+(d.season?'':' · 收成 ×'+hv)+' · 已收获 '+h+' 次</div>'+(id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · 每阶段 10 分钟<br>30 分钟开花 · 收获 12 大师币</div>':'')+sell+'</div>';
+      '<div class="seed-meta">种子 ×'+n+' · 收成 ×'+hv+' · 已收获 '+h+' 次</div>'+(known?'<div class="seed-meta">喂养每份 +'+cropFeedXP(d)+' 经验</div>':'')+(id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · 每阶段 10 分钟<br>30 分钟开花 · 收获 12 大师币</div>':'')+sell+'</div>';
   }).join('');
   ov.innerHTML='<div class="seed-shop-wrap"><div class="seed-shop-head"><b>📦 种子仓库 / 图鉴</b><button id="seedDexClose">✕</button></div>'+
     '<div class="seed-grid">'+cards+'</div>'+
@@ -6121,7 +6863,7 @@ function homeRoomHTML(scene){
     '<span class="muted" aria-live="polite">'+selectedItem.name+' · 朝'+HOME_DIRECTIONS[angle]+' · '+homeFoot(selected,angle).join('×')+' 格</span>':'';
   const editbar=isFarm?'':'<div class="home-editbar"><button id="homeEditBtn">'+(HOME_EDIT?'✅ 完成':'✏️ 编辑')+'</button>'+controls+
     (HOME_EDIT_SEL&&!HOME_SEL&&HOME_EDIT?'<button id="homeRemoveBtn">🗑️ 收回</button>':'')+
-    '</div>';
+    (!HOME_EDIT&&HomeCompanion.levelOf(HOME)?'<span class="muted">点影猫可以摸摸它</span>':'')+'</div>';
   const invrow=HOME_EDIT&&!isFarm?homeInventoryHTML(inv):'';
   const farmbar=isFarm?homeFarmBar():'';
   const hint=isFarm?'点格子种下作物；成熟的作物点一下收获。'
@@ -6130,41 +6872,49 @@ function homeRoomHTML(scene){
     '<div class="muted">'+hint+'</div>'+(isFarm?'':invrow);
 }
 function farmTap(i,j){
+  const key=i+'-'+j, seen=HOME?.crops?.[key], seed=FARM_SEED;
+  return homeCropWrite(()=>farmTapCurrent(i,j,seen,seed));
+}
+function farmTapCurrent(i,j,seen,seed){
   if(!homeLoad()) return;
   const key=i+'-'+j, cm=homeCrops(), c=cm[key];
+  if(c?.t!==seen?.t || c?.t0!==seen?.t0){homeRender();return;}
   if(c){
     const def=FARM_CROPS[c.t];
     if(!def){ delete cm[key]; if(!homeSave()) return; homeRender(); return; }
     if(!farmHarvestReady(c)){ homeToast(def.name+'还没成熟，再等等'); return; }
     if(!HOME.dex[c.t]) HOME.dex[c.t]={harv:0}; HOME.dex[c.t].harv=(HOME.dex[c.t].harv||0)+1;
+    HOME.harvest[c.t]=homeHarvestCount(HOME,c.t)+1;
     delete cm[key];
     if(def.season){
       const hcoin=def.coin||'masterCoins', hname=hcoin==='masterCoins'?'大师币':'普通代币';
       HOME[hcoin]=(HOME[hcoin]||0)+def.gain; if(!homeSave()) return;
-      homeToast('收获 '+def.name+' +'+def.gain+' '+hname);
+      homeToast('收获 '+def.name+' ×1，+'+def.gain+' '+hname+'；收成可用于喂养');
     } else {
-      HOME.harvest[c.t]=(HOME.harvest[c.t]||0)+1; if(!homeSave()) return;
-      homeToast('收获 '+def.name+' ×1，去仓库卖出（每个 '+def.gain+' 普通币）');
+      if(!homeSave()) return;
+      homeToast('收获 '+def.name+' ×1，可喂养（'+cropFeedXP(def)+' 经验）或在仓库卖出');
     }
     homeRender();
     if(c.t==='juanyunling')homeWindbellHarvest(i,j);
     return;
   }
-  const def=FARM_CROPS[FARM_SEED];
-  if(seedCount(FARM_SEED)<1){ homeToast(def.name+'种子不够，去种子商店买'); return; }
-  const sd=homeSeeds(); sd[FARM_SEED]=sd[FARM_SEED]-1; cm[key]={t:FARM_SEED,t0:Date.now()};
-  if(!HOME.dex[FARM_SEED]) HOME.dex[FARM_SEED]={harv:0};
+  const def=FARM_CROPS[seed];
+  if(seedCount(seed)<1){ homeToast(def.name+'种子不够，去种子商店买'); return; }
+  const sd=homeSeeds(); sd[seed]=sd[seed]-1; cm[key]={t:seed,t0:Date.now()};
+  if(!HOME.dex[seed]) HOME.dex[seed]={harv:0};
   if(def.season===1) HOME.seasonPlanted=(HOME.seasonPlanted||0)+1;
   if(!homeSave()) return;
   titleCheck(); homeRender();
 }
 function homeRender(){
+  HomeCompanion.stop();
   let ov=document.getElementById('homeOverlay');
   if(!ov){ ov=document.createElement('div'); ov.id='homeOverlay'; document.body.appendChild(ov); }
   ov.innerHTML='<div class="home-wrap"><div class="home-top"><div class="home-title">🏡 家园 '+titleEquippedHTML()+'</div><div class="home-coins">🪙 普通 <b>'+(HOME.commonCoins||0)+'</b>　🟣 王者币 <b>'+HOME.kingCoins+'</b>　🟡 大师币 <b>'+HOME.masterCoins+'</b></div><button id="titleBtn">🏅 称号</button><button id="homeClose">✕</button></div>'+
-    homeTabHTML()+(HOME_TAB==='room'?homeRoomHTML('room'):(HOME_TAB==='farm'?homeRoomHTML('farm'):homeShopHTML()))+'</div>';
+    homeTabHTML()+(HOME_TAB==='room'?homeRoomHTML('room'):(HOME_TAB==='farm'?homeRoomHTML('farm'):HOME_TAB==='pets'?HomeCompanion.panel():homeShopHTML()))+'</div>';
+  HomeCompanion.hook(ov);
   const tb=ov.querySelector('#titleBtn'); if(tb) tb.onclick=function(){ openTitles(); };
-  ov.querySelector('#homeClose').onclick=function(){ clearTimeout(homeFarmTimer); ov.remove(); renderMode(); };
+  ov.querySelector('#homeClose').onclick=function(){ HomeCompanion.stop(); clearTimeout(homeFarmTimer); ov.remove(); renderMode(); };
   ov.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick=function(){ HOME_TAB=b.dataset.tab; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender(); }; });
   ov.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{homeShopShelf=b.dataset.shelf;homeRender();});
   ov.querySelectorAll('[data-home-turn]').forEach(b=>b.onclick=()=>homeRotateFurniture(Number(b.dataset.homeTurn)));
@@ -6296,7 +7046,7 @@ function refreshLobbyTitle(){
   slot.previousElementSibling.hidden=!!art;
   slot.innerHTML=art?'<div class="lobby-eyebrow">已佩戴称号</div>'+art:'';
 }
-function openHome(){ if(document.querySelector('.battle')) return; if(!homeLoad()) return; HOME_TAB='shop'; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender();
+function openHome(){ if(document.querySelector('.battle')) return; if(!homeLoad()) return; HOME_TAB=HomeCompanion.levelOf(HOME)?'room':'shop'; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender();
   if(HOME.giftToast){ delete HOME.giftToast; if(!homeSave()) return; setTimeout(function(){ homeToast('🎁 新人福利 +5 大师币 已到账'); },500); } }
 // Never initialize a wallet from an empty first read at page startup.
 homeLoad(false,false);
@@ -8135,20 +8885,48 @@ const Championship = (() => {
     {name:'镇岳队', ids:['zhenyue','rongzhu','saoting','tizui','shijia','xingyuan'], difficulty:'hard', bo:5}
   ];
   const key = 'lc_championship_v1';
+  const bpRewards = [
+    {wins:5, name:'四强', points:20},
+    {wins:6, name:'亚军', points:70},
+    {wins:7, name:'冠军', points:150}
+  ];
   let run, returnToList, preparing = false, memoryOnly = false;
   const draftTypes = new WeakMap();
   function newSeries() {
     return {first:Math.random() < .5 ? 'A' : 'B', games:[], moves:[], lineup:[]};
   }
   function fresh() {
-    return {id:Date.now().toString(36) + Math.random().toString(36).slice(2), wins:0, out:false, series:newSeries(), recent:run?.recent || []};
+    return {id:Date.now().toString(36) + Math.random().toString(36).slice(2), wins:0, out:false, bestWins:run?.bestWins || 0, series:newSeries(), recent:run?.recent || []};
   }
   function save() {
     if (memoryOnly) return;
     try { localStorage.setItem(key, JSON.stringify(run)); }
     catch (e) { memoryOnly = true; toast('本次赛事进度将保留到关闭游戏。', false); }
   }
-  function read() {
+  // 旧版只保存本届进度和最近 100 小局。只认已晋级的轮次或可确认的系列赛胜场。
+  function legacyBest() {
+    let best = run.wins, seriesWins = 0, prior;
+    for (const entry of run.recent) {
+      if (!entry || !Number.isInteger(entry.round) || !rounds[entry.round] || !Number.isInteger(entry.game) || typeof entry.win !== 'boolean') continue;
+      const bo = rounds[entry.round].bo;
+      if (entry.game < 1 || entry.game > bo) continue;
+      const sameSeries = prior && prior.round === entry.round && prior.game + 1 === entry.game;
+      if (!sameSeries) {
+        if (prior?.win && entry.round !== prior.round) best = Math.max(best, prior.round + 1);
+        seriesWins = 0;
+      }
+      if (entry.win) seriesWins++;
+      best = Math.max(best, entry.round);
+      if (entry.win && (seriesWins === Math.ceil(bo / 2) || entry.game === bo)) best = Math.max(best, entry.round + 1);
+      prior = entry;
+    }
+    return rankCupWins(best);
+  }
+  function rankReward() {
+    read(false);
+    return bpRewards.find(reward => reward.wins === RANK.cupBestWins);
+  }
+  function read(create=true) {
     if (!memoryOnly) {
       try {
         const data = JSON.parse(localStorage.getItem(key));
@@ -8156,9 +8934,17 @@ const Championship = (() => {
             data.wins >= 0 && data.wins <= rounds.length && typeof data.out === 'boolean') run = data;
       } catch (e) {}
     }
+    if (!run && !create) return;
     if (!run) { run = fresh(); save(); }
     if (!Array.isArray(run.recent)) run.recent = [];
-    if (!run.series) { run.series = newSeries(); save(); } // 已晋级的旧存档从当前轮开始 BP。
+    const best = run.bestWins == null ? legacyBest() : rankCupWins(run.bestWins);
+    const reached = Math.max(best, rankCupWins(run.wins));
+    RANK.cupBestWins = Math.max(rankCupWins(RANK.cupBestWins), reached);
+    if (!run.series || run.bestWins !== reached) {
+      run.series ||= newSeries();
+      run.bestWins = reached;
+      save();
+    }
   }
   function finished() { return run.out || run.wins === rounds.length; }
   function standing() {
@@ -8187,6 +8973,7 @@ const Championship = (() => {
     BGM.stop();
     preparing = false;
     read();
+    const reward = bpRewards.find(p => p.wins === RANK.cupBestWins);
     const done = finished(), round = current(), final = round.bo === 5;
     const title = done ? '本届成绩' : final ? '冠亚争夺' : '第 ' + (run.wins + 1) + ' 轮';
     const resume = run.series.moves.length > 0;
@@ -8197,6 +8984,8 @@ const Championship = (() => {
       <div class="events-body"><ol class="cup-route" aria-label="晋级赛程">${ranks.map((rank,i) =>
         '<li' + (i === run.wins ? ' aria-current="step"' : i < run.wins ? ' class="cleared"' : '') + '>' + rank + '</li>').join('')}</ol>
         <article class="cup-match"><div class="cup-copy"><p>${title}</p><h2>${standing()}</h2>
+          <p>BP 排位胜场加分 · ${bpRewards.map(p=>p.name+' +'+p.points).join(' / ')}</p>
+          ${reward ? '<p>已解锁 · '+reward.name+'，每胜一局额外 +'+reward.points+' 分</p>' : ''}
           ${done ? '<p>本届胜出 ' + run.wins + ' 轮</p>' : ''}
           ${!done || run.series.games.length ? '<p>BO' + round.bo + ' · ' + score().join(' ∶ ') + (done ? '' : ' · 第 ' + gameNo() + ' 局') + '</p>' : ''}
           </div><button type="button" class="cup-play">${done ? '参加下一届' : resume ? '继续本局' : '进入本局 BP'}</button>
@@ -8380,11 +9169,6 @@ const Championship = (() => {
     const back = $('#navHomeBtn',app);
     if (back) {back.textContent='← 返回赛程'; back.onclick=overview;}
     const start = $('#startBtn',app);
-    const lead = document.createElement('button');
-    lead.type = 'button'; lead.disabled = allocTab === 0;
-    lead.textContent = lead.disabled ? '当前首发 · '+pick[0].name : '设'+pick[allocTab].name+'为首发';
-    lead.onclick = () => {pick.unshift(pick.splice(allocTab,1)[0]); allocTab=0; renderBuild();};
-    start.before(lead);
     const lineup = pick.map(p => ({id:p.id,build:{...builds[p.id]},skills:eqOf(p.id).slice()}));
     const expected = stamp();
     if (!stillCurrent(expected)) return;
@@ -8443,6 +9227,7 @@ const Championship = (() => {
     if(match.settled)return;
     match.settled=true; read();
     let title='本届赛程已更新', detail='', record='', next='返回赛程', continueSeries=false;
+    let unlocked;
     if(match.stamp===stamp()&&!finished()){
       const d=draftState(), series=run.series, round=current();
       const enemy = d.picksB.map(p=>p.id);
@@ -8460,6 +9245,12 @@ const Championship = (() => {
       series.moves=[];series.lineup=[];
       if(a===need || b===need){
         if(a===need){ run.wins++; if(run.wins<rounds.length)run.series=newSeries(); } else run.out=true;
+        const reached = rankCupWins(run.wins);
+        if (reached > run.bestWins) {
+          if (reached > rankCupWins(RANK.cupBestWins)) unlocked = bpRewards.find(p => p.wins === reached);
+          run.bestWins = reached;
+          RANK.cupBestWins = Math.max(rankCupWins(RANK.cupBestWins), reached);
+        }
         title=finished()?standing():'晋级'+standing();
         next=finished()?'查看赛事成绩':'查看下一轮';
       } else {title=win?'本局胜利':'本局落败';next='进入下一局 BP';continueSeries=true;}
@@ -8468,7 +9259,8 @@ const Championship = (() => {
     const afterResult=stamp();
     const overlay=document.createElement('div');overlay.className='overlay';
     overlay.innerHTML=`<div class="dialog"><h2>${title}</h2><p class="muted">${detail}</p>
-      <p class="muted">${match.label} · ${S.turn} 回合</p>${record}<div class="row center"><button class="cup-continue">${next}</button></div></div>`;
+      <p class="muted">${match.label} · ${S.turn} 回合</p>
+      ${unlocked ? '<p>解锁'+unlocked.name+'加分 · 今后 BP 排位每胜一局额外 +'+unlocked.points+' 分</p>' : ''}${record}<div class="row center"><button class="cup-continue">${next}</button></div></div>`;
     document.body.append(overlay);
     $('.cup-continue',overlay).onclick=()=>{
       cancelBattle();closeRoster();BGM.stop();S=null;overlay.remove();
@@ -8477,8 +9269,9 @@ const Championship = (() => {
     };
     $('.cup-continue',overlay).focus({preventScroll:true});
   }
+  read(false);
   return {open(back){returnToList=back;overview();},get preparing(){return preparing;},
-    resetSetup(){preparing=false;},setupScreen,result};
+    resetSetup(){preparing=false;},setupScreen,result,rankReward};
 })();
 const ARENA_TOURNAMENTS = [{
   title:'灵宠冠军赛', summary:'6 对 6 · 单局抢选 · 8 强起 BO3，决赛 BO5', open:Championship.open
@@ -8813,11 +9606,11 @@ const ARENA_TOURNAMENTS = [{
       base: { hp: 115, atk: 56, def: 84, spa: 78, spd: 84, spe: 52 },  // 合计 469：慢速肉盾辅助
       own: [
         { name: '曦光初照', star: 1, cat: '变化', power: 0, pp: 6, type: '光', spd: 9,
-          weather: { id: 'dawn', turns: 6 }, buff: { k: 'spd', lv: 1 },
-          desc: '先手+1。铺展曙光：光系受到伤害-25%，单属性宠物每回合末随机回1点PP；自身魔抗+1级' },
-        { name: '垂光庇护', star: 1, cat: '变化', power: 0, pp: 4, type: '光', spd: 10,
-          heal: 0.15, teamHeal: 75, teamPPick: { count: 2, each: 3 }, cleanse: true,
-          desc: '先手+2。自身回复15%生命；场下队友各回复75生命，并随机让2名队友各回3点PP；净化自身全部负面' },
+          weather: { id: 'dawn', turns: 7 }, buff: { k: 'spd', lv: 1 },
+          desc: '先手+1。铺展7回合曙光：光系技能伤害+25%，光系宠物受到伤害-25%；双方单属性出战宠每回合末随机一个未满的攻击技能回复1点PP；自身魔抗+1级' },
+        { name: '垂光庇护', star: 1, cat: '变化', power: 0, pp: 8, type: '光', spd: 12,
+          heal: 0.15, teamHeal: 175, teamPPick: { count: 2, each: 3 }, cleanse: true,
+          desc: '先手+4。自身回复15%生命；场下队友各回复175生命，并随机让2名队友各回3点PP；净化自身全部负面' },
         { name: '破晓辉击', star: 1, cat: '魔法', power: 90, pp: 6, type: '光',
           hpAdvMul: 1.35,
           desc: '90威力光系魔法，自身血量高于对手时伤害×1.35' },
@@ -8892,9 +9685,9 @@ const ARENA_TOURNAMENTS = [{
           desc: '80威力电系魔法，命中后进入连锁3回合：之后每次出招收招后自动连带一次连锁雷击（本招60%威力，独立结算），先手时抢在对手出招前落地' },
         { name: '霆走龙腾', star: 1, cat: '魔法', power: 95, pp: 6, type: '电', spd: 11,
           desc: '先手+3。95威力电系魔法，先手出手时连锁雷击紧跟本招收招后落地，抢在对手出招前' },
-        { name: '蓄雷回链', star: 1, cat: '变化', power: 0, pp: 5, type: '龙',
+        { name: '蓄雷回链', star: 1, cat: '变化', power: 0,spd:12, pp: 5, type: '龙',
           heal: 0.22, chainExt: 1,
-          desc: '回复自身22%生命；处于连锁时连锁回合+1（上限4），否则重新结链2回合' },
+          desc: '先手+4 · 回复自身22%生命；处于连锁时连锁回合+1（上限4），否则重新结链2回合' },
         { name: '断链龙吼', star: 1, cat: '魔法', power: 110, pp: 4, type: '龙', chainConsume: 1,
           desc: '110威力龙系魔法，消耗全部剩余连锁回合，每消耗1回合威力+28' }
       ] },
@@ -8983,9 +9776,9 @@ const ARENA_TOURNAMENTS = [{
           desc: '连续三回合攻击对手，第一次攻击附加灵魂印记，若第三回合本技能击中附带灵魂印记的对手则造成888威力的暗系物理伤害，并消耗自身全部生命' },
         { name: '影镰斩', star: 1, cat: '物理', power: 85, pp: 12, spd: 11, type: '暗',
           desc: '先手+3。85威力暗系物理' },
-        { name: '双镰回旋', star: 1, cat: '变化', power: 0, pp: 8, type: '暗',
+        { name: '双镰回旋', star: 1, cat: '变化', power: 0,spd:12, pp: 8, type: '暗',
           heal: 0.25, status: { n: 'fear', ch: 0.2 },
-          desc: '回复自身25%生命，20%使对手陷入恐惧2回合（无法出招、无法换人，对手受伤时场下队友连带受1/7伤害）' },
+          desc: '先手+4 · 回复自身25%生命，20%使对手陷入恐惧2回合（无法出招、无法换人，对手受伤时场下队友连带受1/7伤害）' },
         { name: '连锁·影缝', star: 1, cat: '变化', power: 0, pp: 5, type: '暗',
           chainGrant: { hits: 3, turns: 3 }, buff: { k: 'atk', lv: 1 },
           desc: '展开连锁3回合：期间每次攻击收招后追加一次40%威力的暗系斩（共3次），并令自身攻击+1级' },
@@ -9004,9 +9797,9 @@ const ARENA_TOURNAMENTS = [{
           desc: '90威力冰系物理，命中后对手物防-1级；对手本场换过人则威力×1.25' },
         { name: '碎棱布阵', star: 1, cat: '变化', power: 0, pp: 4, type: '石', spd: 7, brandAdd: { k: 'jici', n: 2 },
           desc: '为对手叠加 2 层【棘刺烙印】：永久存在、可无限叠加，只有消除烙印的技能能清；每层每回合末受其最大生命 2% 伤害，被烙印者换下场时受其最大生命 12% 伤害、速度 -1 级' },
-        { name: '寒棱壁垒', star: 1, cat: '变化', power: 0, pp: 4, type: '冰', spd: 7,
+        { name: '寒棱壁垒', star: 1, cat: '变化', power: 0, pp: 4, type: '冰', spd: 12,
           buff: { k: 'def', lv: 2 }, heal: 0.2, cleanse: true,
-          desc: '自身物防+2级、回复20%生命，并清除自身全部负面（能力等级、异常状态、持续伤害）' },
+          desc: '先手+4 · 自身物防+2级、回复20%生命，并清除自身全部负面（能力等级、异常状态、持续伤害）' },
         { name: '棱晶崩解', star: 1, cat: '物理', power: 105, pp: 4, type: '冰', spd: 6,
           execute: 0.25, brandBurst: { per: 40 },
           desc: '105威力冰系物理，对手生命≤25%时直接斩杀；消耗对手全部【棘刺烙印】，每层威力 +40' }
@@ -9026,9 +9819,9 @@ const ARENA_TOURNAMENTS = [{
         { name: '魇爪撕裂', star: 1, cat: '物理', power: 90, pp: 6, type: '暗',
           debuff: { k: 'spd', lv: -1 },
           desc: '90威力暗系物理，命中后对手魔抗-1级' },
-        { name: '无梦之夜', star: 1, cat: '变化', power: 0, pp: 4, type: '暗',
+        { name: '无梦之夜', star: 1, cat: '变化', power: 0,spd:12, pp: 4, type: '暗',
           heal: 0.3, cleanse: true, noDream: true,
-          desc: '回复自身30%生命并净化负面；对手处于恐惧时自身魔攻+1级' },
+          desc: '先手+4 · 回复自身30%生命并净化负面；对手处于恐惧时自身魔攻+1级' },
         { name: '深渊魔爆', star: 1, cat: '魔法', power: 110, pp: 5, type: '暗',
           dblVsFear: true,
           desc: '110威力暗系魔法，对手处于恐惧时威力×2' }
@@ -9073,9 +9866,9 @@ const ARENA_TOURNAMENTS = [{
         { name: '清庭回廊', star: 1, cat: '变化', power: 0, pp: 3, spd: 8, type: '风',
           selfSwitch: { buffs: [{ k: 'def', lv: 1 }, { k: 'spd', lv: 1 }] },
           desc: '自身主动换下，接手上场的队友防御+1、魔抗+1（占用本回合行动）' },
-        { name: '卷庭风幔', star: 1, cat: '变化', power: 0, pp: 5, spd: 7, type: '风',
+        { name: '卷庭风幔', star: 1, cat: '变化', power: 0, pp: 5, spd: 12, type: '风',
           healAll: 0.10, cleanse: true,
-          desc: '己方全体（含场下）各回复10%最大生命，清除自身所有负面' },
+          desc: '先手+4 · 己方全体（含场下）各回复10%最大生命，清除自身所有负面' },
         { name: '风卷扫庭', star: 1, cat: '物理', power: 110, pp: 5, spd: 7, type: '风',
           benchPow: { per: 10, max: 50 },
           desc: '110威力风系物理，对手场下每有1只存活宠，威力+10（最多+50）' }
@@ -9098,9 +9891,9 @@ const ARENA_TOURNAMENTS = [{
         { name: '胞子爆裂', star: 1, cat: '魔法', power: 85, pp: 8, spd: 6, type: '毒',
           dotChance: 0.3, dot: { nm: '中毒', pct: 0.06, turns: 3, type: '毒' },
           desc: '85威力毒系魔法，30%令对手中毒（每回合6%最大生命，3回合，可叠3层）' },
-        { name: '根须反哺', star: 1, cat: '变化', power: 0, pp: 4, spd: 5, type: '草',
+        { name: '根须反哺', star: 1, cat: '变化', power: 0, pp: 4, spd: 12, type: '草',
           heal: 0.30,
-          desc: '回复自身30%最大生命' },
+          desc: '先手+4 · 回复自身30%最大生命' },
         { name: '枯萎之吻', star: 1, cat: '魔法', power: 110, pp: 4, spd: 7, type: '毒',
           xxBoost: 1.5,
           desc: '110威力毒系魔法，对手处于【蚀心】或中毒时威力×1.5' }
@@ -9223,8 +10016,8 @@ const ARENA_TOURNAMENTS = [{
       own: [
         { name: '糖霜喷', star: 1, cat: '魔法', power: 80, pp: 6, spd: 0, type: '萌', debuffChOr: { k: 'spa', lv: -1, ch: 0.30 },
           desc: '专属 · 80威力萌系魔法；30% 令对方魔攻 -1 级' },
-        { name: '奶香', star: 1, cat: '变化', power: 0, pp: 5, spd: 0, type: '萌', teamHealPct: 0.12, teamCleanse: 1,
-          desc: '专属 · 全队各回复 12% 最大生命，并各净化 1 个负面' },
+        { name: '奶香', star: 1, cat: '变化', power: 0, pp: 5, spd: 12, type: '萌', teamHealPct: 0.12, teamCleanse: 1,
+          desc: '专属 · 先手+4 · 全队各回复 12% 最大生命，并各净化 1 个负面' },
         { name: '甜蜜罐', star: 1, cat: '变化', power: 0, pp: 4, spd: 0, type: '萌', teamShield: 40, teamHealPct: 0.08, teamHealType: '萌',
           desc: '专属 · 全队各获得 40 点护盾（上限 120）；萌系队友额外回复 8% 最大生命' },
         { name: '蛋糕冲锋', star: 1, cat: '物理', power: 90, pp: 5, spd: 0, type: '萌', buff: { k: 'atk', lv: 1 },
@@ -9244,8 +10037,8 @@ const ARENA_TOURNAMENTS = [{
           desc: '专属 · 90威力普通系物理；本击不吃克制加成也不吃抵抗（按 1 倍结算）' },
         { name: '驮载', star: 1, cat: '变化', power: 0, pp: 5, spd: 0, type: '普通', teamBuff: { k: 'def', lv: 1 }, heal: 0.10,
           desc: '专属 · 全队防御 +1 级；自身回复 10% 最大生命' },
-        { name: '众生', star: 1, cat: '变化', power: 0, pp: 4, spd: 0, type: '普通', teamHealPct: 0.06, teamCleanse: 1,
-          desc: '专属 · 全队各净化 1 个负面并回复 6% 最大生命' },
+        { name: '众生', star: 1, cat: '变化', power: 0, pp: 4, spd: 12, type: '普通', teamHealPct: 0.06, teamCleanse: 1,
+          desc: '专属 · 先手+4 · 全队各净化 1 个负面并回复 6% 最大生命' },
         { name: '稳步', star: 1, cat: '变化', power: 0, pp: 4, spd: 0, type: '普通', buffs: [{ k: 'def', lv: 2 }, { k: 'spe', lv: 1 }],
           desc: '专属 · 自身防御 +2 级、速度 +1 级' }
       ] },
@@ -9275,8 +10068,8 @@ const ARENA_TOURNAMENTS = [{
         { name: '蛊针', star: 1, cat: '魔法', power: 80, pp: 6, spd: 0, type: '毒',
           dot: { pct: 0.05, turns: 4, nm: '中毒', type: '毒' }, dotChance: 0.45,
           desc: '专属 · 80威力毒系魔法；45% 令对方中毒（4 回合，每回合 5% 最大生命）' },
-        { name: '医毒', star: 1, cat: '变化', power: 0, pp: 5, spd: 0, type: '毒', heal: 0.12, lowBuff: { k: 'spa', lv: 1 },
-          desc: '专属 · 自身回复 12% 最大生命；自身生命 <50% 时全队毒系魔攻 +1 级' },
+        { name: '医毒', star: 1, cat: '变化', power: 0, pp: 5, spd: 12, type: '毒', heal: 0.12, lowBuff: { k: 'spa', lv: 1 },
+          desc: '专属 · 先手+4 · 自身回复 12% 最大生命；自身生命 <50% 时全队毒系魔攻 +1 级' },
         { name: '疫雾', star: 1, cat: '变化', power: 0, pp: 4, spd: 0, type: '毒',
           dot: { pct: 0.05, turns: 4, nm: '中毒', type: '毒' }, window: { k: 'pow', val: 0.15, turns: 3, type: '毒' },
           desc: '专属 · 令对方中毒（4 回合 5%/回合）；毒系队友上场后 3 回合威力 +15%（不可叠加，生效一次即消失）' },
@@ -9310,8 +10103,8 @@ const ARENA_TOURNAMENTS = [{
       own: [
         { name: '灯焰', star: 1, cat: '魔法', power: 85, pp: 6, spd: 0, type: '光', status: { n: 'burn', ch: 0.30 },
           desc: '专属 · 85威力光系魔法；30% 灼烧' },
-        { name: '供灯', star: 1, cat: '变化', power: 0, pp: 5, spd: 0, type: '光', teamHealPct: 0.10,
-          desc: '专属 · 全队各回复 10% 最大生命' },
+        { name: '供灯', star: 1, cat: '变化', power: 0, pp: 5, spd: 12, type: '光', teamHealPct: 0.10,
+          desc: '专属 · 先手+4 · 全队各回复 10% 最大生命' },
         { name: '拂尘', star: 1, cat: '变化', power: 0, pp: 5, spd: 0, type: '光', cleanse: true, perNegSpa: 1,
           desc: '专属 · 净化自身全部负面，每净化 1 个自身魔攻 +1 级' },
         { name: '明照', star: 1, cat: '魔法', power: 100, pp: 4, spd: 0, type: '光', powVs: { kind: 'nobuff', add: 25 },
@@ -9386,8 +10179,8 @@ const ARENA_TOURNAMENTS = [{
           desc: '专属 · 105威力幽系魔法；对手没有任何增益时威力 +35' },
         { name: '招魂', star: 1, cat: '变化', power: 0, pp: 4, spd: 0, type: '幽', oneAllyBuff: 1,
           desc: '专属 · 随机 1 名队友攻击、魔攻各 +1 级' },
-        { name: '安魂', star: 1, cat: '变化', power: 0, pp: 3, spd: 1, type: '幽', teamHealPct: 0.08, teamCleanse: 1,
-          desc: '专属 · 先手+1 · 全队各回复 8% 最大生命并净化 1 个负面' }
+        { name: '安魂', star: 1, cat: '变化', power: 0, pp: 3, spd: 12, type: '幽', teamHealPct: 0.08, teamCleanse: 1,
+          desc: '专属 · 先手+4 · 全队各回复 8% 最大生命并净化 1 个负面' }
       ] },
     /* 天衍月：暗 ——「月相 / 月链」机制 + 血月天气（实装在文件末尾 tianyan-src 层） */
     { id: 'tianyan', name: '天衍月', type: ['光', '暗'], emoji: '🌙',
@@ -9420,9 +10213,9 @@ const ARENA_TOURNAMENTS = [{
           desc: '专属 · 先手+3 · 本回合布下【定海】受到伤害 -55%，并随机删除对手 1 点 PP' },
         { name: '覆舟潮', star: 1, cat: '物理', power: 80, pp: 5, type: '幽', sunkenSplash: { pct: 0.4 },
           desc: '专属 · 80威力幽系物理；造成伤害的40%随机波及对手场下 1 只（场下最低保留 1 点生命）' },
-        { name: '泊舟', star: 1, cat: '变化', power: 0, pp: 6, spd: 10, type: '水',
+        { name: '泊舟', star: 1, cat: '变化', power: 0, pp: 6, spd: 12, type: '水',
           heal: 0.3, buffs: [{ k: 'def', lv: 1 }],
-          desc: '专属 · 先手+2 · 回复自身30%最大生命，并提升自身防御 1 级' }
+          desc: '专属 · 先手+4 · 回复自身30%最大生命，并提升自身防御 1 级' }
       ] },
 
     /* 衔笺鹿：光/普通 ——「托愿」：己方印记队友首触发保留一次、自己触发直接消耗（机制实装在文件末尾 xianjian-src 层） */
@@ -9430,9 +10223,9 @@ const ARENA_TOURNAMENTS = [{
       passive: { wishBearer: true },   // 托愿：印记第一次由队友触发时保留，第二次（无论谁）消失
       base: { hp: 130, atk: 40, def: 83, spa: 96, spd: 88, spe: 40 },   // 合计 477
       own: [
-        { name: '回墨', star: 1, cat: '变化', power: 0, pp: 5, spd: 10, type: '光',
+        { name: '回墨', star: 1, cat: '变化', power: 0, pp: 5, spd: 12, type: '光',
           heal: 0.25, xjMark: { k: 'xuxi' },
-          desc: '专属 · 先手+2 · 回复自身25%最大生命，并为己方布置【续息印】：己方场上宠物技能结算后若实际回复过生命，恢复共2点PP（随机两个未满技能各1点；只剩一个未满则补至多2点）' },
+          desc: '专属 · 先手+4 · 回复自身25%最大生命，并为己方布置【续息印】：己方场上宠物技能结算后若实际回复过生命，恢复共2点PP（随机两个未满技能各1点；只剩一个未满则补至多2点）' },
         { name: '安符', star: 1, cat: '变化', power: 0, pp: 4, spd: 9, type: '普通',
           buffs: [{ k: 'def', lv: 1 }, { k: 'spd', lv: 1 }], xjMark: { k: 'huxing' },
           desc: '专属 · 先手+1 · 自身防御、魔抗各提升1级，并为己方布置【护行印】：己方场上宠物完整使用一次变化技能后，获得1次闪避' },
@@ -9467,8 +10260,8 @@ const ARENA_TOURNAMENTS = [{
       own: [
         { name: '烛焰', star: 1, cat: '魔法', power: 95, pp: 5, type: '火', status: { n: 'burn', ch: 0.3 },
           desc: '专属 · 95威力火系魔法；30% 使对手灼烧' },
-        { name: '凝蜡', star: 1, cat: '变化', power: 0, pp: 4, spd: 10, type: '火', heal: 0.3, cleanse: true,
-          desc: '专属 · 先手+2 · 回复自身30%最大生命，并清除自身全部负面' },
+        { name: '凝蜡', star: 1, cat: '变化', power: 0, pp: 4, spd: 12, type: '火', heal: 0.3, cleanse: true,
+          desc: '专属 · 先手+4 · 回复自身30%最大生命，并清除自身全部负面' },
         { name: '蜡衣', star: 1, cat: '变化', power: 0, pp: 4, spd: 9, type: '幽', shield: 70, shieldTurns: 3, buff: { k: 'def', lv: 1 },
           desc: '专属 · 先手+1 · 70点护盾（3回合），自身防御+1级' },
         { name: '燃芯', star: 1, cat: '变化', power: 0, pp: 1, spd: 11, type: '火', fxAwaken: true,
@@ -9488,9 +10281,9 @@ const ARENA_TOURNAMENTS = [{
         { name: '振翅碎封', star: 1, cat: '魔法', power: 100, pp: 4, spd: 9, type: '普通',
           shieldBreak: { heal: 0 },
           desc: '专属 · 先手+1 · 100威力普通系魔法；命中后先击碎对手护盾再结算伤害，随后正常结算烙印引爆' },
-        { name: '蜜蜡修补', star: 1, cat: '变化', power: 0, pp: 4, spd: 10, type: '萌',
+        { name: '蜜蜡修补', star: 1, cat: '变化', power: 0, pp: 4, spd: 12, type: '萌',
           heal: 0.3, cleanse: true,
-          desc: '专属 · 先手+2 · 回复自身 30% 最大生命，并清除自身全部负面' }
+          desc: '专属 · 先手+4 · 回复自身 30% 最大生命，并清除自身全部负面' }
       ] },
 
     /* 赤印虬龙：龙/毒 ——【后发铭刻】攻击烙印流（攻击烙印是通用队伍烙印，定义在 teambrand-src 层；本宠专属在 chiyin-src 层） */
@@ -9519,8 +10312,8 @@ const ARENA_TOURNAMENTS = [{
           desc: '专属 · 先手+2 · 连续攻击 2 次，每段 30 威力；【极速烙印】的威力加成作用于每段' },
         { name: '极限超频', star: 1, cat: '变化', power: 0, pp: 2, type: '机械', spd: 11, heal: 0.45, needHpBelow: 0.35, teamBrandAdd: { key: 'spd', n: 1 },
           desc: '专属 · 先手+3 · 自身生命不高于 35% 时才能使用：回复自身 45% 最大生命，并获得 1 层【极速烙印】' },
-        { name: '回风整备', star: 1, cat: '变化', power: 0, pp: 4, type: '风', spd: 9, heal: 0.3, cleanse: true,
-          desc: '专属 · 先手+1 · 回复自身 30% 最大生命，并清除自身全部负面效果' }
+        { name: '回风整备', star: 1, cat: '变化', power: 0, pp: 4, type: '风', spd: 12, heal: 0.3, cleanse: true,
+          desc: '专属 · 先手+4 · 回复自身 30% 最大生命，并清除自身全部负面效果' }
       ] }
 
   ];
@@ -9736,13 +10529,13 @@ const ARENA_TOURNAMENTS = [{
      本体 WEATHERS 的 takenMul 是按「攻击技能属性」算的，做不到「光属性宠物减伤」；
      ppRegen 也不分单属性/双属性。所以这两条靠层里包装函数实现，本体不动：
        · 包装 calcDamage：天气=曙光 且 受击方有光属性 → 最终伤害 ×0.75
-       · 包装 resolveWeather：天气=曙光 且 出战宠是单属性 → 回合末随机 1 个技能回 1 次 PP
+       · 包装 resolveWeather：天气=曙光 且 出战宠是单属性 → 回合末随机 1 个未满的攻击技能回 1 次 PP
   */
   try {
     if (typeof WEATHERS !== 'undefined' && WEATHERS && !WEATHERS.dawn) {
       WEATHERS.dawn = {
-        id: 'dawn', name: '曙光', emoji: '🌅', color: '#ffd48a', turns: 5,
-        desc: '光系受到伤害 -25%；单属性宠物每回合末随机 1 个技能回 1 次 PP'
+        id: 'dawn', name: '曙光', emoji: '🌅', color: '#ffd48a', turns: 7, powerMul: { '光': 1.25 },
+        desc: '光系技能伤害 +25%，光系宠物受到伤害 −25%；双方单属性出战宠每回合末随机一个未满的攻击技能回复 1 PP'
       };
     }
   } catch (e) { console.error('[赛季] 曙光天气注入失败', e); }
@@ -9928,7 +10721,7 @@ const ARENA_TOURNAMENTS = [{
               if (!p || p.fainted) return;
               var tys = Array.isArray(p.type) ? p.type : [p.type];
               if (tys.length !== 1) return;              // 只照顾单属性
-              var rm = restoreOnePP(p, -1, 1);
+              var rm = restoreOnePP(p, -1, 1, m => m.cat === '物理' || m.cat === '魔法');
               if (rm) logLine('　↳ 🌅 曙光：' + p.name + ' 的「' + rm.name + '」回复 1 次 PP。');
             });
           }
@@ -10625,11 +11418,6 @@ const ARENA_TOURNAMENTS = [{
       } else if (wid === 'frost') {
         B.frost = Math.min(3, (B.frost || 0) + 1);
         logLine('　↳ 🌤 【霜蚀】落地当回合：' + B.name + ' 立刻带上 1 层霜蚀（共 ' + B.frost + ' 层）。');
-      } else if (wid === 'dawn' && A) {
-        var g = Math.round(A.maxhp * 0.08);
-        if (A.hp < A.maxhp) { var pre = A.hp; A.hp = Math.min(A.maxhp, A.hp + g); g = A.hp - pre; }
-        else g = 0;
-        logLine('　↳ 🌤 【曙光】落地当回合：' + A.name + ' 回复 ' + g + ' 生命。');
       } else if (wid === 'electric' && typeof applyStatus === 'function') {
         if (Math.random() < 0.35) { applyStatus(B, 'par'); logLine('　↳ 🌤 【电场】落地当回合：' + B.name + ' 麻痹了！'); }
         else logLine('　↳ 🌤 【电场】落地当回合：麻痹判定未命中。');
@@ -10704,9 +11492,9 @@ const ARENA_TOURNAMENTS = [{
       { name: '逆风裂爪', star: 1, cat: '物理', power: 95, pp: 6, type: '风', spd: 9,
         fasterBoost: 0.30, debuff: { k: 'spe', lv: -1 },
         desc: '专属 · 先手+1 · 95威力风系物理；自身速度快于对手时伤害 +30%，并令对手速度 -1 级' },
-      { name: '蓄风回身', star: 1, cat: '变化', power: 0, pp: 5, type: '风',
+      { name: '蓄风回身', star: 1, cat: '变化', power: 0,spd:12, pp: 5, type: '风',
         heal: 0.25, buff: { k: 'spe', lv: 1 }, windSelf: 4,
-        desc: '专属 · 回复自身25%最大生命、自身速度 +1 级，并攒下 4 回合「余风」' },
+        desc: '专属 · 先手+4 · 回复自身25%最大生命、自身速度 +1 级，并攒下 4 回合「余风」' },
       { name: '积风爆发', star: 1, cat: '物理', power: 100, pp: 3, type: '萌',
         windScale: 3, windCap: 90,
         desc: '专属 · 100威力萌系物理；本场每累计 1 回合「余风」，威力 +3（最多 +90）' }
@@ -10975,7 +11763,7 @@ function cur(){
   try{ if(!S||!S.me) return null; return active(S.me); }catch(e){ return null; }
 }
 function aliveCount(side){ try{ return side.team.filter(function(t){return t&&!t.fainted;}).length; }catch(e){ return 0; } }
-function pctOf(p){ return Math.max(0,Math.min(100,Math.round(p.hp/p.maxhp*100))); }
+function pctOf(p){ return Math.max(0,Math.min(100,Math.round(hudHP(p)/p.maxhp*100))); }
 function avSrc(p){   /* 形态感知：觉醒层可覆盖头像（茧梦蝶的第二立绘） */
   var o=null; try{ if(window.__PET_AVATAR__) o=window.__PET_AVATAR__(p); }catch(e){}
   if(o) return o;
@@ -10994,18 +11782,18 @@ function typeTag(p){ try{ return typeBubbleHTML(p.type,'mini'); }catch(e){ retur
 
 /* ---------- 气泡 ---------- */
 function bubbleHTML(sideKey){
-  var sd=S[sideKey], p=sd.team[sd.active];
+  var sd=S[sideKey], p=hudPet(sideKey);
   if(!p) return '';
   var mine=(sideKey==='me');
-  var pct=pctOf(p);
+  var hp=hudHP(p), pct=100*hp/Math.max(1,p.maxhp);
   var cls='swb'+(mine&&S.pendSwitch?' need':'')+(S.busy?' busy':'')+(S.over?' over':'');
   var go=mine?'<span class="svb-go">换宠<em>▸</em></span>':'<span class="svb-go">查看<em>▸</em></span>';
-  return '<button class="'+cls+'" id="'+(mine?'myswitch':'foeswitch')+'" type="button">'
+  return '<button class="'+cls+'" id="'+(mine?'myswitch':'foeswitch')+'" data-uid="'+p.uid+'" type="button">'
     + av(p)
     + '<span class="svb-txt">'
     +   '<span class="svb-l1"><b>'+p.name+'</b><i class="svb-alive">'+(mine?'存活 ':'剩余 ')+aliveCount(sd)+'/'+sd.team.length+'</i></span>'
-    +   '<span class="svb-bar"><i style="width:'+pct+'%;background:'+(pcBar(p.hp,p.maxhp))+'"></i></span>'
-    +   '<span class="svb-hp">HP '+p.hp+' / '+p.maxhp+(p.shield>0?' · 🛡'+p.shield:'')+'</span>'
+    +   '<span class="svb-bar"><i style="width:'+pct+'%;background:'+(pcBar(hp,p.maxhp))+'"></i></span>'
+    +   '<span class="svb-hp">HP '+hp+' / '+p.maxhp+(p.shield>0?' · 🛡'+p.shield:'')+'</span>'
     + '</span>'
     + go
     + '</button>';
@@ -11027,8 +11815,8 @@ function cardHTML(sideKey,i){
     + avBig(p)
     + '<span class="svc-main">'
     +   '<span class="svc-n">'+(isCur?'<span class="curmk">▶</span>':'')+p.name+typeTag(p)+'</span>'
-    +   '<span class="svc-bar"><i style="width:'+pctOf(p)+'%;background:'+(pcBar(p.hp,p.maxhp))+'"></i></span>'
-    +   '<span class="svc-hp">HP '+p.hp+' / '+p.maxhp+(p.shield>0?' · 🛡'+p.shield:'')+' · 剩余次数 '+p.moves.reduce(function(a,m){return a+m.pp;},0)+'</span>'
+    +   '<span class="svc-bar"><i data-meter-for="'+p.uid+'" style="width:'+pctOf(p)+'%;background:'+(pcBar(hudHP(p),p.maxhp))+'"></i></span>'
+    +   '<span class="svc-hp"><span data-health-for="'+p.uid+'">HP '+hudHP(p)+' / '+p.maxhp+'</span>'+(p.shield>0?' · 🛡'+p.shield:'')+' · 剩余次数 '+p.moves.reduce(function(a,m){return a+m.pp;},0)+'</span>'
     + '</span>'
     + '</div>';
 }
@@ -11064,8 +11852,8 @@ function detailHTML(p){
   });
   return '<div class="rdtop"><div class="rdav">'+(function(){ var s=avSrc(p); return s?'<img src="'+s+'">':'<span class="pcemoji">'+p.emoji+'</span>'; })()+'</div>'
     + '<div class="rdcol"><div class="rdname">'+p.name+' <span style="color:'+typeColor(p.type)+'">'+typeName(p.type)+'</span>'+(p.fainted?' <span style="color:#e2603f">（倒下）</span>':'')+'</div>'
-    + '<div class="rdbar"><div style="width:'+pctOf(p)+'%;background:'+pcBar(p.hp,p.maxhp)+'"></div></div>'
-    + '<div class="rdhp">HP '+p.hp+' / '+p.maxhp+'</div></div></div>'
+    + '<div class="rdbar"><div data-meter-for="'+p.uid+'" style="width:'+pctOf(p)+'%;background:'+pcBar(hudHP(p),p.maxhp)+'"></div></div>'
+    + '<div class="rdhp" data-health-for="'+p.uid+'">HP '+hudHP(p)+' / '+p.maxhp+'</div></div></div>'
     + '<div class="rdrow">状态：'+(st||'—')+'</div>'
     + '<div class="rdrow">能力等级：'+(bf||'—')+'</div>'
     + '<div class="rdsks">'+sk+'</div>';
@@ -13924,16 +14712,12 @@ window.__SWITCHUI_INFO=function(){
   function healTeam(side, pct, tag) {
     if (!side || !side.team) return 0;
     var n = 0;
-    side.team.forEach(function (t) {
-      if (!t || t.fainted) return;
-      var h = Math.round(t.maxhp * pct * (typeof window.healMul === 'function' ? window.healMul(t) : 1));
-      if (h <= 0) return;
-      var p0 = t.hp;
-      t.hp = Math.min(t.maxhp, t.hp + h);
-      n++;      // 按「该回几只」计数：被蚀心改成伤害时，这句话也照样读得通
-    });
-    if (n) say('　↳ 🐒 ' + NAME + ' 的【扫庭】：' + tag + '，己方 ' + n + ' 只各回复 ' +
-      Math.round(pct * 100) + '% 最大生命。');
+    for(const t of side.team){
+      if(!t || t.fainted)continue;
+      const before=t.hp;
+      t.hp=Math.min(t.maxhp,t.hp+Math.round(t.maxhp*pct*healMul(t)));
+      if(showTeamRecovery(side,t,before,NAME+'【扫庭】'+tag))n++;
+    }
     return n;
   }
 
@@ -14251,12 +15035,6 @@ window.__SWITCHUI_INFO=function(){
               return _logLine.call(this, it.text);
             }
           }
-        }
-        /* 「全队 0 只各回复 10% 生命」这类汇总行，被拦下时会变成 0 只 → 按真正的只数改回来 */
-        if (LINES.length && typeof t === 'string' && /全队 0 只各回复|0 名各回复/.test(t)) {
-          return _logLine.call(this, t
-            .replace('全队 0 只各回复', '全队 ' + LINES.length + ' 只各回复')
-            .replace('0 名各回复', LINES.length + ' 名各回复'));
         }
       } catch (e) {}
       return _logLine.apply(this, arguments);
@@ -14737,6 +15515,9 @@ window.__SWITCHUI_INFO=function(){
   function cntT(sd, t) { return team(sd).filter(function (p) { return isT(p, t); }).length; }  /* 携带数，含倒下 */
   function P(p, k) { return !!(p && p.def && p.def.passive && p.def.passive[k]); }
   function hasP(sd, k, live) { return team(sd).some(function (p) { return P(p, k) && (!live || alive(p)); }); }
+  function hasPerpetual(sd) {
+    return hasP(sd, 'perpetual') && cntT(sd, '机械') >= 3;
+  }
   function AX(sd) { if (!sd) return {}; if (!sd.__anc) sd.__anc = {}; return sd.__anc; }
   function axNum(sd, k) { var a = AX(sd); if (typeof a[k] !== 'number') a[k] = 0; return a[k]; }
   function addAx(sd, k, v, cap) { var n = axNum(sd, k) + v; if (cap != null) n = Math.min(cap, n); AX(sd)[k] = n; return n; }
@@ -14775,7 +15556,7 @@ window.__SWITCHUI_INFO=function(){
     var nv = before + amt;
     if (cap != null) nv = Math.min(cap, nv);
     if (nv > before) { p.shield = nv; say('　↳ 🛡 ' + p.name + ' 获得 ' + (nv - before) + ' 点护盾（现有 ' + nv + '）'); }
-    return nv - before;
+    return Math.max(0, nv - before);
   }
   function healPct(p, pct, tag) {
     if (!alive(p) || pct <= 0) return 0;
@@ -14783,8 +15564,8 @@ window.__SWITCHUI_INFO=function(){
     var b = p.hp;
     p.hp = Math.min(p.maxhp, p.hp + h);
     var g = p.hp - b;
-    if (g > 0 && tag) say('　↳ ' + tag + '：' + p.name + ' 回复 ' + g + ' 生命');
-    return g;
+    if(g>0) showTeamRecovery(S.me.team.includes(p)?S.me:S.foe,p,b,tag || '队伍治疗');
+    return Math.max(0,g);
   }
   function rawDmg(p, d, why) {
     if (!alive(p) || d <= 0) return 0;
@@ -14797,8 +15578,13 @@ window.__SWITCHUI_INFO=function(){
   function drainRandomPP(sd, count, each) {
     var got = [];
     for (var i = 0; i < count; i++) {
-      var cand = [];
-      team(sd).forEach(function (p) { ((p && p.moves) || []).forEach(function (m) { if (m && m.pp > 0) cand.push(m); }); });
+      var cand = [], reserved = [];
+      team(sd).forEach(function (p) {
+        if (!p) return;
+        const last=lastChosenPP(p);
+        for (const move of p.moves) if(move.pp>0) (move===last ? reserved : cand).push(move);
+      });
+      if (!cand.length) cand=reserved;
       if (!cand.length) break;
       var m = cand[Math.floor(Math.random() * cand.length)];
       m.pp = Math.max(0, m.pp - (each || 1));
@@ -14984,7 +15770,7 @@ window.__SWITCHUI_INFO=function(){
     if (type === '光' && isT(D, '暗') && hasP(sd, 'radiance')) dmg *= 1.4;
 
     /* 机械 · 永动：护盾未破时全队伤害 +15% */
-    if (cntT(sd, '机械') >= 3 && (A.shield || 0) > 0) dmg *= 1.15;
+    if (hasPerpetual(sd) && (A.shield || 0) > 0) dmg *= 1.15;
 
     /* 暗 · 噬念：对手每 1 个耗尽技能，暗系 +8% 威力 */
     if (type === '暗' && hasP(sd, 'shadoweat')) {
@@ -15255,7 +16041,7 @@ window.__SWITCHUI_INFO=function(){
       team(sd).forEach(function (p) {
         if (!alive(p)) return;
         if (sk.teamHealType && !isT(p, sk.teamHealType)) return;
-        healPct(p, sk.teamHealPct);
+        healPct(p, sk.teamHealPct, sk.name);
       });
     }
     if (sk.teamCleanse) {
@@ -15299,7 +16085,7 @@ window.__SWITCHUI_INFO=function(){
     }
 
     /* 机械 · 永动：破盾反击 */
-    if (cntT(os, '机械') >= 3 && D && preShield > 0 && (D.shield || 0) === 0) {
+    if (hasPerpetual(os) && D && preShield > 0 && (D.shield || 0) === 0) {
       say('　↳ ⚙️ 【永动】：' + D.name + ' 的护盾被打破 —— 反噬攻击者 60 真实伤害。');
       rawDmg(A, MECH_BREAK, '永动反噬');
     }
@@ -15333,10 +16119,10 @@ window.__SWITCHUI_INFO=function(){
         team(sd).forEach(function (p) { if (alive(p)) any += healPct(p, MILK_TICK); });
         if (any) say('　↳ 🍼 【治愈之力】：全队回复 ' + MILK_TICK * 100 + '% 最大生命（共 ' + any + ' 点）');
       }
-      if (cntT(sd, '机械') >= 3) {
+      if (hasPerpetual(sd)) {
         var got = 0;
         team(sd).forEach(function (p) { if (alive(p)) got += addShield(p, MECH_SHIELD, MECH_CAP); });
-        if (got) say('　↳ ⚙️ 【永动】：全队补充护盾（共 ' + got + ' 点，上限 30% 最大生命）');
+        if (got > 0) say('　↳ ⚙️ 【永动】' + (sd === S.me ? '我方' : '对方') + '全队补充护盾（共 ' + got + ' 点，上限 30% 最大生命）');
       }
       if (hasP(sd, 'radiance', true)) {
         var hasNeg = team(sd).some(function (p) { return alive(p) && negCount(p) > 0; });
@@ -15497,7 +16283,7 @@ window.__SWITCHUI_INFO=function(){
     venom: '自身生命 <50% 时：全队毒系受到的克制伤害 -75%、造成的克制伤害 +40%',
     swarm: '登场后本场生效：全队虫系命中挂【虫卵】(≤3，无回合限制)；回合末每层 5% 最大生命，并令对手场下随机 1 只受 50%',
     radiance: '己方任意宠有负面时：每回合末全队各净化 1 个负面并回复 6%，每净化 1 个再回 4%；光系对暗系 +40%',
-    perpetual: '队伍机械系 ≥3：每回合末全队 +20 护盾（≤30% 最大生命）；护盾未破时全队伤害 +15%；护盾被打破时对攻击者 60 真实伤害',
+    perpetual: '己方携带齿轮枢机且队内至少有 3 只机械系（含自身）时，每回合末己方存活宠物各获得 20 点护盾（上限为各自最大生命的 30%）。己方有盾的宠物造成伤害增加 15%，其护盾被击破时对攻击者造成 60 点真实伤害。',
     shadoweat: '对手有技能 PP 耗尽（含阵亡宠物的空 PP）时：全队暗系命中削随机 1 PP，且每 1 个耗尽技能全队暗系威力 +8%',
     combo: '队伍武系 ≥3：己方每释放 1 次武系技能 +1 层（永久、不清零），每层全队武系威力 +20%，上限 18 层 (+360%)',
     soulguide: '己方每倒 1 只 +1 层 (≤3)：每层全队幽系 +20% 威力、+1 级攻/魔攻；幽系命中挂【失魂】（2 回合内无法获得增益）'
@@ -16654,6 +17440,19 @@ window.STRAT_TEAMS={"generated": "", "teams": [{"id": "T1", "name": "1. 镇岳�
 })();
 </script>
 <style id="arena-visual-refresh">
+#lineupOrder{box-sizing:border-box;width:min(470px,calc(100vw - 32px));max-height:calc(100dvh - 20px);overflow:auto;padding:18px 22px;border:1px solid #6a7166;border-radius:12px;background:var(--panel);color:var(--txt);box-shadow:0 14px 48px #0008}
+#lineupOrder::backdrop{background:#071018c9}
+#lineupOrder h2{margin:0 0 14px;font-size:20px;color:var(--gold)}
+#lineupOrder label{display:grid;gap:4px;min-width:0;color:var(--dim);font-size:13px}
+#lineupOrder .lineup-fields,#lineupSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+#lineupOrder select{box-sizing:border-box;width:100%;min-width:0;min-height:38px;background:#192b34;color:var(--txt);border:1px solid #52666b;border-radius:6px;padding:4px 8px;font:inherit}
+#lineupOrder fieldset{margin:16px 0 0;border:0;border-top:1px solid var(--line);padding:0}
+#lineupOrder legend{padding:0 8px 0 0;font-weight:700}
+#lineupOrder p{margin:5px 0 10px;font-size:12px;color:var(--dim)}
+#lineupOrder .lineup-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#lineupApply{background:#d6b77e;color:#172028;font-weight:700}
+@media(max-height:430px){#lineupOrder{padding:10px 16px}#lineupOrder h2,#lineupOrder fieldset,#lineupOrder .lineup-actions{margin-block:5px}#lineupOrder p{margin:2px 0 4px}#lineupSlots{row-gap:4px}#lineupOrder select{min-height:32px}}
+
 /* Visual refresh · 2026-11-04 · presentation only */
 :root{--bg:#0c141b;--panel:#15212a;--panel2:#1b2c36;--line:#34444c;--txt:#eaf0ef;--dim:#a3b4bc;--muted:#a3b4bc;--good:#77c9b0;--warn:#dfbd7b;--gold:#dfbd7b}
 html,body{background:#0c141b;line-height:1.55}
@@ -19438,10 +20237,12 @@ const TrialTower = (() => {
     cleanup();
     const pending = claimed()<progress.cleared;
     const choices=pending?rewardChoices():[];
+    const companionLevel=HomeCompanion.savedLevel();
     const {pet:boss,config}=bossAt(floor);
     const app = document.getElementById('app');
     app.innerHTML = `<div class="tower"><div class="row"><button id="towerHome">← 主页</button><h1>灵宠试炼塔</h1>${progress.locked||progress.cleared?'<button id="towerRestart">重新登塔</button>':''}</div>
       <p>已通过 ${progress.cleared} 层 · 已领 ${claimed()} 次增幅 · ${Object.entries(progress.ranks).map(([id,rank])=>rewards[id][0]+' Lv.'+rank).join(' / ')||'每层胜利后三选一'}</p>
+      ${companionLevel?`<p class="tower-companion">家园 · 夜巡影猫 Lv.${companionLevel}　最终增伤与减伤各 +${HomeCompanion.bonus(companionLevel)}%</p>`:''}
       ${pending ? `<h2>领取第 ${claimed()+1} 层增幅</h2><p>每领一次增幅，全队额外获得基础生命的 2%，攻击和魔攻种族加点各 +1。</p><p>下一层 · ${boss.name} · ${config.tip}</p><div class="tower-grid">${choices.map(id=>`<button data-treward="${id}"><b>${rewards[id][0]} Lv.${(progress.ranks[id]||0)+1}</b><small>${perkText(id,(progress.ranks[id]||0)+1)}</small></button>`).join('')}</div>` :
       `<h2>第 ${floor+1} 层 · ${config.title} · ${boss.name}</h2><p>${config.tip}</p>
       <p>${progress.locked?(canSwap()?'有 '+(Math.floor(progress.cleared/5)-progress.swapsUsed)+' 次换宠机会。每次更换一只。':'阵容已锁定 · 再通过 '+(5-progress.cleared%5)+' 层获得换宠机会'):'选 3 只灵宠。首次开战后锁定，第一只是首发。'} 每场生命与技能次数回满。</p>
@@ -19525,7 +20326,7 @@ const TrialTower = (() => {
       return {pet:p,build,equips:builds[id],towerHealth,towerPp};
     });
     const enemy=[{pet,build:{hp:25,atk:Math.round(offense),spa:Math.round(offense),def:Math.round(defense),spd:Math.round(defense)},towerBoss:{moves,hp}}];
-    enemy.tower={floor,config,bossDamage:1+Math.max(0,floor+1-8)*.028,ranks:{...progress.ranks},charged:false,used:{},armed:false};
+    enemy.tower={floor,config,companionBonus:HomeCompanion.bonus(HomeCompanion.savedLevel()),bossDamage:1+Math.max(0,floor+1-8)*.028,ranks:{...progress.ranks},charged:false,used:{},armed:false};
     startBattle(mine,enemy);
   }
   function action(){
@@ -19661,8 +20462,8 @@ const TrialTower = (() => {
         desc: '专属 · 清除自身防御、魔抗的负等级，然后各提升 1 级' },
       { name: '调匀呼吸', star: 1, cat: '变化', power: 0, pp: 4, heal: 0.35,
         desc: '专属 · 回复自身 35% 最大生命' },
-      { name: '递毛巾', star: 1, cat: '变化', power: 0, pp: 3, practiceTowel: true,
-        desc: '专属 · 其他存活队友中生命比例最低者回复 25% 最大生命，并给其剩余 PP 最少的未满非专属技能补 1 PP' }
+      { name: '递毛巾', star: 1, cat: '变化', power: 0,spd:12, pp: 3, practiceTowel: true,
+        desc: '专属 · 先手+4 · 其他存活队友中生命比例最低者回复 25% 最大生命，并给其剩余 PP 最少的未满非专属技能补 1 PP' }
     ]
   });
 
@@ -19902,8 +20703,8 @@ const CaptainSeal = (() => {
         desc:'专属 · 先手−7 · 回合末回复本回合掉血量的50%，并返还等量真实伤害'},
       {name:'碎舰沉锚',star:1,type:'石',cat:'物理',power:85,pp:5,debuff:{k:'spe',lv:-1},
         desc:'专属 · 85威力石系物理；命中后令对手速度−1级'},
-      {name:'铁帆再起',star:1,type:'普通',cat:'变化',power:0,pp:4,heal:0.30,captainClearStatus:true,
-        desc:'专属 · 回复自身30%最大生命，并解除自身异常状态'}
+      {name:'铁帆再起',star:1,type:'普通',cat:'变化',power:0,spd:12,pp:4,heal:0.30,captainClearStatus:true,
+        desc:'专属 · 先手+4 · 回复自身30%最大生命，并解除自身异常状态'}
     ]
   });
   const art='media/49d5a6495c6e8239551ad7b6.webp';
@@ -21341,7 +22142,7 @@ const oldImpact=window.impactDelay;window.impactDelay=function(f,fs){if(action(f
 const oldSpawn=window.spawnTypeFx;window.spawnTypeFx=function(type,from,to){if(isMoon(from))return;return oldSpawn.apply(this,arguments);};
 let pendingVisual=null;
 const oldSkill=window.doSkill;window.doSkill=function(side){
- const owner=S,before=['me','foe'].flatMap(key=>['.hpn','.strow'].map(sel=>({key,sel,uid:active(S[key])?.uid,html:document.querySelector('.hpside.'+key+' '+sel)?.innerHTML}))),offset=S?.fx?.length||0;
+ const owner=S,before=['me','foe'].flatMap(key=>['.strow'].map(sel=>({key,sel,uid:active(S[key])?.uid,html:document.querySelector('.hpside.'+key+' '+sel)?.innerHTML}))),offset=S?.fx?.length||0;
  const result=oldSkill.apply(this,arguments);
  if(isMoon(side)&&action(S.fx.slice(offset)))pendingVisual={owner,before};
  return result;
@@ -21605,7 +22406,7 @@ const oldImpact=window.impactDelay;window.impactDelay=function(f,fs){if(action(f
 const oldSpawn=window.spawnTypeFx;window.spawnTypeFx=function(type,from,to){if(isPet(from))return;return oldSpawn.apply(this,arguments)};
 let pendingVisual=null;
 const oldSkill=window.doSkill;window.doSkill=function(side){
- const owner=S,before=['me','foe'].flatMap(key=>['.hpn','.strow'].map(sel=>({key,sel,uid:active(S[key])?.uid,html:document.querySelector('.hpside.'+key+' '+sel)?.innerHTML}))),offset=S?.fx?.length||0;
+ const owner=S,before=['me','foe'].flatMap(key=>['.strow'].map(sel=>({key,sel,uid:active(S[key])?.uid,html:document.querySelector('.hpside.'+key+' '+sel)?.innerHTML}))),offset=S?.fx?.length||0;
  const result=oldSkill.apply(this,arguments);
  if(isPet(side)&&action(S.fx.slice(offset)))pendingVisual={owner,before};
  return result;
@@ -22119,7 +22920,7 @@ window.ChenzhouMotion={cast,frames,durations,release,flight,hit,total,ready:Prom
 
   function snapshot(side) {
     const bar = document.querySelector('.hpside.' + side);
-    return ['.hpn', '.strow', '.hpshield'].map(selector => ({
+    return ['.strow', '.hpshield'].map(selector => ({
       selector,
       before: bar?.querySelector(selector)?.cloneNode(true)
     }));
@@ -23412,7 +24213,7 @@ function drawFallingFlames(ctx, point, progress, scale, reduced) {
     // The actor has awakened and healed, but the automatic attack is not resolved yet.
     const hud = document.createElement('template');
     hud.innerHTML = barsHTML(from, owner[from], from === 'me' ? '你' : owner.tower ? '试炼首领' : '对手 · ' + aiStyleName(owner.foe));
-    ticket.awakeHud = ['.hpn', '.strow', '.hpshield'].map(selector => ({ selector, before: hud.content.querySelector(selector) }));
+    ticket.awakeHud = ['.strow', '.hpshield'].map(selector => ({ selector, before: hud.content.querySelector(selector) }));
     const marker = {};
     awakenings.set(marker, ticket);
     owner.fx.push(marker);
@@ -26527,8 +27328,8 @@ window.ShuangjiMotion = {
         own: [
           { name: '青槐落印', star: 1, cat: '魔法', power: 85, pp: 6, type: '草', msBrandAdd: 1,
             desc: '专属 · 85 威力草系魔法；命中后给敌方全队种下 1 层【蔓生烙印】（队伍共享）' },
-          { name: '借春催芽', star: 1, cat: '变化', power: 0, pp: 3, type: '草', spd: 10, heal: 0.30, msFoeHeal: 0.20,
-            desc: '专属 · 先手+2 · 自身回复 30% 最大生命；对手场上宠物回复其已损生命的 20%（若真的回血，会让【蔓生烙印】生长 1 层）' },
+          { name: '借春催芽', star: 1, cat: '变化', power: 0, pp: 3, type: '草', spd: 12, heal: 0.30, msFoeHeal: 0.20,
+            desc: '专属 · 先手+4 · 自身回复 30% 最大生命；对手场上宠物回复其已损生命的 20%（若真的回血，会让【蔓生烙印】生长 1 层）' },
           { name: '冥根葬花', star: 1, cat: '魔法', power: 105, pp: 4, type: '幽', spd: 9, msDebuffAt: 2,
             desc: '专属 · 先手+1 · 105 威力幽系魔法；命中后引爆【蔓生烙印】，本次引爆 ≥2 层时令目标魔抗 −1 级' },
           { name: '槐影归林', star: 1, cat: '变化', power: 0, pp: 3, type: '幽', spd: 10, heal: 0.20, cleanse: true, msPivot: 60,
@@ -27788,9 +28589,9 @@ window.KuirongMotion = {
   };
   var SK_TAUNT = {
     name: '你干嘛哎哟', star: 1, cat: '变化', type: '萌',
-    power: 0, pp: 5, spd: 11, heal: 0.25,
+    power: 0, pp: 5, spd: 12, heal: 0.25,
     debuffs: [{ k: 'atk', lv: -1 }, { k: 'spa', lv: -1 }],
-    desc: '专属 · 先手+3 · 回复自身 25% 最大生命；令对手攻击、魔攻各 −1 级'
+    desc: '专属 · 先手+4 · 回复自身 25% 最大生命；令对手攻击、魔攻各 −1 级'
   };
   var SK_DUEL = {
     name: '敢不敢比划', star: 1, cat: '变化', type: '风',
@@ -28274,7 +29075,7 @@ window.doSkill=function(from,side,other,index){
   if (!sheets || actor?.def.id!==pet.id) return baseSkill.apply(this,arguments);
   const owner=S, to=other===owner.foe?'foe':'me', start=owner.fx.length, target=active(other);
   const cast={owner,actor,target,from,to,oldIndex:other.active,logStart:owner.log.length,
-    sourceHud:BattleSpriteGeometry.snapshotHud(from),targetHud:BattleSpriteGeometry.snapshotHud(to),oldHP:target.hp};
+    sourceHud:BattleSpriteGeometry.snapshotHud(from),targetHud:BattleSpriteGeometry.snapshotHud(to)};
   const result=baseSkill.apply(this,arguments);
   const frames=owner.fx.slice(start),first=frames.findIndex(f=>isLaunch(f,from));
   if (first<0 || frames.some(f=>f.captainApproach||f.captainReply)) return result;
@@ -28460,24 +29261,7 @@ function syncHud(c){
       battleLater(()=>{if(log.isConnected)flushLog();},wait);
     }
   }
-  const bar=document.querySelector('.hpside.'+c.to);
-  if(!hits.length || !bar)return;
-  let current=c.oldHP,percent=hits[0].hpFrom;
-  const fill=bar.querySelector('.hpfill');
-  const show=(v,pct)=>{
-    if(!stage.isConnected || active(c.owner[c.to])!==c.after)return;
-    const label=bar.querySelector('.hpn');
-    if(label)label.textContent='HP '+v+' / '+c.target.maxhp;
-    if(fill)fill.style.width=pct+'%';
-  };
-  let hp=c.oldHP;
-  for(const [i,f] of hits.entries()){
-    hp=i===hits.length-1?c.target.hp:Math.max(0,hp+(parseInt(f.txt,10)||0));
-    const value=hp;
-    if(f.syAt<=age){current=hp;percent=f.hpTo;}
-    else battleLater(()=>show(value,f.hpTo),f.syAt-age);
-  }
-  show(current,percent);
+
 }
 
 const basePlay=window.playFx;
@@ -28567,10 +29351,10 @@ PETS.push(...[
         "type": "水",
         "cat": "变化",
         "power": 0,
-        "spd": 9,
+        "spd": 12,
         "pp": 4,
         "night": "rain",
-        "desc": "专属 · 回复自身最大体力的 25%。若壶中已有沸水，再提升自身魔抗 1 级，并留住沸水。",
+        "desc": "专属 · 先手+4 · 回复自身最大体力的 25%。若壶中已有沸水，再提升自身魔抗 1 级，并留住沸水。",
         "heal": 0.25
       }
     ]
@@ -28640,10 +29424,10 @@ PETS.push(...[
         "type": "虫",
         "cat": "变化",
         "power": 0,
-        "spd": 10,
+        "spd": 12,
         "pp": 4,
         "night": "rest",
-        "desc": "专属 · 回复自身最大体力的 25%。若当前对手已在翅上留影，再提升自身防御 1 级。",
+        "desc": "专属 · 先手+4 · 回复自身最大体力的 25%。若当前对手已在翅上留影，再提升自身防御 1 级。",
         "heal": 0.25
       }
     ]
@@ -28766,10 +29550,10 @@ PETS.push(...[
         "type": "草",
         "cat": "变化",
         "power": 0,
-        "spd": 9,
+        "spd": 12,
         "pp": 4,
         "night": "lotus",
-        "desc": "专属 · 回复自身最大体力的 30%，并解除自身灼烧。",
+        "desc": "专属 · 先手+4 · 回复自身最大体力的 30%，并解除自身灼烧。",
         "heal": 0.3
       },
       {
@@ -29183,7 +29967,7 @@ window.doSkill=function(from,side,other,index){
   const actor=active(side),move=actor?.moves?.[index];
   if(!art||actor?.def.id!==pet.id||!move||move.cat==='变化')return baseSkill.apply(this,arguments);
   const owner=S,to=other===owner.foe?'foe':'me',target=active(other),start=owner.fx.length;
-  const cast={owner,from,to,actor,target,logStart:owner.log.length,oldHP:target.hp,
+  const cast={owner,from,to,actor,target,logStart:owner.log.length,
     sourceHUD:BattleSpriteGeometry.snapshotHud(from),targetHUD:BattleSpriteGeometry.snapshotHud(to)};
   const result=baseSkill.apply(this,arguments);
   const slice=owner.fx.slice(start);
@@ -29276,23 +30060,7 @@ function holdHud(c,stage,age){
       battleLater(()=>{if(log.isConnected)flushLog()},wait);
     }
   }
-  const hits=c.frames.filter(f=>f.on===c.to && f.hpTo!=null);
-  const bar=document.querySelector('.hpside.'+c.to);
-  if(!hits.length||!bar)return;
-  let hp=c.oldHP;
-  function set(value,pct){
-    if(!stage.isConnected||active(c.owner[c.to])!==c.target)return;
-    const label=bar.querySelector('.hpn'),fill=bar.querySelector('.hpfill');
-    if(label)label.textContent='HP '+value+' / '+c.target.maxhp;
-    if(fill)fill.style.width=pct+'%';
-  }
-  set(hp,hits[0].hpFrom);
-  for(const [i,f] of hits.entries()){
-    const at=timing.impact+(f.delay||0);
-    hp=i===hits.length-1?c.target.hp:Math.min(c.target.maxhp,Math.max(0,hp+(parseInt(f.txt,10)||0)));
-    const value=hp;
-    if(age>=at)set(value,f.hpTo);else battleLater(()=>set(value,f.hpTo),at-age);
-  }
+
 }
 function layer(front){
   const node=document.createElement('canvas');node.setAttribute('aria-hidden','true');
@@ -29718,7 +30486,7 @@ function begin(actor,target,move,from){
 function modelHud(side){
   const template=document.createElement('template');
   template.innerHTML=barsHTML(side,S[side],'');
-  return ['.hpn','.strow','.hpshield'].map(selector=>({selector,before:template.content.querySelector(selector)}));
+  return ['.strow','.hpshield'].map(selector=>({selector,before:template.content.querySelector(selector)}));
 }
 function recordHit(c,first,count){
   const events=S.fx.slice(first);
@@ -29758,7 +30526,7 @@ function markEvents(c){
   c.launch.customLaunch=true;
 }
 // The engine has already calculated the whole move when it renders. Reuse its own
-// HUD markup for each recorded hit, including shields and the two intermediate HP values.
+// HUD markup for each hit's shields and statuses. HP follows the native damage events.
 function attachHud(c,stage,age){
   if(c.hudStage===stage)return;
   c.hudStage=stage;
@@ -29778,9 +30546,6 @@ function attachHud(c,stage,age){
         if(node)node.replaceWith(copy);
         else (selector==='.hpshield'?bar.querySelector('.hpbar'):bar)?.append(copy);
       }
-      const hp=bar.querySelector('.hpn')?.textContent.match(/(\d+)\s*\/\s*(\d+)/);
-      const fill=bar.querySelector('.hpfill');
-      if(fill&&hp)fill.style.width=(100*Number(hp[1])/Math.max(1,Number(hp[2])))+'%';
     }
     if(log){log.innerHTML=c.owner.log.slice(0,step.log).join('<br>');log.scrollTop=log.scrollHeight}
   }
@@ -30185,13 +30950,13 @@ function valid(c){
 function hud(key){
   const root=document.createElement('template');
   root.innerHTML=barsHTML(key,S[key],'');
-  return ['.hpn','.strow','.hpshield'].map(selector=>({selector,before:root.content.querySelector(selector)}));
+  return ['.strow','.hpshield'].map(selector=>({selector,before:root.content.querySelector(selector)}));
 }
 function snapshot(c){
   const sides=[c.from,c.to],state={log:S.log.length,hud:sides.map(hud)};
   if(c.profile.followupTiming||c.profile.syncTeamBars)state.teamBars=sides.map(key=>{
     const side=S[key],p=active(side);
-    return {hp:p.hp,max:p.maxhp,shield:p.shield,alive:side.team.filter(v=>v&&!v.fainted).length,size:side.team.length};
+    return {shield:p.shield,alive:side.team.filter(v=>v&&!v.fainted).length,size:side.team.length};
   });
   return state;
 }
@@ -30291,8 +31056,6 @@ function showHud(c,state,sides,log=true){
       if(node)node.replaceWith(before.cloneNode(true));
       else (selector==='.hpshield'?bar.querySelector('.hpbar'):bar)?.append(before.cloneNode(true));
     }
-    const hp=bar.querySelector('.hpn')?.textContent.match(/(\d+)\s*\/\s*(\d+)/);
-    const fill=bar.querySelector('.hpfill');if(fill&&hp)fill.style.width=100*(+hp[1])/Math.max(1,+hp[2])+'%';
   }
   const compact=log&&document.querySelector('.mf-lastlog');
   if(compact)compact.innerHTML=c.owner.log[state.log-1]||'';
@@ -30364,8 +31127,9 @@ function animate(c,wait=0){
       if(!btn||paintedButtons.get(btn)===state)continue;
       const h=state.teamBars[i],line=btn.querySelector('.svb-hp'),bar=btn.querySelector('.svb-bar i'),count=btn.querySelector('.svb-alive');
       if(!line||!bar||!count)continue;
-      line.textContent='HP '+h.hp+' / '+h.max+(h.shield>0?' · 🛡'+h.shield:'');
-      bar.style.width=Math.round(100*h.hp/Math.max(1,h.max))+'%';bar.style.background=pcBar(h.hp,h.max);
+      const p=hudPet(key), hp=hudHP(p);
+      line.textContent='HP '+hp+' / '+p.maxhp+(h.shield>0?' · 🛡'+h.shield:'');
+      bar.style.width=(100*hp/Math.max(1,p.maxhp))+'%';bar.style.background=pcBar(hp,p.maxhp);
       count.textContent=(key==='me'?'存活 ':'剩余 ')+h.alive+'/'+h.size;
       paintedButtons.set(btn,state);
     }
@@ -30476,9 +31240,11 @@ window.playFx=function(){
       mark(reply,wait);
       // Keep the reactive batch out of the incoming attack's generic effects.
       // The base engine still owns all damage numbers, HP bars and knockout events.
+      S.pendingCounterHP=reply.frames;
       S.fx=frames.filter(f=>!replies.has(f));
       const result=previousPlay.apply(this,arguments);
       battleLater(()=>{
+        if(S.pendingCounterHP===reply.frames)delete S.pendingCounterHP;
         if(!valid(reply))return;
         // Feed only the reactive events through the native number/KO renderer.
         // Its local clock starts now. Preserve any unrelated pending queue.
@@ -31144,9 +31910,9 @@ window.BellCatMotion={ready:profile.ready};
 
   const SKILLS = [
     {
-      name: '清铃养息', star: 1, cat: '变化', power: 0, pp: 4, spd: 11, type: '电',
+      name: '清铃养息', star: 1, cat: '变化', power: 0, pp: 4, spd: 12, type: '电',
       heal: 0.3, cleanse: true,
-      desc: '专属 · 先手+3 · 回复自身 30% 最大生命，并净化自身全部负面状态（灼烧/麻痹/冻结/束缚/持续伤害与负面能力等级）'
+      desc: '专属 · 先手+4 · 回复自身 30% 最大生命，并净化自身全部负面状态（灼烧/麻痹/冻结/束缚/持续伤害与负面能力等级）'
     },
     {
       name: '裂铃惊雷', star: 1, cat: '魔法', power: 85, pp: 5, spd: 8, type: '电',
@@ -31258,9 +32024,9 @@ window.BellCatMotion={ready:profile.ready};
       desc: '专属 · 先手-1 · 100 威力萌系物理；若自身本回合出手前已因敌方威力技能损失生命，威力提升至 160'
     },
     {
-      name: SKN.pouch, star: 1, cat: '变化', power: 0, pp: 3, spd: 10, type: '风',
+      name: SKN.pouch, star: 1, cat: '变化', power: 0, pp: 3, spd: 12, type: '风',
       heal: 0.2, dodge: 1,
-      desc: '专属 · 先手+2 · 回复自身 20% 最大生命，并获得 1 次闪避'
+      desc: '专属 · 先手+4 · 回复自身 20% 最大生命，并获得 1 次闪避'
     },
     {
       name: SKN.talan, star: 1, cat: '变化', power: 0, pp: 4, spd: 9, type: '风',
@@ -32738,7 +33504,7 @@ window.CopperRamMotion={ready:profile.ready};
       const names = O_PPM(t, pp, 1, dead);
       logLine(`　↳ 🕯 <b>${dead.name}</b> 的【引魂】：${t.name} 受到 <b>${dealt}</b> 点固定伤害${absorbed ? '（护盾吸收 ' + absorbed + '）' : ''}${names.length ? ('，被删除「' + names.join('」「') + '」共 ' + names.length + ' 点 PP') : '，PP 已空'}。`);
       try {
-        S.fx.push({ on: (os === S.me ? 'me' : 'foe'), txt: '-' + dealt, shake: true,
+        if(active(os)===t) S.fx.push({ on: (os === S.me ? 'me' : 'foe'),targetUid:t.uid, txt: '-' + dealt, shake: true,
           hpFrom: Math.round((t.hp + dealt) / Math.max(1, t.maxhp) * 100),
           hpTo: Math.round(t.hp / Math.max(1, t.maxhp) * 100) });
       } catch (e) { err(e); }
@@ -32764,13 +33530,14 @@ window.CopperRamMotion={ready:profile.ready};
         if (A.shield <= 0) { A.shield = 0; A.shieldT = 0; }
         logLine(`　↳ ${A.name} 的护盾抵挡了 ${absorbed} 点伤害。`);
       }
+      const beforeHP=A.hp;
       if (rest > 0) {
         A.hp = Math.max(0, A.hp - rest);
         A.turnDmgTaken = (A.turnDmgTaken || 0) + rest;
         A._lastHitDmg = rest;
       }
       logLine(`　↳ 🏜 <b>${D.name}</b> 的【流沙反击】：闪避成功 → 对 ${A.name} 造成 <b>${rest}</b> 点石系伤害${absorbed ? '（护盾吸收 ' + absorbed + '）' : ''}。`);
-      try { S.fx.push({ on: (sideOf(A) === S.me ? 'me' : 'foe'), txt: '-' + rest, shake: true, quick: true }); } catch (e) { err(e); }
+      try { S.fx.push({ on: (sideOf(A) === S.me ? 'me' : 'foe'), targetUid:A.uid,beforeHP,afterHP:A.hp,hpFrom:100*beforeHP/A.maxhp,hpTo:100*A.hp/A.maxhp,txt:'-'+rest,shake:true,quick:true }); } catch (e) { err(e); }
       if (A.hp <= 0) {
         try { window.tryFaint(A); } catch (e) { err(e); }
         if (A.fainted) { try { S.fx.push({ die: (sideOf(A) === S.me ? 'me' : 'foe') }); } catch (e) { err(e); } }
@@ -33077,8 +33844,8 @@ window.CopperRamMotion={ready:profile.ready};
   };
   var SK_BREATH = {
     name: '净彩调息', star: 1, cat: '变化', type: '光',
-    power: 0, pp: 4, spd: 10, heal: 0.2, lcCure: 1,
-    desc: '专属 · 先手+2 · 回复自身 20% 最大生命，并清除自身全部异常状态（不含负面能力等级与持续伤害）'
+    power: 0, pp: 4, spd: 12, heal: 0.2, lcCure: 1,
+    desc: '专属 · 先手+4 · 回复自身 20% 最大生命，并清除自身全部异常状态（不含负面能力等级与持续伤害）'
   };
 
   var PASSIVE_DESC = '【虹彩调和】每次真正放出 2 种不同技能，且其中至少 1 次威力技能真正命中 → 进入「调色完成」，'
