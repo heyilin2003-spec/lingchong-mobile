@@ -6059,6 +6059,16 @@ const FARM_CROPS={
   carrot:{name:'胡萝卜',cost:15,min:8,gain:34,unit:12,seedP:120,seedN:10,emoji:['🌱','🌿','🥕']},
   corn:{name:'玉米',cost:25,min:12,gain:60,unit:20,seedP:200,seedN:10,emoji:['🌱','🌿','🌽']},
   pumpkin:{name:'南瓜',cost:40,min:20,gain:100,unit:32,seedP:320,seedN:10,emoji:['🌱','🌿','🎃']},
+  quewaisu:{"name":"雀尾粟","min":4,"unit":6,"gain":17,"heights":[17.9,35.3,47.4,60.2],"ar":[1.5612,1.2591,1.1197,1.0426],"art":["media/0ea9b86ab8c39be555613283.webp","media/c263aac891b4553b2b995fdc.webp","media/9ae4da6668d87463247dbd43.webp","media/c83a66d53c140edb0a1505c7.webp"]},
+  zheshanqing:{"name":"折扇青","min":6,"unit":9,"gain":24,"heights":[13.7,32.5,39.3,51.2],"ar":[1.68,1.0281,1.3163,1.2464],"art":["media/19479ca7652b5748d4a6160b.webp","media/67c68ca0adf565d295d2b9fd.webp","media/68e4491d1d4adf34a7604f21.webp","media/d3f87cc1f2d075219f9e825a.webp"]},
+  denglongjiao:{"name":"灯笼椒","min":7,"unit":17,"gain":38,"heights":[17.2,38.2,48.3,60.2],"ar":[1.5638,1.2344,1.0189,1.0638],"art":["media/45b7cd04f94e98013de0d63c.webp","media/a61fb3ab955760b37ce447d1.webp","media/ecd4db5f576baddc26cb7e5e.webp","media/df0ee17c3d0cf156304b2205.webp"]},
+  mizhuangua:{"name":"蜜窗瓜","min":9,"unit":4,"gain":5,"coin":"kingCoins","heights":[13.3,23.6,43.0,50.7],"ar":[1.8219,2.1628,1.3064,1.2563],"art":["media/43311114e712b5c71c435d04.webp","media/0955b592a0d6095ccb73d961.webp","media/14b8ba68218b87cfa9cce325.webp","media/008c9f3228d36543b3728fce.webp"]},
+  luogen:{"name":"胭脂螺根","min":11,"unit":16,"gain":49,"heights":[13.0,27.6,45.5,60.3],"ar":[1.7042,1.1788,0.8635,0.8939],"art":["media/e493208e667710a9aea4b23e.webp","media/c28cd17d0eed4fc309d0940a.webp","media/685a5ce37d1e79d48533c372.webp","media/3d91eee26d3fb5f1c39369e8.webp"]},
+  xingzhankui:{"name":"星盏葵","min":13,"unit":7,"gain":8,"coin":"kingCoins","heights":[16.6,45.9,49.2,60.2],"ar":[1.5714,0.8566,0.8141,0.8754],"art":["media/61e8be15d335e347cc12cf75.webp","media/784fac26fc09cfe9f8d90a56.webp","media/401eef479f254bc5fa596d32.webp","media/20c86850fff94b0c409729a6.webp"]},
+  yueyadou:{"name":"月牙豆","min":15,"unit":8,"gain":10,"coin":"kingCoins","heights":[21.8,36.6,49.7,60.3],"ar":[0.8487,0.91,0.8971,1.0212],"art":["media/9058c1f64f6a8af495780417.webp","media/360e352509c1006f807b9538.webp","media/d570874de47970b1217e4c02.webp","media/ea8ab4884ca9c62ba61595d7.webp"]},
+  shanhuzhang:{"name":"珊瑚掌","min":17,"unit":34,"gain":94,"heights":[14.3,31.8,42.1,52.7],"ar":[1.359,1.0,1.1391,1.2083],"art":["media/bd3faa006e03e5b31c374251.webp","media/72a94ecfb60529a5444a908b.webp","media/0aceb78aa2aed124445cdd03.webp","media/29c8910858fbb6da2cdc3809.webp"]},
+  shuangwenlian:{"name":"霜纹莲","min":20,"unit":12,"gain":14,"coin":"kingCoins","heights":[15.4,27.2,37.1,46.6],"ar":[2.0238,1.5034,1.3793,1.3725],"art":["media/42474f4e8a1e5742d83056d6.webp","media/d599146a9060b9a6226e792d.webp","media/46bb64d41c0ce63d35221093.webp","media/5ebd1860770acabaa63f7c7f.webp"]},
+  yunrongmian:{"name":"云绒棉","min":24,"unit":38,"gain":120,"heights":[15.7,40.0,50.1,60.3],"ar":[1.6628,0.9589,0.9672,1.0212],"art":["media/b9a335ee28807c35f0b46592.webp","media/d0f27058b5958042ffa338a3.webp","media/b81ce91ef5b00859b972fa20.webp","media/1a59ac2a3f5deb97a36a99f2.webp"]},
   jiye:{name:'寂夜浮光',cost:5,min:30,gain:12,coin:'masterCoins',season:1,retired:true,limited:'S1 · 已绝版',unit:5,seedP:5,seedN:1,ar:[0.89, 0.737, 0.733, 0.747],art:["media/fd8aad658f9bd44df3c462b8.png", "media/120f84f077e18c454f1644a1.png", "media/63977b8d1c716c256a6c0c59.png", "media/aebcf6a22aebc53e66528ede.png"],emoji:['🌱','🌿','🪻','✴️']}
 };
 const FARM_SIDE=8;
@@ -6079,8 +6089,8 @@ function homeCropDrawing(key,c){
     drawing='<g class="windbell-stem"><image href="'+def.stem+'" x="-8" y="-45" width="30.4" height="45"/>'+
       '<g transform="translate(2 -42)"><g class="windbell-flower"><image href="'+def.flower+'" x="-18" y="-17.2" width="35" height="32.7"/></g></g></g>';
   }else if(def.art){
-    const h=[22,44,62,64][st],w=h*def.ar[st];
-    drawing='<image href="'+def.art[st]+'" x="'+(-w/2)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'"'+(st===3?' style="filter:drop-shadow(0 0 6px #7fe3ff88)"':'')+'/>';
+    const h=(def.heights||[22,44,62,64])[st],w=h*def.ar[st];
+    drawing='<image href="'+def.art[st]+'" x="'+(-w/2)+'" y="'+(-h)+'" width="'+w+'" height="'+h+'"'+(st===3 && def.season?' style="filter:drop-shadow(0 0 6px #7fe3ff88)"':'')+'/>';
   }else{
     drawing='<text class="home-crop" y="-4" text-anchor="middle" font-size="30">'+def.emoji[Math.min(st,def.emoji.length-1)]+'</text>';
   }
@@ -6865,6 +6875,10 @@ function seedArtHTML(d,big){
   if(d.art) return '<img class="seed-art'+(big?' big':'')+'" src="'+d.art[3]+'" alt="">';
   return '<span class="seed-emoji'+(big?' big':'')+'">'+d.emoji[2]+'</span>';
 }
+function cropCurrency(crop){
+  const key=crop.coin||'commonCoins';
+  return Object.values(HOME_QUALITY).find(quality=>quality.coin===key);
+}
 function seedUnit(crop){return crop.unit||Math.round(crop.seedP/(crop.seedN||1));}
 function syncSeedTrade(){
   for(const ov of document.querySelectorAll('#seedShopOverlay,#seedDexOverlay'))ov.updateMarket();
@@ -6890,10 +6904,11 @@ function buySeedSlot(idx,quantity=SEED_QTY,displayed=HOME.seedShop?.[idx]){
     if(!seedOnSale(id)||id!==displayed){homeToast('货架已更新，请重新选择');return;}
     if(!Number.isInteger(quantity)||quantity<1||quantity>99)return;
     const crop=FARM_CROPS[id],total=quantity*seedUnit(crop);
-    if(HOME.commonCoins<total){homeToast('普通币不足，购买需要 '+total+' 普通币');return;}
-    HOME.commonCoins-=total;addSeeds(id,quantity);
+    const {coin,cname}=cropCurrency(crop);
+    if(HOME[coin]<total){homeToast(cname+'不足，购买需要 '+total+' '+cname);return;}
+    HOME[coin]-=total;addSeeds(id,quantity);
     if(!HOME.dex[id])HOME.dex[id]={harv:0};
-    return '已购买 '+crop.name+'种子 ×'+quantity+'，花费 '+total+' 普通币';
+    return '已购买 '+crop.name+'种子 ×'+quantity+'，花费 '+total+' '+cname;
   });
 }
 function sellFarmItem(id,quantity,seed){
@@ -6902,11 +6917,11 @@ function sellFarmItem(id,quantity,seed){
     if(!crop || !!crop.season!==seed || !Number.isInteger(quantity) || quantity<1 || quantity>99)return;
     const have=seed?seedCount(id):homeHarvestCount(HOME,id);
     if(quantity>have){homeToast('库存已变化，剩余 '+have+' 份，请重新选择');return;}
-    const coin=seed?'masterCoins':'commonCoins',gain=quantity*(seed?seedUnit(crop):crop.gain);
+    const {coin,cname}=cropCurrency(crop),gain=quantity*(seed?seedUnit(crop):crop.gain);
     if(seed)addSeeds(id,-quantity);else HOME.harvest[id]=have-quantity;
     HOME[coin]+=gain;
     if(!HOME.dex[id])HOME.dex[id]={harv:0};
-    return '已卖出 '+crop.name+(seed?'种子':'收成')+' ×'+quantity+'，获得 '+gain+(seed?' 大师币':' 普通币');
+    return '已卖出 '+crop.name+(seed?'种子':'收成')+' ×'+quantity+'，获得 '+gain+' '+cname;
   });
 }
 function sellSeeds(id,quantity=1){return sellFarmItem(id,quantity,true);}
@@ -6926,7 +6941,7 @@ function openSeedMarket(buy){
   const title=buy?'🌰 种子商店':'📦 种子仓库 / 图鉴',close=buy?'seedShopClose':'seedDexClose';
   const bulk=buy?'<span class="seed-qty-top">批量设为 <button id="seedQtyMinus" aria-label="减少全部购买数量">−</button><b></b><button id="seedQtyPlus" aria-label="增加全部购买数量">＋</button></span><button id="seedShopRefresh">刷新 · 10 普通币</button>':'';
   ov.innerHTML='<div class="seed-shop-wrap" role="dialog" aria-modal="true" aria-label="'+title+'"><div class="seed-shop-head"><b>'+title+'</b><button id="'+close+'" aria-label="关闭">✕</button></div>'+
-    '<div class="seed-shop-bar"><span class="muted">🪙 普通币 <b data-home-balance="commonCoins"></b>　🟡 大师币 <b data-home-balance="masterCoins"></b></span>'+bulk+'</div>'+
+    '<div class="seed-shop-bar"><span class="muted">🪙 普通币 <b data-home-balance="commonCoins"></b>　🟣 王者币 <b data-home-balance="kingCoins"></b>　🟡 大师币 <b data-home-balance="masterCoins"></b></span>'+bulk+'</div>'+
     '<div class="seed-grid"></div>'+(buy?'<div class="seed-meta">S1 限定种子「寂夜浮光」已停售。</div>':'')+'</div>';
   const grid=ov.querySelector('.seed-grid'),wrap=ov.firstElementChild;
   const batch=ov.querySelector('.seed-qty-top');
@@ -6937,7 +6952,7 @@ function openSeedMarket(buy){
     const action=buy?'buyseed':season?'sell':'hsell',key=buy?idx:id;
     const card=document.createElement('div');card.className='seed-card'+(season?' season':'');card.dataset.crop=id;
     const unit=buy||season?seedUnit(crop):crop.gain;
-    const coin=season?'大师币':'普通币';
+    const {cname:coin}=cropCurrency(crop);
     const tag=crop.limited?' <span class="seed-tag">'+crop.limited+(crop.retired?'':' 限定')+'</span>':'';
     card.innerHTML='<div class="seed-preview"></div><div class="seed-name"><span></span>'+tag+'</div><div class="seed-meta seed-stock"></div><div class="seed-meta seed-details"></div>'+
       (id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · 每阶段 10 分钟<br>30 分钟开花 · 收获 12 大师币</div>':'')+
@@ -7012,13 +7027,13 @@ function homeFarmBar(){
   const reward=HOME.windbellMasterClaimed?'':(windbellReward()?'<button id="windbellClaim">领取大师奖励 · 卷云铃 ×5</button>':'<span class="muted">S2 排位达到大师可领卷云铃 ×5</span>');
   const btns=Object.keys(FARM_CROPS).map(function(k){
     const d=FARM_CROPS[k], n=seedCount(k);
-    const lab=k==='juanyunling'?'<img class="seed-thumb" src="'+d.art[0]+'" alt="">':d.art?'✨':d.emoji[2];
+    const lab=d.art?'<img class="seed-thumb" src="'+d.art[k==='juanyunling'?0:3]+'" alt="">':d.emoji[2];
     return '<button data-seed="'+k+'" class="'+(FARM_SEED===k?'on':'')+(d.season?' season':'')+(n?'':' empty')+'">'+lab+' '+d.name+' <b>×'+n+'</b></button>';
   }).join('');
   return '<div class="home-farmbar"><span class="muted">🌱 选中种子后即可种植</span>'+
-    '<button id="farmPlantAll" class="farm-bulk">一键种植</button><button id="farmHarvestAll" class="farm-bulk">一键收获</button>'+reward+btns+
-    '<button id="seedShopBtn">🌰 种子商店</button><button id="seedDexBtn">📦 仓库</button>'+
-    '<span class="muted">🪙 普通 <b data-home-balance="commonCoins">'+(HOME.commonCoins||0)+'</b>　🟡 大师 <b data-home-balance="masterCoins">' +(HOME.masterCoins||0)+'</b></span>'+(FARM_SEED==='juanyunling'?'<small class="windbell-time">每阶段 10 分钟 · 30 分钟开花<br>收获 12 大师币</small>':'')+'</div>';
+    '<button id="farmPlantAll" class="farm-bulk">一键种植</button><button id="farmHarvestAll" class="farm-bulk">一键收获</button>'+
+    '<button id="seedShopBtn">🌰 种子商店</button><button id="seedDexBtn">📦 仓库</button>'+reward+btns+
+    '<span class="muted">🪙 普通 <b data-home-balance="commonCoins">'+(HOME.commonCoins||0)+'</b>　🟣 王者 <b data-home-balance="kingCoins">'+(HOME.kingCoins||0)+'</b>　🟡 大师 <b data-home-balance="masterCoins">' +(HOME.masterCoins||0)+'</b></span>'+(FARM_SEED==='juanyunling'?'<small class="windbell-time">每阶段 10 分钟 · 30 分钟开花<br>收获 12 大师币</small>':'')+'</div>';
 }
 function homeFurnitureLayer(placed){
   const depth=key=>{
@@ -7182,7 +7197,7 @@ function homeRender(){
   HomeCompanion.stop();
   let ov=document.getElementById('homeOverlay');
   if(!ov){ ov=document.createElement('div'); ov.id='homeOverlay'; document.body.appendChild(ov); }
-  ov.innerHTML='<div class="home-wrap"><div class="home-top"><div class="home-title">🏡 家园 '+titleEquippedHTML()+'</div><div class="home-coins">🪙 普通 <b data-home-balance="commonCoins">'+(HOME.commonCoins||0)+'</b>　🟣 王者币 <b>'+HOME.kingCoins+'</b>　🟡 大师币 <b data-home-balance="masterCoins">'+HOME.masterCoins+'</b></div><button id="titleBtn">🏅 称号</button><button id="homeClose">✕</button></div>'+
+  ov.innerHTML='<div class="home-wrap"><div class="home-top"><div class="home-title">🏡 家园 '+titleEquippedHTML()+'</div><div class="home-coins">🪙 普通 <b data-home-balance="commonCoins">'+(HOME.commonCoins||0)+'</b>　🟣 王者币 <b data-home-balance="kingCoins">'+HOME.kingCoins+'</b>　🟡 大师币 <b data-home-balance="masterCoins">'+HOME.masterCoins+'</b></div><button id="titleBtn">🏅 称号</button><button id="homeClose">✕</button></div>'+
     homeTabHTML()+(HOME_TAB==='room'?homeRoomHTML('room'):(HOME_TAB==='farm'?homeRoomHTML('farm'):HOME_TAB==='pets'?HomeCompanion.panel():homeShopHTML()))+'</div>';
   HomeCompanion.hook(ov);homeScheduleShop();
   const tb=ov.querySelector('#titleBtn'); if(tb) tb.onclick=function(){ openTitles(); };
