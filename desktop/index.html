@@ -5273,10 +5273,11 @@ function startRanked(){
   AI_DIFF=rankTierNow().diff;
   rankStep();
 }
-function renderRankedBPScreen(cup){
-  const d=cup?.state || RANK, q=d.queue[d.step];
-  const rival = cup?.opponent || '🤖 AI';
-  const avail=new Set((cup ? cup.pool : rankAvail()).map(p=>p.id));
+function renderRankedBPScreen(cup,friend){
+  const event=cup||friend;
+  const d=event?.state || RANK, q=d.queue[d.step];
+  const rival = event?.opponent || '🤖 AI';
+  const avail=new Set((event ? event.pool : rankAvail()).map(p=>p.id));
   const pickedA=new Set(d.picksA.map(p=>p.id)), pickedB=new Set(d.picksB.map(p=>p.id));
   const actingTeam=q?.[1]==='B'?d.picksB:d.picksA;
   const budgetHint=!cup && q?.[0]==='pick' ? '还可用 '+(RANK_BP_LIMIT-rankSpent(actingTeam))+' 点，需选 '+(RANK_BP_TEAM_SIZE-actingTeam.length)+' 只' : '';
@@ -5292,8 +5293,8 @@ function renderRankedBPScreen(cup){
     return (cup?'':rankBudgetInfo(d['picks'+side]))+'<div class="bpbans">'+bans+'</div><div class="bppicks">'+picks+'</div>';
   };
   const logTxt=d.log.slice(-8).map(x=>`<div>${x.side==='A'?'👤 你':rival} ${x.kind==='ban'?'Ban':'选'} <b>${x.name}</b></div>`).join('');
-  const caption=cup ? cup.caption : tierIcon(rankTierNow())+' '+rankTierNow().name+' '+RANK.points+' 分 · '+RANK.wins+'胜'+RANK.losses+'负';
-  $('#app').innerHTML=`<h1>${cup?cup.title:(RANK_SEASON.scoringOpen?'⚔️ 排位 BP':'⚔️ BP 练习')}</h1>
+  const caption=event ? event.caption : tierIcon(rankTierNow())+' '+rankTierNow().name+' '+RANK.points+' 分 · '+RANK.wins+'胜'+RANK.losses+'负';
+  $('#app').innerHTML=`<h1>${event?event.title:(RANK_SEASON.scoringOpen?'⚔️ 排位 BP':'⚔️ BP 练习')}</h1>
     <div class="bpseries">${caption} · 第 ${Math.min(d.step+1,d.queue.length)}/${d.queue.length} 手</div>
     <div class="sub">6v6 · 每方 3 ban · <b>本局先 Ban：${d.firstSide==='A'?'👤 你':rival}</b>
       ${cup?' · 本局共用选人池，任一方 Ban 或选定后即锁定。系列赛后续小局，各队只能选自己还没用过的灵宠。':' · 每队最多 12 点，禁用不占点数'}</div>
@@ -5301,7 +5302,7 @@ function renderRankedBPScreen(cup){
       <div class="bppool" id="bppool"${cup?' data-cup="1"':' data-ranked="1"'}>${cards}</div>
       <div class="bpside right"><div class="bpname">${rival}</div><div class="bpsublab">Ban 3 · Pick 6</div>${slots('B')}</div></div>
     <div class="bplog"><b>${status}</b>${budgetHint?' · '+budgetHint:''}${logTxt?'<br>'+logTxt:''}</div>
-    <div class="row" style="margin-top:10px"><button id="rpback">${cup?'← 返回赛程':'← 返回主界面'}</button></div>`;
+    <div class="row" style="margin-top:10px"><button id="rpback">${friend?'退出并认输':cup?'← 返回赛程':'← 返回主界面'}</button></div>`;
   if(oldPool) $('#bppool').replaceWith(oldPool);
   const pool=$('#bppool');
   for(const card of pool.children){
@@ -5336,10 +5337,10 @@ function renderRankedBPScreen(cup){
       if(locked){toast(locked.title,false);return;}
     }
     const card=e.target.closest('.bpc.selectable');
-    if(card&&q?.[1]==='A'){const p=bpPet(card.dataset.id); if(cup)cup.pick(p);else rankApply('A',q[0],p);}
+    if(card&&q?.[1]==='A'){const p=bpPet(card.dataset.id); if(event)event.pick(p);else rankApply('A',q[0],p);}
   };
   document.querySelectorAll('[data-bp-info]').forEach(b=>{b.onclick=e=>{e.stopPropagation();e.preventDefault();showPetSkills(b.dataset.bpInfo,!cup);};});
-  $('#rpback').onclick=cup ? cup.back : ()=>{RANK.active=false;if(RANK.prevDiff)AI_DIFF=RANK.prevDiff;RANK.prevDiff=null;renderSelect();};
+  $('#rpback').onclick=event ? event.back : ()=>{RANK.active=false;if(RANK.prevDiff)AI_DIFF=RANK.prevDiff;RANK.prevDiff=null;renderSelect();};
 }
 function rankStep(){
   if(!RANK.active) return;
@@ -10581,29 +10582,62 @@ const Championship = (() => {
   return {open(back){returnToList=back;overview();},get preparing(){return preparing;},
     resetSetup(){preparing=false;},setupScreen,result};
 })();
-const FRIEND_ROOM_URL = 'https://dot-giant-humor-silence.trycloudflare.com';
+const FRIEND_ROOM_URL = 'https://toolbox-achieved-alabama-ballet.trycloudflare.com';
 function openFriendMatch(back){
   const root=document.getElementById('app');
-  root.innerHTML='<section id="arena-events"><header class="events-heading"><button class="events-back" type="button">← 返回赛事</button><h1 id="events-title" tabindex="-1">好友约战</h1></header><div class="events-body"><p>两部手机打开同一个大厅，一人建房，另一人输入六位房间码。</p><a class="event-card friend-enter"><strong>进入联机大厅</strong><span>6 对 6 · 好友 BP · 每回合 10 秒</span></a><p class="friend-status" role="status"></p><details><summary>测试房地址</summary><form class="friend-address"><label>大厅网址 <input type="url" inputmode="url" required autocomplete="off"></label> <button type="submit">使用此地址</button></form></details></div></section>';
+  root.innerHTML='<section id="arena-events"><header class="events-heading"><button class="events-back" type="button">← 返回赛事</button><h1 id="events-title" tabindex="-1">好友约战</h1></header><div class="events-body"><p>两部手机打开同一个大厅，一人建房，另一人输入六位房间码。</p><button type="button" class="event-card friend-enter"><strong>进入联机大厅</strong><span>6 对 6 · 好友 BP · 每回合 10 秒</span></button><p class="friend-status" role="status"></p><details><summary>测试房地址</summary><form class="friend-address"><label>大厅网址 <input type="url" inputmode="url" required autocomplete="off"></label> <button type="submit">使用此地址</button></form></details></div></section>';
   const get=s=>root.querySelector(s),link=get('.friend-enter'),input=get('input'),status=get('.friend-status');
   const storageKey='spirit-friend-lobby';
   function setAddress(address){
     const url=new URL(address);
     if(url.protocol!=='https:'||url.username||url.password||url.port||!url.hostname.endsWith('.trycloudflare.com'))throw Error('请输入测试房提供的 HTTPS 大厅地址。');
     input.value=url.origin;
-    link.href=url.origin+'/?from=game';
-    link.rel='noreferrer';
+    link.dataset.origin=url.origin;
   }
-  try{setAddress(localStorage.getItem(storageKey)||FRIEND_ROOM_URL);}catch{setAddress(FRIEND_ROOM_URL);}
+  try{const saved=localStorage.getItem(storageKey);setAddress(saved&&saved!=='https://dot-giant-humor-silence.trycloudflare.com'?saved:FRIEND_ROOM_URL);}catch{setAddress(FRIEND_ROOM_URL);}
   get('.events-back').onclick=back;
   get('form').onsubmit=e=>{
     e.preventDefault();
     try{setAddress(input.value.trim());localStorage.setItem(storageKey,input.value);status.textContent='大厅地址已更新。';}
     catch(err){status.textContent=err.message;}
   };
-  link.onclick=e=>{
-    if(navigator.onLine===false){e.preventDefault();status.textContent='当前离线，联网后可进入好友约战。';}
+link.onclick=e=>{
+    e.preventDefault();
+    if(navigator.onLine===false){status.textContent='当前离线，联网后可进入好友约战。';return;}
+    const origin=link.dataset.origin, seatKey=storageKey+'/seat/'+origin;
+    const panel=document.createElement('section'), frame=document.createElement('iframe');
+    panel.style.cssText='position:fixed;inset:0;z-index:99999;background:#101820;color:#edf3f1;';
+    const backButton=document.createElement('button');backButton.textContent='← 返回赛事';
+    const loading=document.createElement('div');loading.setAttribute('role','status');loading.textContent='正在连接好友约战…';
+    const startBar=document.createElement('div');startBar.style.cssText='position:absolute;z-index:2;top:12%;left:8%;display:grid;gap:12px;padding:12px;background:#18252d;border-radius:8px';
+    startBar.append(loading,backButton);
+    frame.title='好友约战';frame.allow='clipboard-write';
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');
+    frame.style.cssText='width:100%;height:100%;border:0;display:block';
+    let memorySeat=null,ready=false;
+    try{memorySeat=JSON.parse(localStorage.getItem(seatKey));}catch{}
+    function close(){
+      removeEventListener('message',receive);clearTimeout(timeout);panel.remove();link.focus();
+    }
+    function receive(event){
+      if(event.origin!==origin||event.source!==frame.contentWindow||event.data?.channel!=='spirit-friend')return;
+      const {op,id,seat}=event.data;
+      if(op==='close'){close();return;}
+      if(op==='ready'){ready=true;startBar.hidden=true;startBar.style.display='none';return;}
+      if(op!=='read'&&op!=='write')return;
+      if(op==='write'){
+        if(seat!==null&&(!seat||!/^\d{6}$/.test(seat.code)||!/^[\w-]{32}$/.test(seat.token)))return;
+        memorySeat=seat;
+        try{if(seat)localStorage.setItem(seatKey,JSON.stringify(seat));else localStorage.removeItem(seatKey);}catch{}
+      }
+      frame.contentWindow.postMessage({channel:'spirit-friend',op:'receipt',id,seat:memorySeat},origin);
+    }
+    const timeout=setTimeout(()=>{if(!ready)loading.textContent='大厅连接较慢，可以返回赛事后重试。';},9000);
+    backButton.onclick=close;addEventListener('message',receive);
+    frame.src=origin+'/inside';panel.append(frame,startBar);document.body.append(panel);
   };
+
+
   if(navigator.onLine===false)status.textContent='当前离线，联网后可进入好友约战。';
   get('#events-title').focus({preventScroll:true});
 }
