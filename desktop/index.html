@@ -6737,6 +6737,7 @@ function homeLoad(allowNew=true, notify=true){
     HOME.updateGift20261129=true;
   }
   if(HOME.lastDaily!==today){ HOME.kingCoins+=20; HOME.lastDaily=today; }
+  window.TLEAGUE?.applyWalletRewards?.(HOME);
   if(!homeSave(notify)) return false;
   if(grantUpdateGift){
     homeToast('更新补偿已到账：普通代币、王者币、大师币、系别币各 150 枚，寂夜浮光种子 10 颗。');
@@ -9292,7 +9293,7 @@ renderMode();
    · 赛程：系统按「参赛次数最少 → 系别分最低」自动排下一场三系（17 个系轮着来，
      电/冰/萌/龙 这些单系池很小的系也能被组合进来上场）
    · 系别分：每场胜/负的分记到本场三个系上，各自累计
-   · 系别币：每个系每 100 系别分（按历史最高）解锁 1 枚额度，兑换不扣分，
+   · 系别币：系别总分首次达到每个百点档位发 20 枚，每场胜利另发 30 枚，
      存在 HOME.tCoins，可兑换已解锁的宠物印象家具
    存档：localStorage 'lc_tleague_v1'
    ============================================================================ */
@@ -9300,7 +9301,9 @@ renderMode();
   'use strict';
 
   var KEY = 'lc_tleague_v1';
-  var PER = 100;        /* 每 100 系别分解锁 1 枚系别币 */
+  var PER = 100;
+  var MILESTONE_COINS = 20;
+  var WIN_COINS = 30;
   var MIN_TEAM = 4;     /* 三系池合计至少 4 只才开赛 */
   var MAX_TEAM = 6;
   var TRIO = 3;         /* 本场规定几个系 */
@@ -9324,12 +9327,37 @@ renderMode();
   function sizeOfPool(n) { return Math.min(MAX_TEAM, n); }
 
   function scoreOf(t) { return TM.score[t] || 0; }
-  function betOf(t) { return TM.best[t] || 0; }
   function fightOf(t) { return TM.fight[t] || 0; }
-  function quotaOf(t) { return Math.max(0, Math.floor(betOf(t) / PER) - (TM.claim[t] || 0)); }
   function stkOf() { return TM.stk || 0; }
-  function totalScore() { var s = 0; for (var k in TM.score) s += (+TM.score[k] || 0); return s; }
-  function totalQuota() { var q = 0; for (var k in TM.best) q += quotaOf(k); return q; }
+  function countOf(n) {
+    n=Number(n);
+    return Number.isSafeInteger(n) && n>0 ? n : 0;
+  }
+  function totalScore(record=TM) {
+    return Object.values(record.score || {}).reduce((sum,n)=>sum+countOf(n),0);
+  }
+  function totalBest(record) {
+    return Math.max(countOf(record.bestTotal),totalScore(record));
+  }
+  function milestoneCoins(record) {
+    return Math.floor(totalBest(record)/PER)*MILESTONE_COINS;
+  }
+  function legacyClaimed(record) {
+    return Object.values(record.claim || {}).reduce((sum,n)=>sum+countOf(n),0);
+  }
+  // 旧版每系的 claim 记的是已兑币数。钱包余额还包含补偿和消费，不能用它反推奖励。
+  function applyWalletRewards(wallet) {
+    let record;
+    try { record=JSON.parse(localStorage.getItem(KEY)); } catch(e) { return; }
+    if(!record || typeof record!=='object')return;
+    const legacy=legacyClaimed(record), scoreReward=milestoneCoins(record);
+    const carry=record.legacyRewardCarry ?? Math.max(0,legacy-scoreReward);
+    const earned=scoreReward+countOf(carry)+countOf(record.wins)*WIN_COINS;
+    const paid=Math.max(legacy,countOf(wallet.typeLeagueRewardPaid));
+    if(earned<=paid)return;
+    wallet.tCoins+=earned-paid;
+    wallet.typeLeagueRewardPaid=earned;
+  }
 
   function trioAvg(trio) {
     var s = 0; trio.forEach(function (t) { s += scoreOf(t); });
@@ -9353,10 +9381,15 @@ renderMode();
       TM.order = a; dirty = true;
     }
     if (!Array.isArray(TM.cur) || TM.cur.length !== TRIO) { TM.cur = trioNext(TM); dirty = true; }
+    const best=totalBest(TM);
+    if(TM.bestTotal!==best){ TM.bestTotal=best; dirty=true; }
+    if(TM.legacyRewardCarry==null){
+      TM.legacyRewardCarry=Math.max(0,legacyClaimed(TM)-milestoneCoins(TM)); dirty=true;
+    }
     /* 首次进入/老存档补字段时立刻落盘，保证「本场三系」刷新后不会变 */
     if (dirty) save();
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(TM)); } catch (e) { } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(TM)); return true; } catch (e) { return false; } }
 
   /* 赛程算法：先按「参赛次数」升序，再按「系别分」升序，最后按本存档打乱的系别顺序
      —— 每个系都会被轮到，且不会一直推同一个组合 */
@@ -9380,7 +9413,6 @@ renderMode();
 
   function homeObj() { return homeLoad() ? HOME : null; }
   function tCoins() { var h = homeObj(); return h ? (+h.tCoins || 0) : 0; }
-  function addTCoins(n) { var h = homeObj(); if (!h) return false; h.tCoins = (+h.tCoins || 0) + n; return homeSave(); }
 
   function typeC(t) { return (typeof typeColor === 'function') ? typeColor(t) : '#c8c8d8'; }
 
@@ -9413,8 +9445,6 @@ renderMode();
       '.tlcard .tlcs{font-size:22px;font-weight:800;color:#ffd77a;line-height:1.15}',
       '.tlcard .tlcs small{font-size:11px;color:#8fa1c0;font-weight:400;margin-left:3px}',
       '.tlcard .tlcm{font-size:11px;color:#9fb0d0;line-height:1.6}',
-      '.tlcard .tlcb{margin-top:5px}',
-      '.tlcard .tlcb button{font-size:12px;padding:3px 10px;background:#2f2a12;border-color:#8a7434;color:#ffd77a}',
       '.tlres{margin:10px 0;font-size:13px;color:#cfe0ff;background:#132038;border:1px solid #2c4470;border-radius:8px;padding:7px 10px;line-height:1.8}',
       '.tlres b{color:#ffd77a}',
       '.tlres .tlrow{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:2px}',
@@ -9439,7 +9469,7 @@ renderMode();
     if (document.getElementById('modectl')) return;
     var b = document.createElement('button');
     b.className = 'mode-btn tl'; b.id = 'modectl';
-    b.innerHTML = '<b>系 别 赛</b><small>系统指定三系 · 不 Ban 只选 · 系别分换币</small>';
+    b.innerHTML = '<b>系 别 赛</b><small>系统指定三系 · 不 Ban 只选 · 胜场与总分奖励</small>';
     b.onclick = function () { m.remove(); TlHome(); };
     var leisure = m.querySelector('#modeLeisure');
     if (leisure && leisure.parentNode) leisure.parentNode.insertBefore(b, leisure.nextSibling);
@@ -9475,13 +9505,12 @@ renderMode();
     }).join('');
 
     var cards = TYPES.map(function (t) {
-      var isNow = trio.indexOf(t) >= 0, q = quotaOf(t);
+      var isNow = trio.indexOf(t) >= 0;
       return '<div class="tlcard' + (isNow ? ' now' : '') + '">' +
         '<div class="tlct"><span class="tldot" style="background:' + typeC(t) + ';color:' + typeC(t) + '"></span>' + t + '系' +
         (isNow ? ' <small style="color:#8fb4ff;font-weight:400;font-size:11px">本场</small>' : '') + '</div>' +
         '<div class="tlcs">' + scoreOf(t) + '<small>分</small></div>' +
-        '<div class="tlcm">池 ' + poolOf(t).length + ' 只 · 已赛 ' + fightOf(t) + ' 场<br>距下一枚币 ' + (PER - (scoreOf(t) % PER)) + ' 分</div>' +
-        (q > 0 ? '<div class="tlcb"><button data-c="' + t + '">兑换 ' + q + ' 币</button></div>' : '') +
+        '<div class="tlcm">池 ' + poolOf(t).length + ' 只 · 已赛 ' + fightOf(t) + ' 场</div>' +
         '</div>';
     }).join('');
 
@@ -9503,13 +9532,12 @@ renderMode();
       '<div>🪙 系别币 <b>' + tCoins() + '</b></div>' +
       '<div>🏅 系别分总计 <b>' + totalScore() + '</b></div>' +
       '<div>📈 ' + TM.wins + ' 胜 ' + TM.losses + ' 负</div>' +
-      '<div>🔓 待兑换额度 <b>' + totalQuota() + '</b> 枚</div>' +
+      '<div>下一档 <b>' + (Math.floor(TM.bestTotal/PER)+1)*PER + '</b> 总分</div>' +
       '</div>' +
-      '<div class="tltip">每个系每 <b>' + PER + '</b> 系别分解锁 1 枚系别币（按该系历史最高分算，兑换不扣分）。' +
-      '系别币存入家园钱包，可在「宠物印象」兑换已解锁的主题家具。</div>' +
+      '<div class="tltip">每胜一场获得 <b>' + WIN_COINS + '</b> 枚系别币。各系分数相加，总分首次达到每个 <b>' + PER + '</b> 分档位，再得 <b>' + MILESTONE_COINS + '</b> 枚。' +
+      '两项奖励自动存入家园钱包，可兑换已解锁的宠物印象家具。</div>' +
       '<div class="tlgrid">' + cards + '</div>' +
-      '<div class="row"><button id="tlback">← 返回</button><button id="tlImprintShop">宠物印象兑换</button><span class="grow"></span>' +
-      '<button id="tlclaimAll"' + (totalQuota() > 0 ? '' : ' disabled') + '>一键兑换全部额度（' + totalQuota() + '）</button></div>';
+      '<div class="row"><button id="tlback">← 返回</button><button id="tlImprintShop">宠物印象兑换</button></div>';
 
     document.getElementById('tlback').onclick = function () {
       if (TL.prevDiff != null) AI_DIFF = TL.prevDiff;
@@ -9520,32 +9548,6 @@ renderMode();
     };
     var go = document.getElementById('tlgo');
     if (go && canPlay) go.onclick = function () { TlStart(); };
-    var all = document.getElementById('tlclaimAll');
-    if (all) all.onclick = function () { claimAll(); };
-    Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function (b) {
-      b.onclick = function () { claimOne(b.dataset.c); };
-    });
-  }
-
-  function claimOne(t) {
-    load();
-    var q = quotaOf(t); if (q <= 0) return;
-    if (!addTCoins(q)) return;
-    TM.claim[t] = (TM.claim[t] || 0) + q; save();
-    try { toast('🌀 ' + t + '系：兑换系别币 +' + q + ' 枚'); } catch (e) { }
-    TlHome();
-  }
-  function claimAll() {
-    load();
-    var total = 0;
-    var amounts = TYPES.map(quotaOf);
-    amounts.forEach(function(q){ total += q; });
-    if (!total) { try { toast('暂无可兑换额度', false); } catch (e) { } return; }
-    if (!addTCoins(total)) return;
-    TYPES.forEach(function(t,i){ if(amounts[i]>0) TM.claim[t]=(TM.claim[t]||0)+amounts[i]; });
-    save();
-    try { toast('🌀 兑换系别币 +' + total + ' 枚'); } catch (e) { }
-    TlHome();
   }
 
   /* ---------------- 选人：本体式点卡，选 6 只，允许重复选同一只 ---------------- */
@@ -9676,6 +9678,7 @@ renderMode();
   /* ---------------- 结算：本场三系一起加分 + 赛程推进 ---------------- */
   function TLSettle(win) {
     load();
+    const priorMilestone=milestoneCoins(TM);
     var trio = TL.trio.slice();
     var bonus = ({ easy: -4, normal: 2, hard: 6 })[AI_DIFF] || 0;
     var stk = stkOf();
@@ -9694,9 +9697,14 @@ renderMode();
     TM.round = (TM.round || 0) + 1;
     var played = trio.slice();
     TM.cur = trioNext(TM);          /* 打完自动排下一场 */
-    save();
-
-    TL.lastInfo = { rows: rows, streak: TM.stk, played: played, next: TM.cur.slice() };
+    TM.bestTotal=totalBest(TM);
+    const saved=save();
+    const victoryCoins=win?WIN_COINS:0, scoreCoins=milestoneCoins(TM)-priorMilestone;
+    // 先保存赛果。钱包读取这份持久化记录补齐奖励，余额和发放记录在同一次写入中提交。
+    const credited=saved && (victoryCoins+scoreCoins>0) && homeLoad();
+    if(!saved)try{toast('系别赛成绩保存失败，请检查存储空间',false);}catch(e){}
+    TL.lastInfo = { rows: rows, streak: TM.stk, played: played, next: TM.cur.slice(),
+      victoryCoins, scoreCoins, saved, credited };
     var main = rows[0];
     return {
       before: main.before, after: main.after, delta: main.delta,
@@ -9714,15 +9722,18 @@ renderMode();
 
     var rows = info.rows.map(function (r) {
       return '<span class="tli"><span style="color:' + typeC(r.t) + ';font-weight:700">' + r.t + '</span> ' +
-        r.before + ' → <b>' + r.after + '</b>（' + (r.delta >= 0 ? '+' : '') + r.delta + '）' +
-        (quotaOf(r.t) > 0 ? ' <span style="color:#ffd77a">可兑 ' + quotaOf(r.t) + ' 币</span>' : '') + '</span>';
+        r.before + ' → <b>' + r.after + '</b>（' + (r.delta >= 0 ? '+' : '') + r.delta + '）</span>';
     }).join('');
 
+    const rewards=[];
+    if(info.victoryCoins)rewards.push('胜场 +'+info.victoryCoins);
+    if(info.scoreCoins)rewards.push('总分奖励 +'+info.scoreCoins);
+    const rewardLine=info.saved && rewards.length?'<div>系别币 <b>+'+(info.victoryCoins+info.scoreCoins)+'</b>（'+rewards.join('，')+'）'+(info.credited?'':' · 待钱包同步')+'</div>':'';
     var line = document.createElement('div');
     line.className = 'tlres';
     line.innerHTML = '🌀 本场三系：' + info.played.join(' / ') + ' 系' +
       (info.streak > 1 ? (' ｜ 🔥 连胜 ' + info.streak) : '') +
-      '<div class="tlrow">' + rows + '</div>' +
+      '<div class="tlrow">' + rows + '</div>' + rewardLine +
       '<div style="font-size:12px;color:#9fb0d0">下一场：' + info.next.join(' / ') + ' 系</div>';
     var row = dlg.querySelector('.row');
     if (row) dlg.insertBefore(line, row); else dlg.appendChild(line);
@@ -9808,7 +9819,7 @@ renderMode();
   }
 
   window.TLEAGUE = {
-    home: TlHome, start: TlStart, claim: claimOne, leave: leaveTL, reset: resetTL,
+    home: TlHome, start: TlStart, claim: tCoins, leave: leaveTL, reset: resetTL, applyWalletRewards,
     data: function () { load(); return TM; },
     isOn: function () { return !!TL.on; },
     coins: tCoins,
