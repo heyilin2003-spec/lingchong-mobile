@@ -4394,11 +4394,13 @@ function rankQueue(first){
   ];
 }
 function rankCupWins(value){ return [5,6,7].includes(value)?value:0; }
-function rankLoad(){
+function rankLoad(strict=false,newerOnly=false){
   try {
     const current=JSON.parse(localStorage.getItem(RANK_SAVE_KEY));
     if (current && current.season===RANK_SEASON.id) {
-      RANK.cupBestWins=rankCupWins(current.cupBestWins);
+      if(newerOnly && (+current.ts||0)<=(RANK._ts||0))return;
+      RANK.pointReceipts=rankPointReceipts(current);
+      RANK.cupBestWins=Math.max(rankCupWins(RANK.cupBestWins),rankCupWins(current.cupBestWins));
       RANK.points=+current.points||0; RANK.best=+current.best||0;
       RANK.wins=+current.wins||0; RANK.losses=+current.losses||0; RANK.streak=+current.streak||0;
       RANK.history=Array.isArray(current.history)?current.history:[];
@@ -4407,25 +4409,28 @@ function rankLoad(){
       const legacy=JSON.parse(localStorage.getItem(LEGACY_RANK_KEY));
       RANK.cupBestWins=rankCupWins(legacy?.cupBestWins);
     }
-  } catch(e) { console.error('[排位] 读取存档失败',e); }
+  } catch(e) { if(strict)throw Error('排位存档读取失败，请稍后重试。'); console.error('[排位] 读取存档失败',e); }
 }
 
 /* iOS App：把排位存档写到「文件」App 可见的 Documents（固定名 + 带时间戳的滚动备份） */
 function iosBackupRank(payload){
   const br=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.bridge; if(!br) return;
   const body=JSON.stringify({game:'灵宠对决',type:'ranked_save',version:1,ts:new Date().toISOString(),
-    rank:{season:payload.season,cupBestWins:payload.cupBestWins,points:payload.points,wins:payload.wins,losses:payload.losses,best:payload.best,streak:payload.streak},history:payload.history||[]});
+    rank:{season:payload.season,pointReceipts:payload.pointReceipts||[],cupBestWins:payload.cupBestWins,points:payload.points,wins:payload.wins,losses:payload.losses,best:payload.best,streak:payload.streak},history:payload.history||[]});
   br.postMessage({action:'save',name:'排位自动备份',text:body});
   const d=new Date(), p=n=>String(n).padStart(2,'0');
   const stamp=''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes());
   br.postMessage({action:'save',name:'排位备份_'+stamp,text:body});
 }
 
-function rankSave(skipCloud,preserveTimestamp=false){
+function rankPointReceipts(record){
+  return Array.isArray(record.pointReceipts)?record.pointReceipts.filter(id=>typeof id==='string'&&/^[0-9a-f]{32}$/.test(id)):[];
+}
+function rankSave(skipCloud,preserveTimestamp=false,strict=false){
   const payload=rankPayload();
-  payload.ts=preserveTimestamp?(RANK._ts||0):Date.now();
+  payload.ts=preserveTimestamp?(RANK._ts||0):Math.max(Date.now(),(RANK._ts||0)+1);
   RANK._ts=payload.ts;
-  try{ localStorage.setItem(RANK_SAVE_KEY,JSON.stringify(payload)); }catch(e){}
+  try{ localStorage.setItem(RANK_SAVE_KEY,JSON.stringify(payload)); }catch(e){if(strict)throw Error('排位分未写入，请在原存档继续领取。');}
   try{ iosBackupRank(payload); }catch(e){}
   if(!skipCloud && typeof cloudPush==='function') cloudPush();
 }
@@ -4451,7 +4456,7 @@ function rankRestoreIssue(data){
   }
   return '';
 }
-function rankPayload(){ return {season:RANK_SEASON.id,cupBestWins:rankCupWins(RANK.cupBestWins),points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak,history:(RANK.history||[]).slice(0,30),ts:RANK._ts||0}; }
+function rankPayload(){ return {season:RANK_SEASON.id,pointReceipts:RANK.pointReceipts||[],cupBestWins:rankCupWins(RANK.cupBestWins),points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak,history:(RANK.history||[]).slice(0,30),ts:RANK._ts||0}; }
 let _cloudT=null, _cloudErrShown=false;
 function cloudPush(force){
   if(!cloudOnline()) return;
@@ -4483,7 +4488,7 @@ function cloudPull(cb){
         const d=j.data;
         const issue=rankRestoreIssue(d);
         if(issue){ cb&&cb(true,issue); return; }
-        if((+d.ts||0) > (+RANK._ts||0)){ RANK.cupBestWins=Math.max(rankCupWins(RANK.cupBestWins),rankCupWins(d.cupBestWins)); RANK.points=+d.points||0; RANK.wins=+d.wins||0; RANK.losses=+d.losses||0; RANK.best=+d.best||0; RANK.streak=+d.streak||0; RANK.history=Array.isArray(d.history)?d.history:[]; RANK._ts=+d.ts||0; rankSave(true,true); refreshRankView(); }
+        if((+d.ts||0) > (+RANK._ts||0)){ RANK.pointReceipts=rankPointReceipts(d); RANK.cupBestWins=Math.max(rankCupWins(RANK.cupBestWins),rankCupWins(d.cupBestWins)); RANK.points=+d.points||0; RANK.wins=+d.wins||0; RANK.losses=+d.losses||0; RANK.best=+d.best||0; RANK.streak=+d.streak||0; RANK.history=Array.isArray(d.history)?d.history:[]; RANK._ts=+d.ts||0; rankSave(true,true); refreshRankView(); }
         cb&&cb(true);
       } else cb&&cb(false, (j&&j.err)||null);
     })
@@ -5371,6 +5376,7 @@ function rankStep(){
   }
 }
 function rankSettle(win){
+  rankLoad(false,true);
   const before=RANK.points;
   if(!RANK_SEASON.scoringOpen){
     const tier=rankTier(before);
@@ -5434,7 +5440,7 @@ function rankSaveFile(){
   const t=new Date(), pad=function(n){return String(n).padStart(2,'0');};
   const name=`灵宠排位存档_${t.getFullYear()}${pad(t.getMonth()+1)}${pad(t.getDate())}_${pad(t.getHours())}${pad(t.getMinutes())}.json`;
   const ok=saveJsonFile(name,{game:'灵宠对决',type:'ranked_save',version:1,ts:t.toISOString(),
-    rank:{season:RANK_SEASON.id,cupBestWins:rankCupWins(RANK.cupBestWins),points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak},history:RANK.history||[]});
+    rank:{season:RANK_SEASON.id,pointReceipts:RANK.pointReceipts||[],cupBestWins:rankCupWins(RANK.cupBestWins),points:RANK.points,wins:RANK.wins,losses:RANK.losses,best:RANK.best,streak:RANK.streak},history:RANK.history||[]});
   if(ok) toast('排位存档已保存：'+name);
 }
 function hasBridge(){ return !!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.bridge); }
@@ -5445,7 +5451,7 @@ function applyRankObject(o){
   RANK.cupBestWins=Math.max(rankCupWins(RANK.cupBestWins),rankCupWins(o.rank.cupBestWins));
   RANK.points=Math.max(0,+o.rank.points||0); RANK.wins=Math.max(0,+o.rank.wins||0);
   RANK.losses=Math.max(0,+o.rank.losses||0); RANK.best=Math.max(0,+o.rank.best||0);
-  RANK.streak=Math.max(0,+o.rank.streak||0); RANK.history=Array.isArray(o.history)?o.history:[];
+  RANK.pointReceipts=rankPointReceipts(o.rank); RANK.streak=Math.max(0,+o.rank.streak||0); RANK.history=Array.isArray(o.history)?o.history:[];
   rankSave(); renderSelect(); toast('排位存档已读取：'+RANK.points+' 分');
 }
 function iosOpenBackups(){ if(!hasBridge()){ toast('这个按钮只在 iPhone App 里可用',false); return; } window.webkit.messageHandlers.bridge.postMessage({action:'list'}); }
@@ -7999,7 +8005,7 @@ const HOME_SHOP_DIRECTORY=[
     {key:'random',name:'随机商店',detail:'查看当期 8 款家具或刷新货架'}
   ]},
   {name:'家园服务',links:[
-    {key:'redeem',name:'兑换码',detail:'领取补发资格、货币和农场物品'},
+    {key:'redeem',name:'兑换码',detail:'领取资格、货币、农场物品、BP 排位分和称号'},
     {key:'housing',name:'住宅与扩建',detail:'购买月湾长屋、扩建或切换房间'},
     {key:'seeds',name:'种子商店',detail:'购买作物种子和当期限定种子'},
     {key:'warehouse',name:'种子仓库与图鉴',detail:'查看库存、出售收成和种子'},
@@ -8092,17 +8098,48 @@ const HomeRedemption=(()=>{
       throw Error('请更新游戏后继续领取。');
     const {kind,item,quantity}=r;
     if(kind==='imprint'&&['astralray','bamboo','jellysea'].includes(item)&&quantity===1)return HOME_COLLECTIONS[item].name+'兑换资格';
+    if(kind==='rank'&&item==='bp')return 'BP 排位分 +'+quantity;
+    if(kind==='title'&&quantity===1&&titleById(item))return '称号「'+titleById(item).name+'」';
     if(kind==='coin'&&Object.hasOwn(coins,item))return coins[item]+' × '+quantity;
     if((kind==='seed'||kind==='crop')&&Object.hasOwn(FARM_CROPS,item))return FARM_CROPS[item].name+(kind==='seed'?'种子':'收成')+' × '+quantity;
     throw Error('当前版本无法领取这项奖励，请更新游戏。');
   }
-  function checkReward(r){
+  function checkReward(r,receiptId){
+    if(r.kind==='rank'){
+      rankLoad(true);
+      return RANK.pointReceipts?.includes(receiptId)||Number.isSafeInteger(RANK.points+r.quantity)?'':'排位分已达上限。';
+    }
+    if(r.kind==='title'){
+      titleLoad(true);
+      return TITLE_SAVE.owned.includes(r.item)?'你已拥有这个称号。':'';
+    }
     if(r.kind==='imprint')return homeImprintUnlocked(HOME_COLLECTIONS[r.item])?'你已拥有这套兑换资格。':'';
     const have=r.kind==='coin'?HOME[r.item]:r.kind==='seed'?seedCount(r.item):homeHarvestCount(HOME,r.item);
     if(!Number.isSafeInteger(have+r.quantity))return '库存数量已达上限。';
     return '';
   }
-  function deliver(r){
+  function deliver(r,receiptId){
+    if(r.kind==='rank'){
+      rankLoad(true);
+      if(!RANK.pointReceipts?.includes(receiptId)){
+        const previous={points:RANK.points,best:RANK.best,pointReceipts:RANK.pointReceipts,_ts:RANK._ts};
+        RANK.points+=r.quantity;
+        RANK.best=Math.max(RANK.best,RANK.points);
+        RANK.pointReceipts=[...(RANK.pointReceipts||[]),receiptId];
+        // The score and its receipt must commit before acknowledging the home wallet.
+        try{rankSave(false,false,true);}catch(e){Object.assign(RANK,previous);throw e;}
+      }
+      homeRegisterRankUnlocks();
+      return;
+    }
+    if(r.kind==='title'){
+      titleLoad(true);
+      if(!TITLE_SAVE.owned.includes(r.item)){
+        TITLE_SAVE.owned.push(r.item);
+        titleSave(true);
+      }
+      return;
+    }
     if(r.kind==='imprint'){
       if(r.item==='jellysea')HOME.jellyseaUnlocked=true;
       if(r.item==='bamboo')HOME.bambooImprintUnlocked=true;
@@ -8131,7 +8168,7 @@ const HomeRedemption=(()=>{
     try{
       const preview=await contact('preview',pending,route);
       try{describe(preview);}catch(e){if(!preview.claimed)await wallet(()=>clearPending(pending));throw e;}
-      const problem=await wallet(()=>checkReward(preview.reward));
+      const problem=await wallet(()=>checkReward(preview.reward,preview.id));
       if(problem&&!preview.claimed){
         await wallet(()=>clearPending(pending));
         return problem+' 本次未使用兑换码。';
@@ -8141,8 +8178,10 @@ const HomeRedemption=(()=>{
       return await wallet(()=>{
         if(HOME.redeemReceipts?.[receipt.id]){clearPending(pending);return '这份奖励已经到账。';}
         if(HOME.redeemPending?.claim!==pending.claim)throw Error('请回到发起领取的存档重试。');
-        if(receipt.reward.kind!=='imprint'&&checkReward(receipt.reward))throw Error('库存已满，腾出空间后可继续领取。');
-        deliver(receipt.reward);
+        const singleton=receipt.reward.kind==='imprint'||receipt.reward.kind==='title';
+        const problem=singleton?'':checkReward(receipt.reward,receipt.id);
+        if(problem)throw Error(problem+' 请在原存档继续领取。');
+        deliver(receipt.reward,receipt.id);
         (HOME.redeemReceipts??={})[receipt.id]=true;
         delete HOME.redeemPending;
         save();
@@ -8982,10 +9021,10 @@ function renderMode(){
 /* ===== 称号系统 ===== */
 const TITLE_KEY='lc_titles_v1';
 let TITLE_SAVE={owned:[],equipped:''};
-function titleLoad(){ try{ const d=JSON.parse(localStorage.getItem(TITLE_KEY)||'null'); TITLE_SAVE=d&&typeof d==='object'?d:{}; }catch(e){ TITLE_SAVE={}; }
+function titleLoad(strict=false){ try{ const d=JSON.parse(localStorage.getItem(TITLE_KEY)||'null'); TITLE_SAVE=d&&typeof d==='object'?d:{}; }catch(e){ if(strict)throw Error('称号存档读取失败，请稍后重试。'); TITLE_SAVE={}; }
   if(!Array.isArray(TITLE_SAVE.owned)) TITLE_SAVE.owned=[]; if(typeof TITLE_SAVE.equipped!=='string') TITLE_SAVE.equipped=''; }
-function titleSave(){
-  try{ localStorage.setItem(TITLE_KEY,JSON.stringify(TITLE_SAVE)); }catch(e){}
+function titleSave(strict=false){
+  try{ localStorage.setItem(TITLE_KEY,JSON.stringify(TITLE_SAVE)); }catch(e){if(strict){titleLoad();throw Error('称号未写入，请在原存档继续领取。');}}
   const bridge=window.webkit?.messageHandlers?.bridge;
   if(bridge) bridge.postMessage({action:'saveTitles',owned:TITLE_SAVE.owned,equipped:TITLE_SAVE.equipped});
   refreshLobbyTitle();
@@ -9007,7 +9046,16 @@ const TITLES=[
    cond:function(pts=titleRankPts()){ const n=(HOME.seasonPlanted||0);
      return {ok: pts>=1500 && n>20, text:'S1 赛季大师段位 · 累计种植寂夜浮光 >20 颗', now:'当前 '+pts+' 分 · 已种 '+n+' 颗'}; } }
 ];
-function titleById(id){ return TITLES.filter(function(t){return t.id===id;})[0]; }
+function giftTitle(id){
+  if(typeof id!=='string'||!id.startsWith('custom:'))return null;
+  const name=id.slice(7);
+  if(!name||name!==name.trim()||name!==name.normalize('NFC')||Array.from(name).length>20||/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/u.test(name))return null;
+  return {id,name,custom:true,cond:()=>({ok:false,text:'兑换码专属称号',now:'已获得'})};
+}
+function titleById(id){return TITLES.find(t=>t.id===id)||giftTitle(id);}
+function titleEscape(text){
+  return text.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
 function titleCond(t,points){ try{ return t.cond(points); }catch(e){ return {ok:false,text:'',now:''}; } }
 function titleCheck(points){
   titleLoad(); let changed=false;
@@ -9019,19 +9067,19 @@ function titleArtHTML(t,big){
   if(t.starArt) return `<span class="season-star-title"><span class="s3-sky" aria-hidden="true"><i class="s3-orbit"></i><i class="s3-orbit far"></i></span><img class="s3-ink" alt="${t.name}" src="${t.art}"></span>`;
   if(t.windArt) return `<span class="season-wind-title"><span class="season-wind-mist" aria-hidden="true" style="background-image:url('${t.mistArt}')"></span><img class="season-wind-ink" alt="${t.name}" src="${t.art}"><img class="season-wind-sheen" alt="" aria-hidden="true" src="${t.art}"><i class="season-wind-leaf" aria-hidden="true"></i></span>`;
   if(t.art) return '<img class="title-art'+(big?' big':'')+'" alt="'+t.name+'" src="'+t.art+'">';
-  return '<span class="title-text'+(big?' big':'')+'">'+t.name+'</span>';
+  return '<span class="title-text'+(big?' big':'')+'">'+titleEscape(t.name)+'</span>';
 }
 function openTitles(){
   titleLoad(); titleCheck();
   let ov=document.getElementById('titleOverlay');
   if(!ov){ ov=document.createElement('div'); ov.id='titleOverlay'; document.body.appendChild(ov); }
-  const cards=TITLES.map(function(t){
+  const cards=TITLES.concat(TITLE_SAVE.owned.map(giftTitle).filter(Boolean)).map(function(t){
     const c=titleCond(t), own=TITLE_SAVE.owned.indexOf(t.id)>=0, eq=TITLE_SAVE.equipped===t.id;
     return '<div class="title-card'+(own?' owned':'')+'">'+
       '<div class="title-preview">'+titleArtHTML(t,true)+'</div>'+
-      '<div class="title-name">'+t.name+(t.season?' <span class="title-season">'+t.season+'</span>':'')+'</div>'+
+      '<div class="title-name">'+titleEscape(t.name)+(t.season?' <span class="title-season">'+t.season+'</span>':'')+'</div>'+
       '<div class="title-cond">'+c.text+'<br><span class="muted">'+c.now+'</span></div>'+
-      (own?('<button data-title-eq="'+t.id+'"'+(eq?' disabled':'')+'>'+(eq?'已佩戴':'佩戴')+'</button>'):(t.retired?'<span class="title-lock">已绝版</span>':t.claim && c.ok?'<button data-title-claim="'+t.id+'">领取称号</button>':'<span class="title-lock">🔒 未解锁</span>'))+
+      (own?('<button data-title-eq="'+titleEscape(t.id)+'"'+(eq?' disabled':'')+'>'+(eq?'已佩戴':'佩戴')+'</button>'):(t.retired?'<span class="title-lock">已绝版</span>':t.claim && c.ok?'<button data-title-claim="'+t.id+'">领取称号</button>':'<span class="title-lock">🔒 未解锁</span>'))+
       '</div>';
   }).join('');
   ov.innerHTML='<div class="title-wrap"><div class="title-head"><b>🏅 称号</b><button id="titleClose">✕</button></div>'+
