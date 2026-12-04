@@ -6293,6 +6293,8 @@ html[data-fx-mode="off"] .sea-moving,html[data-fx-mode="off"] [data-home-quality
   #homeOverlay [data-imprint-products][data-mf-paged] :is([data-buy],.owned){grid-row:4}
   #homeOverlay [data-imprint-products][data-mf-paged] [data-buy]{font-size:10px;letter-spacing:0;padding:2px;white-space:nowrap}
 }
+.home-redeem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:min(100%,460px);box-sizing:border-box;margin:18px 0;padding:16px;background:#222b38;border:1px solid #4b5a67;border-radius:12px}
+.home-redeem label,.home-redeem p{grid-column:1/-1;margin:0}.home-redeem input{min-width:0;padding:10px;font:inherit;color:#eff4f6;background:#151c27;border:1px solid #677783;border-radius:7px}.home-redeem [role=status]{color:#e6ce98;overflow-wrap:anywhere}.home-redeem [role=status]:empty{display:none}
 .home-imprint-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(440px,90vw);max-height:88vh;max-height:88dvh;overflow:auto;padding:0;border:1px solid #72677e;border-radius:14px;background:#202535;color:#e7e9ed;font:inherit;box-shadow:0 14px 52px #0008;color-scheme:dark}
 .home-imprint-dialog::backdrop{background:#0c101bb8}
 .home-imprint-dialog header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#252a3b;border-bottom:1px solid #4f4c5d;z-index:1}
@@ -7459,11 +7461,13 @@ function homeImprintProgress(set){
   return Math.min(homePetWins(set.imprint.pet),set.imprint.wins);
 }
 function homeImprintCaption(set,unit){
+  if(set===HOME_COLLECTIONS.astralray && HOME.astralrayRedeemed===true)return '已解锁';
   if(set.imprint?.knockouts)return homeImprintUnlocked(set)?'已解锁':'单局击败 '+set.imprint.knockouts+' 只';
   if(set===HOME_COLLECTIONS.jellysea)return homeImprintUnlocked(set)?'已解锁':'单局被动 11 次 · 伤害 1501 点';
   return homeImprintProgress(set)+' / '+set.imprint.wins+' '+unit;
 }
 function homeImprintUnlocked(set){
+  if(set===HOME_COLLECTIONS.astralray && HOME.astralrayRedeemed===true)return true;
   if(set===HOME_COLLECTIONS.bamboo)return HOME.bambooImprintUnlocked===true;
   if(set===HOME_COLLECTIONS.jellysea)return HOME.jellyseaUnlocked===true;
   return !set.imprint || homeImprintProgress(set)>=set.imprint.wins;
@@ -7480,7 +7484,7 @@ function homeImprintTask(set){
     progress=homeImprintUnlocked(set)?'整套已解锁':last?'上一局：被动 '+last.entries+' 次 · 伤害 '+last.damage:'待完成';
   }else{
     condition=pet.name+'在排位或冠军赛 BP 中为己方实际登场，累计赢下 '+rule.wins+' 局。';
-    progress=homeImprintProgress(set)+' / '+rule.wins+' 胜'+(homeImprintUnlocked(set)?' · 整套已解锁':'');
+    progress=HOME.astralrayRedeemed===true?'已凭兑换码解锁':homeImprintProgress(set)+' / '+rule.wins+' 胜'+(homeImprintUnlocked(set)?' · 整套已解锁':'');
   }
   return '<p>'+condition+'</p><p>'+progress+' · 系别币兑换</p>';
 }
@@ -7995,6 +7999,7 @@ const HOME_SHOP_DIRECTORY=[
     {key:'random',name:'随机商店',detail:'查看当期 8 款家具或刷新货架'}
   ]},
   {name:'家园服务',links:[
+    {key:'redeem',name:'兑换码',detail:'领取补发资格、货币和农场物品'},
     {key:'housing',name:'住宅与扩建',detail:'购买月湾长屋、扩建或切换房间'},
     {key:'seeds',name:'种子商店',detail:'购买作物种子和当期限定种子'},
     {key:'warehouse',name:'种子仓库与图鉴',detail:'查看库存、出售收成和种子'},
@@ -8021,6 +8026,159 @@ function homeRegisterRankUnlocks(){
     else (HOME.masterFurnitureUnlocks??={})[id]=true;
   }
 }
+const HomeRedemption=(()=>{
+  const directory='https://heyilin2003-spec.github.io/lingchong-mobile/redeem-service.json';
+  const directoryAPI='https://api.github.com/repos/heyilin2003-spec/lingchong-mobile/contents/redeem-service.json';
+  const coins={commonCoins:'普通币',kingCoins:'王者币',masterCoins:'大师币',tCoins:'系别币'};
+  const codePattern=/^LC[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{20}$/;
+  let busy=false,notice='';
+  function html(){
+    const pending=HOME.redeemPending;
+    return '<form class="home-redeem"><label for="homeRedeemCode">一次性兑换码</label>'+
+      '<input id="homeRedeemCode" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="64" placeholder="LC-…" required>'+
+      '<button type="submit">'+(pending?'继续领取':'兑换奖励')+'</button><p role="status" aria-live="polite"></p></form>';
+  }
+  async function request(url,options={}){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8500);
+    try{
+      const res=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',...options,signal:controller.signal});
+      const data=await res.json();
+      if(!res.ok){
+        const error=Error(typeof data.error==='string'?data.error:'兑换服务暂时不可用');
+        error.definitive=data.service==='lingchong-redeem'&&[400,404,409].includes(res.status);throw error;
+      }
+      return data;
+    }finally{clearTimeout(timer);}
+  }
+  async function address(backup){
+    const url=backup?directoryAPI:directory;
+    const options=backup?{headers:{Accept:'application/vnd.github.raw+json'}}:{};
+    const doc=await request(url+'?t='+Date.now(),options);
+    if(doc?.version!==1||!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(doc.origin))throw Error('兑换服务地址暂不可用');
+    return doc.origin;
+  }
+  async function contact(endpoint,pending,route){
+    for(let n=0;n<2;n++){
+      try{
+        if(!route.origin||n)route.origin=await address(n===1);
+        return await request(route.origin+'/v1/'+endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({code:pending.code,claim:pending.claim})});
+      }catch(e){
+        if(e.definitive)throw e;
+        if(n)throw Error('暂时连不上兑换服务，请稍后用这份存档重试。');
+      }
+    }
+  }
+  // Use the same wallet lock as purchases. Keep fetches outside it.
+  async function wallet(action){
+    let value,error,ran=false;
+    await homeCropWrite(()=>{
+      ran=true;
+      try{
+        if(!homeLoad())throw Error('家园存档尚未读出，请重试。');
+        value=action();
+      }catch(e){error=e;}
+    });
+    if(error)throw error;
+    if(!ran)throw Error('家园存档正在使用，请重试。');
+    return value;
+  }
+  function save(){
+    if(!homeSave())throw Error('存档未写入，请在这份存档继续领取。');
+  }
+  function describe(data){
+    const r=data?.reward;
+    if(!/^[0-9a-f]{32}$/.test(data?.id)||!r||typeof r.item!=='string'||!Number.isSafeInteger(r.quantity)||r.quantity<1||r.quantity>1000000)
+      throw Error('请更新游戏后继续领取。');
+    const {kind,item,quantity}=r;
+    if(kind==='imprint'&&['astralray','bamboo','jellysea'].includes(item)&&quantity===1)return HOME_COLLECTIONS[item].name+'兑换资格';
+    if(kind==='coin'&&Object.hasOwn(coins,item))return coins[item]+' × '+quantity;
+    if((kind==='seed'||kind==='crop')&&Object.hasOwn(FARM_CROPS,item))return FARM_CROPS[item].name+(kind==='seed'?'种子':'收成')+' × '+quantity;
+    throw Error('当前版本无法领取这项奖励，请更新游戏。');
+  }
+  function checkReward(r){
+    if(r.kind==='imprint')return homeImprintUnlocked(HOME_COLLECTIONS[r.item])?'你已拥有这套兑换资格。':'';
+    const have=r.kind==='coin'?HOME[r.item]:r.kind==='seed'?seedCount(r.item):homeHarvestCount(HOME,r.item);
+    if(!Number.isSafeInteger(have+r.quantity))return '库存数量已达上限。';
+    return '';
+  }
+  function deliver(r){
+    if(r.kind==='imprint'){
+      if(r.item==='jellysea')HOME.jellyseaUnlocked=true;
+      if(r.item==='bamboo')HOME.bambooImprintUnlocked=true;
+      if(r.item==='astralray')HOME.astralrayRedeemed=true;
+    }else if(r.kind==='coin')HOME[r.item]+=r.quantity;
+    else{
+      if(r.kind==='seed')addSeeds(r.item,r.quantity);
+      else HOME.harvest[r.item]=homeHarvestCount(HOME,r.item)+r.quantity;
+      HOME.dex[r.item]??={harv:0};
+    }
+  }
+  function clearPending(p){
+    if(HOME.redeemPending?.claim===p.claim){delete HOME.redeemPending;save();}
+  }
+  async function run(code){
+    const pending=await wallet(()=>{
+      if(HOME.redeemPending){
+        if(HOME.redeemPending.code!==code)throw Error('请先完成上一笔领取。');
+        return HOME.redeemPending;
+      }
+      const bytes=crypto.getRandomValues(new Uint8Array(16));
+      const claim=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+      HOME.redeemPending={code,claim};save();return HOME.redeemPending;
+    });
+    const route={};
+    try{
+      const preview=await contact('preview',pending,route);
+      try{describe(preview);}catch(e){if(!preview.claimed)await wallet(()=>clearPending(pending));throw e;}
+      const problem=await wallet(()=>checkReward(preview.reward));
+      if(problem&&!preview.claimed){
+        await wallet(()=>clearPending(pending));
+        return problem+' 本次未使用兑换码。';
+      }
+      const receipt=await contact('claim',pending,route),label=describe(receipt);
+      if(!receipt.claimed||preview.id!==receipt.id)throw Error('请用原存档继续领取。');
+      return await wallet(()=>{
+        if(HOME.redeemReceipts?.[receipt.id]){clearPending(pending);return '这份奖励已经到账。';}
+        if(HOME.redeemPending?.claim!==pending.claim)throw Error('请回到发起领取的存档重试。');
+        if(receipt.reward.kind!=='imprint'&&checkReward(receipt.reward))throw Error('库存已满，腾出空间后可继续领取。');
+        deliver(receipt.reward);
+        (HOME.redeemReceipts??={})[receipt.id]=true;
+        delete HOME.redeemPending;
+        save();
+        return '已领取：'+label;
+      });
+    }catch(e){
+      if(e.definitive)await wallet(()=>clearPending(pending));
+      throw e;
+    }
+  }
+  function bind(ov){
+    const form=ov.querySelector('.home-redeem');if(!form)return;
+    const input=form.querySelector('input'),button=form.querySelector('button'),status=form.querySelector('[role=status]');
+    if(HOME.redeemPending)input.value=HOME.redeemPending.code;
+    function sync(){
+      input.readOnly=busy||!!HOME.redeemPending;button.disabled=busy;
+      button.textContent=busy?'正在核销…':HOME.redeemPending?'继续领取':'兑换奖励';
+      status.textContent=notice;
+    }
+    sync();
+    form.onsubmit=async e=>{
+      e.preventDefault();if(busy)return;
+      const code=input.value.toUpperCase().replace(/[\s-]/g,'');
+      if(!codePattern.test(code)){notice='请填写以 LC 开头的完整兑换码。';sync();return;}
+      busy=true;notice='';sync();
+      try{notice=await run(code);}catch(error){notice=error.message;}
+      finally{
+        busy=false;
+        const current=document.querySelector('#homeOverlay .home-redeem');
+        if(current){homeRender();const view=document.querySelector('#homeOverlay .home-redeem');if(view&&!HOME.redeemPending)view.querySelector('input').focus();}
+      }
+    };
+  }
+  return {html,bind};
+})();
+
 function homeShopIndex(){
   return '<nav class="shop-directory" aria-label="家园商店目录">'+HOME_SHOP_DIRECTORY.map(group=>
     '<section><h3>'+group.name+'</h3><div class="shop-links">'+group.links.map(link=>{
@@ -8059,6 +8217,7 @@ function homeShopHTML(){
   const theme=HOME_COLLECTIONS[selected],tabs=homeShopPath(shelf,sets,selected);
   if(master && selected==='starcourt')return tabs+homeGalleryHTML();
   if(shelf==='housing')return tabs+homeHousingHTML();
+  if(shelf==='redeem')return tabs+HomeRedemption.html();
   const info=themed?'':daily?'<strong>'+HOME_COLLECTIONS[HOME.furnitureDaily.set].name+'</strong><span class="muted">每日 00:00（北京时间）更换套装</span>':
     '<button id="homeRefresh">刷新 · '+HOME_REFRESH_COST+' 王者币</button><span class="muted">每批 8 款，最多 1 款大师家具</span>';
   const offers=homeOfferKeys(shelf).filter(id=>!themed||homeParts(id).sid===selected);
@@ -8741,6 +8900,7 @@ function homeRender(){
   else ov.innerHTML='<div class="home-wrap">'+top+homeTabHTML()+(HOME_TAB==='pets'?HomeCompanion.panel():homeShopHTML())+'</div>';
   homeBindRoomZoom(ov);
   homeBindPanels(ov);
+  HomeRedemption.bind(ov);
   if(ov.querySelector('.home-scene'))ov.querySelector('#homeClose').textContent='退出家园';
   HomeCompanion.hook(ov);homeScheduleShop();
   const tb=ov.querySelector('#titleBtn'); if(tb) tb.onclick=function(){ openTitles(); };
