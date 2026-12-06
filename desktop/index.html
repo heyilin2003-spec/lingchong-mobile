@@ -763,8 +763,8 @@ PETS.push({id:'mingdeng',name:'冥灯水母',type:['幽','水'],emoji:'🪼',art
 
 PETS.push({id:'yexun',name:'夜巡影猫',type:['幽','暗'],emoji:'🐈‍⬛',art:'yexun',passive:{revive:{hp:0.50,teamDR:0.20}},base:{hp:113,atk:85,def:70,spa:32,spd:83,spe:100},own:[
     {name:'影步突袭',star:1,cat:'物理',power:85,pp:7,spd:10,type:'暗',drainFoePP:1,desc:'专属 · 先手+2 · 85威力暗系物理；命中后随机删除对手1个技能1点PP'},
-    {name:'夜巡裂爪',star:1,cat:'物理',power:80,pp:6,type:'幽',status:{n:'fear',ch:0.5},desc:'专属 · 80威力幽系物理；50%恐惧（恐惧：无法出招、无法换人，受伤时场下队友连带受伤）'},
-    {name:'暗影分身',star:1,cat:'变化',power:0,pp:4,spd:15,type:'幽',dodge:1,buff:{k:'spe',lv:1},backGuard:{mul:0.8},desc:'专属 · 先手+7 · 获得1次闪避、速度+1级；本回合后手伤害-20%'},
+    {name:'夜巡裂爪',star:1,cat:'物理',power:80,pp:6,type:'幽',status:{n:'fear',ch:0.25},desc:'专属 · 80威力幽系物理；25%恐惧（恐惧：无法出招、无法换人，受伤时场下队友连带受伤）'},
+    {name:'暗影分身',star:1,cat:'变化',power:0,pp:4,spd:15,type:'幽',heal:0.20,buff:{k:'spe',lv:1},backGuard:{mul:0.65},desc:'专属 · 先手+7 · 回复自身最大生命的20%，速度+1级。本回合受到对手后手攻击时，伤害降低35%。'},
     {name:'冥夜处刑',star:1,cat:'变化',power:0,pp:3,spd:6,type:'幽',sacrificeSupport:true,heal:0.2,desc:'专属 · 先手-2 · 自身回复20%生命；随机恢复场下宠物的血量和PP：总回血=自身当前血量，总回PP=自身剩余PP；优先残血/残PP（单只宠物单次最多回 4 点PP）'}
   ]});
 PETS.push({id:'junmu',name:'腐沼菌母',type:['毒','草'],emoji:'🍄',art:'junmu',passive:{onEnterDotTick:{times:2}},base:{hp:110,atk:40,def:86,spa:96,spd:88,spe:62},own:[
@@ -1393,7 +1393,7 @@ function makePet(cfg){
   if(cfg.towerBoss) stat.hp=Math.round(stat.hp*cfg.towerBoss.hp);
   if(cfg.towerHealth) stat.hp=Math.round(stat.hp*cfg.towerHealth);
   const moves=(cfg.towerBoss?cfg.towerBoss.moves:idx.map(i=>petPool(pet)[i])).filter(Boolean).map(s=>Object.assign({},s,{ppMax:defaultPP(s)+(cfg.towerPp||0),pp:defaultPP(s)+(cfg.towerPp||0)}));
-  return {...(pet.passive?.rayMigration?{rayHealthScale:(cfg.towerHealth||1)*(cfg.towerBoss?.hp||1)}:{}),uid:(++_uidCtr), def:pet, name:pet.name, type:pet.type, emoji:pet.emoji, stat, maxhp:stat.hp, hp:stat.hp, moves, status:{}, buffs:{}, shield:0, shieldT:0, dodge:0, surviveT:0, fainted:false, lock:null, marks:{}, leimark:0, lavaBonus:0, turnDmgTaken:0, turnCut:0, reviveUsed:false, bless:false, charge:0, armor:0, guardT:0, guardMul:1, _firstAtk:false, _downTurn:-1, _hurtDownTurn:-1, _surviveUsed:false, _lowUsed:false, firstMove:false};
+  return {...(pet.passive?.rayMigration?{rayHealthScale:(cfg.towerHealth||1)*(cfg.towerBoss?.hp||1)}:{}),uid:(++_uidCtr), def:pet, name:pet.name, type:pet.type, emoji:pet.emoji, stat, maxhp:stat.hp, hp:stat.hp, moves, equippedMoveCount:moves.length, status:{}, buffs:{}, shield:0, shieldT:0, dodge:0, surviveT:0, fainted:false, lock:null, marks:{}, leimark:0, lavaBonus:0, turnDmgTaken:0, turnCut:0, reviveUsed:false, bless:false, charge:0, armor:0, guardT:0, guardMul:1, _firstAtk:false, _downTurn:-1, _hurtDownTurn:-1, _surviveUsed:false, _lowUsed:false, firstMove:false};
 }
 // Track actual HP loss after shields, redirections and other HP setters have resolved.
 const pactOwners=new WeakMap();
@@ -2021,6 +2021,7 @@ function cancelBattle(){
   if(typeof RiftDragonMotion!=='undefined')RiftDragonMotion.clear();
   const owner=S;
   if(owner){
+    if(owner.farmEncounter && typeof farmReleaseDuel==='function')farmReleaseDuel();
     owner.cancelled=true;
     if(owner.pendingTimers){ owner.pendingTimers.forEach(clearTimeout); owner.pendingTimers.clear(); }
   }
@@ -2155,6 +2156,7 @@ function openRoster(sel){
 function startBattle(myCfg,foeCfg,options){
   cancelBattle();
   S={ me:{team:myCfg.map(makePet),active:0}, foe:{team:foeCfg.map(makePet),active:0}, turn:1, log:[], busy:false, over:false, pendSwitch:false, fx:[], banner:'你的回合', queue:null, qi:0, weather:null };
+  if(options?.farmEncounter)S.farmEncounter=options.farmEncounter;
   S.bpDrafted=options?.bpDrafted===true;
   if(S.bpDrafted)S.bpTeamIds=myCfg.map(c=>c.pet.id);
   if(S.bpDrafted)for(const p of S.me.team){
@@ -2502,7 +2504,7 @@ function doSkill(sideKey,side,other,mi,who){
     if(skill.sacrificeSupport){ const _bench=side.team.filter(function(t,i){return i!==side.active&&!t.fainted;}); if(!_bench.length){ logLine(`　↳ ${A.name} 没有可支援的场下队友。`); } else { const _hp0=Math.max(0,A.hp); const _pp0=A.moves.reduce(function(s,m){return s+Math.max(0,m.pp);},0); let _hpPool=_hp0, _ppPool=_pp0; const _hpGot=new Map(), _ppGot=[]; const _ppCap=new Map(); let _guard=0; while(_hpPool>0&&_guard++<300){ const _cand=_bench.filter(function(t){return t.hp<t.maxhp;}); if(!_cand.length)break; _cand.sort(function(x,y){return (x.hp/x.maxhp)-(y.hp/y.maxhp);}); const _pick=_cand[Math.floor(Math.random()*Math.min(2,_cand.length))]; const _amt=Math.min(_pick.maxhp-_pick.hp,_hpPool,Math.max(1,Math.round(_hpPool*(0.2+Math.random()*0.4)))); const before=_pick.hp; _pick.hp+=_amt; _hpPool-=_amt;
         const gained=_pick.hp-before;
         if(gained>0)_hpGot.set(_pick,(_hpGot.get(_pick)||0)+gained); } _guard=0; const _ppRatio=function(t){ const _mx=t.moves.reduce(function(s,m){return s+m.ppMax;},0)||1; return t.moves.reduce(function(s,m){return s+m.pp;},0)/_mx; }; while(_ppPool>0&&_guard++<600){ const _cand=_bench.filter(function(t){return t.moves.some(function(m){return m.pp<m.ppMax;})&&(_ppCap.get(t)||0)<4;}); if(!_cand.length)break; _cand.sort(function(x,y){return _ppRatio(x)-_ppRatio(y);}); const _pick=_cand[Math.floor(Math.random()*Math.min(2,_cand.length))]; const _mv=restoreOnePP(_pick,-1,1); if(!_mv)break; _ppPool--; _ppCap.set(_pick,(_ppCap.get(_pick)||0)+1); _ppGot.push(_pick.name+' '+_mv.name); } logLine(`　↳ ${A.name} 支援场下队友——实际回血：${Array.from(_hpGot,([p,g])=>p.name+' +'+g).join('、')||'无'}；回复PP：${_ppGot.join('、')||'无'}。`); } }
-    if(skill.backGuard){ A.backGuard={mul:skill.backGuard.mul, heal:skill.backGuard.heal, turn:S.turn, used:false}; logLine(`　↳ 🛡 ${A.name} 摆出【沉甲潜航】：本回合受到的对手后手伤害 -${Math.round((1-skill.backGuard.mul)*100)}%。`); }
+    if(skill.backGuard){ A.backGuard={name:skill.name, mul:skill.backGuard.mul, heal:skill.backGuard.heal, turn:S.turn, used:false}; logLine(`　↳ 🛡 ${A.name} 使用【${skill.name}】：本回合受到的对手后手伤害 -${Math.round((1-skill.backGuard.mul)*100)}%。`); }
     if(skill.guard){ A.guardT=skill.guard.turns; A.guardMul=skill.guard.mul; logLine(`　↳ 🛡 ${A.name} 布下【定海】（${skill.guard.turns} 回合，受到伤害 -${Math.round((1-skill.guard.mul)*100)}%）。`); }
     if(skill.blackMoon){ A.blackMoon={turn:S.turn, fear:skill.blackMoon.fear, off:skill.blackMoon.off}; logLine(`　↳ ${A.name} 张开黑月——记录本回合受伤，回合结束反噬对手。`); }
     if(skill.randomBuff){ const _ks=['atk','spa','def','spd','spe']; for(let _n=0;_n<skill.randomBuff;_n++){ const _k=_ks[Math.floor(Math.random()*_ks.length)]; applyStat(A,_k,1); logLine(`　↳ ${A.name} 获得 ${SNAME[_k]} +1 级（随机增益）。`); } }
@@ -2623,7 +2625,7 @@ function doSkill(sideKey,side,other,mi,who){
       if(ramHit)ramHit.native=Math.max(0,ramHit.native-(D.turnCut||0));
       if(ramHit && D.backGuard?.turn===S.turn)ramHit.native=Math.round(ramHit.native*D.backGuard.mul);
       if(D.turnCut>0&&_dmg>0){ const _c=Math.min(D.turnCut,_dmg); _dmg-=_c; D.turnCut-=_c; logLine(`　↳ ${D.name} 架招「${D.turnCutName||''}」减免了 ${_c} 点伤害！`); }
-      if(D.backGuard&&D.backGuard.turn===S.turn&&_dmg>0){ const _o=_dmg; _dmg=Math.round(_dmg*D.backGuard.mul); if(_o-_dmg>0){ D.backGuard.used=true; logLine(`　↳ 🛡 <b>沉甲潜航</b>：${D.name} 抵挡了 ${_o-_dmg} 点后手伤害。`); } }
+      if(D.backGuard&&D.backGuard.turn===S.turn&&_dmg>0){ const _o=_dmg; _dmg=Math.round(_dmg*D.backGuard.mul); if(_o-_dmg>0){ D.backGuard.used=true; logLine(`　↳ 🛡 <b>${D.backGuard.name}</b>：${D.name} 抵挡了 ${_o-_dmg} 点后手伤害。`); } }
       if(!nightCast?.pierce&&(!nightCast||!_weatherDodged)&&skill.corrodeShield&&D.shield>0){ const _cut=Math.max(1,Math.round(D.shield*skill.corrodeShield)); D.shield=Math.max(0,D.shield-_cut); if(D.shield<=0){D.shield=0;D.shieldT=0;} logLine(`　↳ 🧪 ${A.name} 腐蚀了 ${D.name} 的 ${_cut} 点护盾。`); }
       if(skill.consumeArmor){ const _an=A.armor||0; if(_an>0){ A.armor=0; logLine(`　↳ ⚙️ ${A.name} 消耗 ${_an} 层装甲。`); if(!nightCast?.pierce&&(!nightCast||!_weatherDodged)&&skill.breakShieldAt&&_an>=skill.breakShieldAt&&D.shield>0){ D.shield=0; D.shieldT=0; logLine(`　↳ 💥 装甲过载震碎了 ${D.name} 的护盾！`); } } }
       _dmg=capDmg(D,_dmg,ramHit); D._lastHitDmg=_dmg; D.hp=Math.max(0,D.hp-_dmg);
@@ -2887,7 +2889,7 @@ function endTurn(){
   resolveFields();
   resolveLeimark();
   resolveWeather();
-  [S.me,S.foe].forEach(function(sd){ sd.team.forEach(function(p){ if(!p) return; if(p.clearMindT>0) p.clearMindT--; if(p.status&&p.status.fear>0) p.status.fear--; if(p.healBlock>0) p.healBlock--; if(p.backGuard&&p.backGuard.turn===S.turn){ if(p.backGuard.used){ const _pct=(typeof p.backGuard.heal==='number'&&isFinite(p.backGuard.heal))?p.backGuard.heal:0; let _p0=p.hp,_h=0; if(_pct>0){ _h=Math.round(p.maxhp*_pct*healMul(p)); p.hp=Math.min(p.maxhp,p.hp+_h); } const _mcp=p.def&&p.def.passive&&p.def.passive.mechCharge; let _ch=0; if(_mcp&&(p.charge||0)<_mcp.max){ p.charge=(p.charge||0)+1; _ch=1; } if(_h>0||_ch>0){ logLine(`　↳ 🛡 <b>沉甲潜航</b> 成功抵挡：${p.name}${_h>0?(' 回复 '+(p.hp-_p0)+' 生命'):''}${_ch?' 获得 1 层充能':''}。`); } else { logLine(`　↳ 🛡 <b>沉甲潜航</b> 成功抵挡了伤害。`); } } delete p.backGuard; } }); });   // 清醒/恐惧/治疗削弱/沉甲潜航 回合结算
+  [S.me,S.foe].forEach(function(sd){ sd.team.forEach(function(p){ if(!p) return; if(p.clearMindT>0) p.clearMindT--; if(p.status&&p.status.fear>0) p.status.fear--; if(p.healBlock>0) p.healBlock--; if(p.backGuard&&p.backGuard.turn===S.turn){ if(p.backGuard.used){ const _pct=(typeof p.backGuard.heal==='number'&&isFinite(p.backGuard.heal))?p.backGuard.heal:0; let _p0=p.hp,_h=0; if(_pct>0){ _h=Math.round(p.maxhp*_pct*healMul(p)); p.hp=Math.min(p.maxhp,p.hp+_h); } const _mcp=p.def&&p.def.passive&&p.def.passive.mechCharge; let _ch=0; if(_mcp&&(p.charge||0)<_mcp.max){ p.charge=(p.charge||0)+1; _ch=1; } if(_h>0||_ch>0){ logLine(`　↳ 🛡 <b>${p.backGuard.name}</b> 成功抵挡：${p.name}${_h>0?(' 回复 '+(p.hp-_p0)+' 生命'):''}${_ch?' 获得 1 层充能':''}。`); } else { logLine(`　↳ 🛡 <b>${p.backGuard.name}</b> 成功抵挡了伤害。`); } } delete p.backGuard; } }); });   // 清醒/恐惧/治疗削弱/沉甲潜航 回合结算
   if(S.tower) TrialTower.heal();
   WeatherStoat.endRound();
   NightMarket.endRound();
@@ -3871,9 +3873,9 @@ function renderBattle(){
   $('#app').innerHTML=`
     <div class="battle${S.tower?' tower-battle':''}">
       <div class="bars">
-        ${barsHTML('me',S.me,'你')}
+        ${barsHTML('me',S.me,S.farmEncounter?'农田看守':'你')}
         <div class="battle-center" style="display:flex;flex-direction:column;align-items:center;gap:3px"><div class="vsbadge">VS</div><div class="roundhint">${S.cup ? S.cup.label + '<br>' : ''}第 ${S.turn} 回合</div>${weatherChipHTML()}<div class="turnbanner ${S.banner==='对手回合'?'foe':''}">${S.banner||''}</div><button id="psvbtn" class="pbtn">📖 双方被动</button></div>
-        ${barsHTML('foe',S.foe,S.cup?.opponent || (S.tower?'试炼首领':'对手 · '+aiStyleName(S.foe)))}
+        ${barsHTML('foe',S.foe,S.farmEncounter?'野生灵宠':S.cup?.opponent || (S.tower?'试炼首领':'对手 · '+aiStyleName(S.foe)))}
       </div>
       <div class="stage" id="stage">
         ${petHTML('me',S.me)}
@@ -4740,7 +4742,7 @@ const RANK_BP_RATINGS={
   jianlingningmao:rankRating(3, 2, 4, 2, 3, '探咒铃读中变化招能追加伤害并多削 PP，对手直接强攻时较难获益。'),
   jiefengdaiwu:rankRating(4, 2, 3, 3, 5, '跨半血并在同回合打伤对手才有疾逸，交接时可让核心免费用第一招。'),
   guimingxingyao:rankRating(5,3,5,5,2,'反复入场永久成长，三星贯潮逐段吃威力，断湾摆尾惩罚对手换人。'),
-  liucaihaitu:rankRating(4, 3, 3, 3, 4, '交替出招攒改写资格，换下可回满接替者首个攻击技的 PP，但属性会随机改变。')
+  liucaihaitu:rankRating(4, 3, 3, 3, 4, '调色完成后换下，使接替者所有威力技能分别随机变更属性，并回满其中第一招的 PP。')
 };
 // 新宠在赛季评定前暂按中档计费，详情明确标注暂定。
 const RANK_BP_PROVISIONAL={cost:2};
@@ -4818,7 +4820,7 @@ PETS.push({id:'shiyin',name:'蚀影千足',type:['虫','毒'],emoji:'🐛',art:'
   {name:'蜕壳回生',star:1,cat:'变化',power:0,spd:12,pp:4,type:'虫',heal:0.22,cleanse:true,benchDotBuff:{k:'atk',lv:1},desc:'专属 · 先手+4 · 回复22%生命并净化自身负面；若对手场下有带DoT的宠，自身物攻+1级'}
 ]});
 PETS.push({id:'zushu',name:'青岚祖树',type:['草'],emoji:'🌳',art:'zushu',passive:{grassCore:{count:3,levels:8,dr:0.4,dmg:0.25}},base:{hp:130,atk:25,def:95,spa:100,spd:105,spe:62},own:[
-  {name:'根深叶茂',star:1,cat:'变化',power:0,pp:5,spd:12,type:'草',healAll:0.07,desc:'专属 · 先手+4 · 己方全队回复7%生命'},
+  {name:'根深叶茂',star:1,cat:'变化',power:0,pp:5,spd:12,type:'草',healAll:0.07,heal:0.25,desc:'专属 · 先手+4 · 己方全体存活灵宠各回复自身最大生命的7%，使用者额外回复自身最大生命的25%'},
   {name:'青岚回响',star:1,cat:'变化',power:0,pp:3,spd:9,type:'草',ppTeam:{active:2,bench:1},desc:'专属 · 先手+1 · 场上宠物回复2点PP（两个不同技能各1点，不含本技能）；场下每只存活草系各1点PP'},
   {name:'寄生汲取',star:1,cat:'变化',power:0,pp:4,type:'草',spreadDrainPP:{skills:2,each:1},drainBonusIfDotNeg:1,desc:'专属 · 随机删除对手2个技能各1点PP；对手带DoT/负面时额外再删1点'},
   {name:'万木归宗',star:1,cat:'魔法',power:80,pp:3,type:'草',grassScale:{perGrass:15,maxGrass:45,perBuff:5,maxBuff:40},desc:'专属 · 80威力草系魔法；每有1只存活草系+15威力（最多+45），所有草系每1级正面强化+5威力（最多+40）'}
@@ -5862,6 +5864,7 @@ function bindFileInput(){ const fi=$('#fileinput'); if(!fi)return;
 
 /* ============================================================ 结算 */
 function showResult(win,why){
+  if(S?.farmEncounter)return farmFinishDuel(win);
   homeRecordFurnitureResult(S,win);
   try{BGM.finish();}catch(e){} clearCd(); try{ win?SFX.win():SFX.lose(); }catch(e){}
   if(S?.tower){ TrialTower.result(win); return; }
@@ -5977,7 +5980,20 @@ body:has(.battle) #homebtn{display:none}
   #homeOverlay .mf-home-tools .home-tabs:has([data-tab="pets"]){display:grid!important;grid-template-columns:1fr 1fr}
 }
 
-.home-tabs{display:flex;gap:8px;margin:14px 0}
+.home-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#homeOverlay .home-album{flex:1;min-height:0;padding:clamp(12px,2.5vw,24px);overflow:auto;overscroll-behavior:contain;border:1px solid #6c624b;border-radius:14px;background:#1e252b;color:#efece3}
+.home-album header,.album-set summary{display:flex;align-items:center;gap:12px}
+.home-album header{justify-content:space-between;color:#e8d3a4}
+.home-album h2,.home-album h3{margin:0}.home-album h2{font-size:21px}.home-album h3{margin-top:16px;font-size:15px}
+.home-album dl,.album-sets{display:grid;gap:8px}.home-album dl{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));margin:8px 0}
+.home-album dl div{padding:8px 12px;background:#293237;border-radius:8px}.home-album dt,.home-album p,.album-set small{font-size:12px;color:#c0c9c9}.home-album dd{margin:4px 0 0;font-size:20px;color:#ffdea1}
+.album-sets{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:start}
+.album-set{border:1px solid #4b5558;border-radius:9px;background:#242d32;overflow:hidden}
+.album-set summary{padding:8px;cursor:pointer;list-style:none}.album-set summary::-webkit-details-marker{display:none}
+.album-set summary img{width:48px;height:48px;object-fit:cover;border-radius:5px}.album-set summary b{margin-left:auto;text-align:right;white-space:nowrap;color:#edcf8c}.album-set summary small{display:block;margin-top:3px}
+.album-set summary::after{content:'▾';color:#d7caa9}.album-set[open] summary::after{content:'▴'}
+.album-set ul{list-style:none;margin:0;padding:0 12px 8px}.album-set li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #424b4d;font-size:13px}.album-set .obtained small{color:#a7d7b2}
+
 .home-tabs button{padding:8px 16px;border-radius:10px;border:1px solid #3b4b63;background:#1a2332;color:#c9d6ea;cursor:pointer}
 .home-tabs button.on{background:#3a2c1e;border-color:#ffd77a;color:#ffd77a}
 .home-set{display:flex;align-items:center;gap:12px;background:#1a2332;border:1px solid #3b4b63;border-radius:14px;padding:12px;margin-bottom:12px}
@@ -6501,6 +6517,29 @@ button.finish-option{display:grid;grid-template-columns:34px 1fr;column-gap:7px;
 .home-scene button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .home-scene-backdrop{position:absolute;inset:0;z-index:1;background:#11191420}
 .home-scene-sheet{position:absolute;z-index:2;top:calc(var(--edge-t) + 50px);right:var(--edge-r);width:min(350px,calc(100% - var(--edge-l) - var(--edge-r)));max-height:calc(100% - var(--edge-t) - var(--edge-b) - 50px);box-sizing:border-box;padding:12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid #aba78c80;border-radius:15px;background:#1b2427fa;box-shadow:0 10px 32px #0007}
+.farm-watch-dock{position:absolute;z-index:3;left:var(--edge-l);bottom:var(--edge-b);display:flex;align-items:center;gap:6px;color:#f7f2dc}
+#farm-weather-now{padding:7px 11px;background:#24382eeb;border:1px solid #acb99970;border-radius:12px;font-size:13px;font-weight:600}
+#homeOverlay .farm-watch-dock [data-scene-toggle]{background:#283d31f5}
+#homeOverlay .farm-watch-dock.has-visitor [data-scene-toggle]{background:#514328;border-color:#e9c979;color:#ffedb9}
+#scene-panel-watch{top:auto;right:auto;left:var(--edge-l);bottom:calc(var(--edge-b) + 51px);max-height:calc(100% - var(--edge-b) - var(--edge-t) - 105px)}
+#scene-panel-watch header,#scene-panel-watch li,.farm-watch-pick{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#scene-panel-watch h3{margin:0;color:#f4ebcd;font-size:17px}
+#scene-panel-watch small,#scene-panel-watch p,#scene-panel-watch summary{font-size:13px;line-height:1.5}
+#scene-panel-watch small,#scene-panel-watch p{color:#c7d1c0}
+#scene-panel-watch .farm-watch-name{color:#edebd5;font-weight:650;margin:12px 0 6px}
+#scene-panel-watch .farm-watch-state{margin:0;color:#e2c98f}
+.farm-watch-pick select{min-width:0;flex:1;padding:6px;background:#263b32;color:#f0edd8;border:1px solid #728475;border-radius:8px;font:inherit;min-height:40px}
+#scene-panel-watch details{border-top:1px solid #72847566;padding-top:8px;margin-top:9px}
+#scene-panel-watch summary{cursor:pointer;color:#d9dcca}
+#scene-panel-watch ul{list-style:none;padding:0;margin:5px 0;font-size:13px}
+#scene-panel-watch li{padding:3px 0}
+#scene-panel-watch li b{font-variant-numeric:tabular-nums;color:#d8c88d}
+[data-farm-wild]{cursor:pointer;touch-action:manipulation}
+[data-farm-wild]:focus-visible .farm-wild-hit{stroke:#eed48c;stroke-width:2;stroke-dasharray:5 4}
+
+#farm-weather-sky .farm-rain-strokes{animation:farm-rain-fall 1s linear infinite}
+@keyframes farm-rain-fall{from{transform:translate(0,-15px)}to{transform:translate(-5px,0);opacity:.12}}
+@media(prefers-reduced-motion:reduce){#farm-weather-sky .farm-rain-strokes{animation:none}}
 .home-scene-sheet[data-scene-panel="nav"]{left:var(--edge-l);right:auto}
 #homeOverlay .home-scene-sheet .home-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px!important}
 #homeOverlay .home-scene-sheet .home-top{gap:8px;align-items:center}
@@ -6564,13 +6603,13 @@ const HOME_COLLECTIONS = {
   saltbread:{name:'海盐面包房',quality:'blue',randomOnly:true},
   greenplot:{name:'青禾花圃',quality:'blue',randomOnly:true},
   pineink:{name:'松墨书坊',quality:'blue',randomOnly:true},
-  starcourt:{name:'星穹夜庭',quality:'premium',rankPoints:2000,
+  starcourt:{name:'星穹夜庭',quality:'premium',perks:{sale:5,season:5},rankPoints:2000,
     prices:{pavilion:1000,screen:250,armillary:600,bed:250,scope:150,lamp:50,table:150,wall:400,floor:500}},
-  astralray: {name:'归溟星汐', quality:'premium', imprint:{pet:'guimingxingyao',wins:5,unlockFlag:'astralrayRedeemed'}},
-  wangui:{name:'桂影双栖',quality:'premium',imprint:{pet:'wangui',wins:5,unlockFlag:'wanguiRedeemed'}},
-  bamboo:{name:'万篁听锋',quality:'premium',imprint:{pet:'bamboo',knockouts:3,unlockFlag:'bambooImprintUnlocked'}},
-  jellysea:{name:'湛蓝之海',quality:'premium',imprint:{pet:'mingdeng',entries:11,damage:1500,unlockFlag:'jellyseaUnlocked'}},
-  snowfox:{name:'雪渡灯庐',quality:'premium',imprint:{pet:'fox',wins:5,teamWin:true,unlockFlag:'snowfoxRedeemed'}},
+  astralray: {name:'归溟星汐', quality:'premium', perks:{harvest:10},imprint:{pet:'guimingxingyao',wins:5,unlockFlag:'astralrayRedeemed'}},
+  wangui:{name:'桂影双栖',quality:'premium',perks:{growth:5,harvest:5},imprint:{pet:'wangui',wins:5,unlockFlag:'wanguiRedeemed'}},
+  bamboo:{name:'万篁听锋',quality:'premium',perks:{growth:10},imprint:{pet:'bamboo',knockouts:3,unlockFlag:'bambooImprintUnlocked'}},
+  jellysea:{name:'湛蓝之海',quality:'premium',perks:{sale:10},imprint:{pet:'mingdeng',entries:11,damage:1500,unlockFlag:'jellyseaUnlocked'}},
+  snowfox:{name:'雪渡灯庐',quality:'premium',perks:{season:10},imprint:{pet:'fox',wins:5,teamWin:true,unlockFlag:'snowfoxRedeemed'}},
   willow: {name:'溪畔柳编', quality:'blue'},
   kiln: {name:'柿火陶坊', quality:'blue'},
   indigo: {name:'蓝染织间', quality:'blue'},
@@ -6615,7 +6654,7 @@ let homeShopShelf='index';
 let homePickTurn = 0;
 const HOME_LAKE_ART={"exterior":"media/fc2c90d194460b4bacba78e4.webp","left":"media/cda782a7bc4d4e6e0d800f14.webp","right":"media/fcf0a73d113e8897b1d6616a.webp"};
 const HOME_LAKE_PLASTER='media/ee0c24bb57f63d60dd0c1be6.jpg';
-const HOME_LAKE_COST=750, HOME_LAKE_ROOM_COST=1000, HOME_LAKE_ROOM_LIMIT=4;
+const HOME_LAKE_COST=750, HOME_LAKE_ROOM_COST=1000, HOME_LAKE_ROOM_LIMIT=10, HOME_LAKE_GIFT_WALLS=4;
 const HOME_LAKE_WALL='king/moonbay_wall';
 HOME_FINISHES[HOME_LAKE_WALL]={name:'月湾湖景',kind:'wall',src:HOME_LAKE_ART.right,giftOnly:true};
 function homeInLakeHouse(){return HOME?.residence==='lake' && !!HOME.lakeHouse;}
@@ -6623,7 +6662,7 @@ function homeRoomSide(){return homeInLakeHouse()?14:10;}
 function homeLakeRooms(){return HOME.lakeHouse?[HOME.lakeHouse,...(HOME.lakeHouse.extraRooms||[])]:[];}
 function homeRoomKey(){return homeInLakeHouse()?(HOME.lakeHouse.activeRoom||0)+1:0;}
 function homeRoomLayout(){return homeInLakeHouse()?homeLakeRooms()[homeRoomKey()-1]:HOME;}
-function homeLakeRoomName(index){return ['一号房','二号房','三号房','四号房'][index];}
+function homeLakeRoomName(index){return '一二三四五六七八九十'[index]+'号房';}
 function homePrepareLakeHouse(){
   const house=HOME.lakeHouse;
   if(!house)return;
@@ -6631,7 +6670,7 @@ function homePrepareLakeHouse(){
   if(!Number.isInteger(house.activeRoom)||house.activeRoom<0||house.activeRoom>house.extraRooms.length)house.activeRoom=0;
   if(!house.wallGiftGranted){
     const taken=new Set(HOME.owned);
-    for(let i=homeOwnedCount(HOME_LAKE_WALL);i<HOME_LAKE_ROOM_LIMIT;i++){
+    for(let i=homeOwnedCount(HOME_LAKE_WALL);i<HOME_LAKE_GIFT_WALLS;i++){
       const id=homeNewCopyId(HOME_LAKE_WALL,taken);taken.add(id);HOME.owned.push(id);
     }
     house.wallGiftGranted=true;
@@ -6668,7 +6707,7 @@ function homeLakeRoomButtons(shop){
 }
 function homeHousingHTML(){
   const owned=!!HOME.lakeHouse,eligible=homeLakeQualified();
-  const note=owned?'已开放 '+homeLakeRooms().length+' / '+HOME_LAKE_ROOM_LIMIT+' 间 · 每间单独布置。':'含一号房及「月湾湖景」墙纸 ×4。其余三间各需 '+HOME_LAKE_ROOM_COST+' 王者币。';
+  const note=owned?'已开放 '+homeLakeRooms().length+' / '+HOME_LAKE_ROOM_LIMIT+' 间 · 每间单独布置。':'含一号房及「月湾湖景」墙纸 ×'+HOME_LAKE_GIFT_WALLS+'。最多 '+HOME_LAKE_ROOM_LIMIT+' 间，扩建每间需 '+HOME_LAKE_ROOM_COST+' 王者币。';
   const button=owned?homeLakeRoomButtons(true):'<button data-residence="buy" '+(eligible&&HOME.kingCoins>=HOME_LAKE_COST?'':'disabled')+'>购买并入住 · '+HOME_LAKE_COST+' 王者币</button>';
   const unlock=owned?'':!eligible?'排位曾达到王者后解锁购买。':HOME.kingCoins<HOME_LAKE_COST?'还差 '+(HOME_LAKE_COST-HOME.kingCoins)+' 王者币。':'';
   return '<section class="home-house-shop"><div class="home-house-art"><img src="'+HOME_LAKE_ART.exterior+'" alt="青瓦木廊与落地花窗的湖畔长屋"></div>'+
@@ -7188,6 +7227,50 @@ function homeSeparateLegacyCopies(home){
   }
 }
 
+const HOME_PERK_NAMES={
+  growth:'作物成熟速度',harvest:'作物收成量',sale:'卖出收成所得代币',season:'限定作物采收代币'
+};
+const HOME_PREMIUM_ITEMS=Object.fromEntries(Object.entries(HOME_COLLECTIONS)
+  .filter(([,set])=>set.quality==='premium')
+  .map(([sid])=>[sid,[...Object.keys(HOME_FURNITURE),...Object.keys(HOME_FINISHES)]
+    .filter(id=>homeParts(id).sid===sid && !homeGoods(id).giftOnly)]));
+
+function homePerkPercent(key){
+  return (HOME?.collectionBook?.complete||[]).reduce((n,id)=>n+(HOME_COLLECTIONS[id]?.perks?.[key]||0),0);
+}
+function homeRecordCollection(purchase){
+  const oldGrowth=homePerkPercent('growth');
+  let book=HOME.collectionBook;
+  if(!book){
+    // Old wallets kept owned copies, including placed pieces, but no purchase ledger.
+    const existing=new Set(HOME.owned.map(homeCatalogKey));
+    book=HOME.collectionBook={pieces:Object.values(HOME_PREMIUM_ITEMS).flat().filter(id=>existing.has(id)),complete:[]};
+  }else if(!purchase || !HOME_PREMIUM_ITEMS[homeParts(purchase).sid]?.includes(purchase) || book.pieces.includes(purchase)){
+    return [];
+  }
+  if(purchase && !book.pieces.includes(purchase) && HOME_PREMIUM_ITEMS[homeParts(purchase).sid]?.includes(purchase))book.pieces.push(purchase);
+  const owned=new Set(book.pieces);
+  const gained=Object.keys(HOME_PREMIUM_ITEMS).filter(id=>!book.complete.includes(id) &&
+    HOME_PREMIUM_ITEMS[id].length && HOME_PREMIUM_ITEMS[id].every(item=>owned.has(item)));
+  book.complete.push(...gained);
+  const newGrowth=homePerkPercent('growth');
+  if(oldGrowth!==newGrowth){
+    // Preserve progress already earned at the old speed, including time spent offline.
+    const clock=farmGrowthClock(Date.now());
+    for(const plant of Object.values(HOME.crops)){
+      if(Number.isFinite(plant?.farmClockStart))plant.farmClockStart=clock-(clock-plant.farmClockStart)*(100+oldGrowth)/(100+newGrowth);
+    }
+  }
+  return gained;
+}
+function homeFarmAmount(base,perk,bucket,commit=false){
+  const percent=homePerkPercent(perk);
+  if(!percent)return base;
+  const key=perk+'/'+bucket;
+  const points=base*percent+(HOME.farmBonusRemainders?.[key]||0);
+  if(commit)(HOME.farmBonusRemainders??={})[key]=points%100;
+  return base+Math.floor(points/100);
+}
 function homeQuality(id){return HOME_COLLECTIONS[homeParts(homeCatalogKey(id)).sid].quality;}
 function homeAllKeys(){return Object.keys(HOME_FURNITURE);}
 function homeGoods(id){return homeItem(id)||HOME_FINISHES[id];}
@@ -7341,10 +7424,287 @@ const FARM_CROPS={
   yunrongmian:{"name":"云绒棉","min":24,"unit":38,"gain":120,"heights":[15.7,40.0,50.1,60.3],"ar":[1.6628,0.9589,0.9672,1.0212],"art":["media/b9a335ee28807c35f0b46592.webp","media/d0f27058b5958042ffa338a3.webp","media/b81ce91ef5b00859b972fa20.webp","media/1a59ac2a3f5deb97a36a99f2.webp"]},
   jiye:{name:'寂夜浮光',cost:5,min:30,gain:12,coin:'masterCoins',season:1,retired:true,limited:'S1 · 已绝版',unit:5,seedP:5,seedN:1,ar:[0.89, 0.737, 0.733, 0.747],art:["media/fd8aad658f9bd44df3c462b8.png", "media/120f84f077e18c454f1644a1.png", "media/63977b8d1c716c256a6c0c59.png", "media/aebcf6a22aebc53e66528ede.png"],emoji:['🌱','🌿','🪻','✴️']}
 };
+// Every hour contains all four quarter-hour conditions. Equal hourly totals let us
+// integrate and invert the growth clock directly even after a long offline interval.
+const FARM_WEATHER = [
+  {key:'sun',name:'暖阳',icon:'☀',pct:115,color:'#f4ce87'},
+  {key:'rain',name:'细雨',icon:'☂',pct:130,color:'#84b6cc'},
+  {key:'cloud',name:'多云',icon:'☁',pct:100,color:'#b7bbc1'},
+  {key:'frost',name:'薄霜',icon:'❄',pct:80,color:'#c0e1ec'}
+];
+const FARM_QUARTER=15*60000, FARM_HOUR=4*FARM_QUARTER;
+const FARM_HOUR_GROWTH=FARM_QUARTER*FARM_WEATHER.reduce((sum,w)=>sum+w.pct,0)/100;
+let farmForecastHour, farmForecastOrder;
+function farmForecast(hour){
+  if(hour===farmForecastHour)return farmForecastOrder;
+  const order=FARM_WEATHER.slice();
+  let seed=Math.imul(hour^0x6e6345,0x85ebca6b)>>>0;
+  for(let i=order.length-1;i>0;i--){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const j=Math.floor((seed/4294967296)*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  farmForecastHour=hour;farmForecastOrder=order;
+  return order;
+}
+function farmWeatherAt(t=Date.now()){
+  const hour=Math.floor(t/FARM_HOUR);
+  return farmForecast(hour)[Math.floor((t-hour*FARM_HOUR)/FARM_QUARTER)];
+}
+function farmGrowthClock(t){
+  const hour=Math.floor(t/FARM_HOUR),order=farmForecast(hour);
+  let left=t-hour*FARM_HOUR,work=hour*FARM_HOUR_GROWTH;
+  for(const w of order){
+    const used=Math.min(left,FARM_QUARTER);work+=used*w.pct/100;
+    left-=used;if(left<=0)break;
+  }
+  return work;
+}
+function farmClockTime(work){
+  const hour=Math.floor(work/FARM_HOUR_GROWTH),order=farmForecast(hour);
+  let left=work-hour*FARM_HOUR_GROWTH,t=hour*FARM_HOUR;
+  for(const w of order){
+    const size=FARM_QUARTER*w.pct/100;
+    if(left<=size)return t+left*100/w.pct;
+    t+=FARM_QUARTER;left-=size;
+  }
+  return t;
+}
+function farmMigrateGrowth(crops){
+  const now=Date.now(),clock=farmGrowthClock(now);
+  for(const plant of Object.values(crops)){
+    if(plant && FARM_CROPS[plant.t] && !Number.isFinite(plant.farmClockStart)){
+      plant.farmClockStart=clock-Math.max(0,now-(plant.growthStart??plant.t0??now));
+    }
+  }
+}
+function farmWeatherLabel(now){
+  const w=farmWeatherAt(now),delta=w.pct-100;
+  return w.icon+' '+w.name+' · 生长'+(delta===0?'正常':(delta>0?' +':' ')+delta+'%');
+}
+function farmWeatherSky(w){
+  const wash=(col,alpha)=>'<rect width="900" height="720" fill="'+col+'" opacity="'+alpha+'"/>';
+  if(w.key==='rain'){
+    return wash('#344d6a',.21)+'<defs><pattern id="farm-drizzle" patternUnits="userSpaceOnUse" width="125" height="80"><g class="farm-rain-strokes" fill="none" stroke="#e3eff4" stroke-linecap="round" opacity=".42"><path d="M34 -8l-2 6m57 8-2 5M18 37l-3 8m83-13-2 5m-57 32-3 7 M10 79l-2 6" stroke-width="1.45"/></g></pattern></defs><rect width="900" height="720" fill="url(#farm-drizzle)"/>';
+  }
+  if(w.key==='cloud')return wash('#626d81',.16);
+  if(w.key==='frost'){
+    return wash('#c9e0ed',.14)+'<defs><linearGradient id="farm-rime" x2="0" y2="1"><stop offset=".43" stop-color="#d6edef" stop-opacity="0"/><stop offset=".84" stop-color="#d6edef" stop-opacity=".19"/><stop offset="1" stop-color="#d6edef" stop-opacity=".32"/></linearGradient></defs><rect width="900" height="720" fill="url(#farm-rime)"/>';
+  }
+  return wash(w.color,.085);
+}
+function farmUpdateWeather(now){
+  const w=farmWeatherAt(now),badge=document.getElementById('farm-weather-now');
+  if(badge)badge.textContent=farmWeatherLabel(now);
+  const sky=document.getElementById('farm-weather-sky');
+  if(sky && sky.dataset.weather!==w.key){sky.innerHTML=farmWeatherSky(w);sky.dataset.weather=w.key;}
+  const ends=new Date((Math.floor(now/FARM_QUARTER)+1)*FARM_QUARTER);
+  const next=document.getElementById('farm-weather-next');
+  if(next)next.textContent='下次天气更新 '+[ends.getHours(),ends.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':');
+}
+
+const FARM_VISIT_CHANCE=.05;
+const FARM_LOOT=[
+  {coin:'commonCoins',name:'普通代币',weight:40},
+  {coin:'kingCoins',name:'王者币',weight:18},
+  {coin:'masterCoins',name:'大师币',weight:7},
+  {coin:'tCoins',name:'系别币',weight:35}
+];
+const FARM_PRIZE_MIN=200,FARM_PRIZE_MAX=1500;
+function farmPrize(roll,quantityRoll){
+  let upper=0;
+  const amount=FARM_PRIZE_MIN+Math.floor(quantityRoll*(FARM_PRIZE_MAX-FARM_PRIZE_MIN+1));
+  for(const prize of FARM_LOOT){upper+=prize.weight;if(roll<upper/100)return {...prize,amount};}
+  return {...FARM_LOOT[FARM_LOOT.length-1],amount};
+}
+function farmFindVisitor(count){
+  if(count<1 || HOME.farmEncounter || !PETS.length)return false;
+  // Probability of at least one success across precisely the planted plots.
+  if(1-Math.random()<=Math.pow(1-FARM_VISIT_CHANCE,count))return false;
+  const pet=PETS[Math.floor(Math.random()*PETS.length)];
+  const id=Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(16).padStart(8,'0')).join('');
+  HOME.farmEncounter={id,at:Date.now(),wild:pet.id,guard:HOME.farmGuard||null};
+  return true;
+}
+function farmSetGuard(id){
+  return homeCropWrite(()=>{
+    if(!homeLoad())return;
+    const encounter=HOME.farmEncounter;
+    if(encounter?.guard){homeRender();homeToast('已经发现野生灵宠，本场结束后可更换看守。');return;}
+    if(!PETS.some(p=>p.id===id))return;
+    HOME.farmGuard=id;
+    if(encounter)encounter.guard=id;
+    if(homeSave()){homeOpenPanel='';homeRender();}
+  });
+}
+function farmPetAtFence(id,x,y,size){
+  const pet=PETS.find(p=>p.id===id);if(!pet)return '';
+  const art=artOf(pet)?.idle;
+  return '<g transform="translate('+x+' '+y+')" aria-hidden="true" pointer-events="none"><ellipse cy="-2" rx="'+size*.23+'" ry="5" fill="#192219" opacity=".20"/>'+
+    (art?'<image href="'+art+'" x="'+(-size/2)+'" y="'+(-size)+'" width="'+size+'" height="'+size+'" preserveAspectRatio="xMidYMax meet"/>':'<text text-anchor="middle" y="-4" font-size="'+(size*.6)+'">'+pet.emoji+'</text>')+'</g>';
+}
+function farmWatchDock(){
+  const e=HOME.farmEncounter;
+  const label=e?'发现野生灵宠':'农田看守';
+  return '<div class="farm-watch-dock'+(e?' has-visitor':'')+'"><span id="farm-weather-now">'+farmWeatherLabel(Date.now())+'</span>'+homeSceneToggle('watch',label)+'</div>';
+}
+function farmWatchPanel(){
+  const e=HOME.farmEncounter,guard=PETS.find(p=>p.id===(e?.guard||HOME.farmGuard)),wild=e&&PETS.find(p=>p.id===e.wild);
+  const picker=e?.guard?'<p class="farm-watch-state">本场看守已锁定</p>':
+    '<div class="farm-watch-pick"><select id="farm-guard-choice" aria-label="选择农田看守"><option value="">选择灵宠</option>'+
+    PETS.map(p=>'<option value="'+p.id+'"'+(p.id===guard?.id?' selected':'')+'>'+p.name+' · '+typeName(p.type)+'</option>').join('')+
+    '</select><button type="button" id="farm-assign" disabled>派驻</button></div>';
+  const desc=e?(e.guard?'点击田里的野生'+wild.name+'，开始 1 对 1。':'野生'+wild.name+'正在田里游走。派驻看守后，点它出战。'):'每格播种有 '+Math.round(FARM_VISIT_CHANCE*100)+'% 概率引来一只野生灵宠。';
+  return '<header><h3>农田看守</h3><small id="farm-weather-next"></small></header><p class="farm-watch-name">'+(guard?'值守 · '+guard.name:'尚未派驻')+'</p>'+picker+
+    '<p>'+desc+'</p>'+
+    '<details><summary>胜利掉落</summary><p>每次抽一种代币，数量在 '+FARM_PRIZE_MIN+'～'+FARM_PRIZE_MAX+' 枚之间等概率随机。</p><ul>'+FARM_LOOT.map(p=>'<li><span>'+p.name+'</span><b>'+p.weight+'%</b></li>').join('')+'</ul></details>';
+}
+function farmBindWatch(ov){
+  farmBindWild(ov);
+  const choice=ov.querySelector('#farm-guard-choice'),assign=ov.querySelector('#farm-assign');
+  if(choice){choice.onchange=()=>{assign.disabled=!choice.value||choice.value===HOME.farmGuard};assign.onclick=()=>farmSetGuard(choice.value);}
+
+}
+window.addEventListener('storage',event=>{
+  if(event.key!==homeSlot?.key || !document.querySelector('#homeOverlay .farm-scene') || !event.newValue)return;
+  const next=homeParseSave(event.newValue);
+  if(next && (next.farmGuard!==HOME.farmGuard || next.farmEncounter?.id!==HOME.farmEncounter?.id || next.farmEncounter?.guard!==HOME.farmEncounter?.guard)){
+    if(homeLoad(false,false))homeRender();
+  }
+});
+let farmStarting=false, farmReleaseDuel=null;
+async function farmBeginDuel(id){
+  if(farmStarting||S?.farmEncounter&&!S.cancelled)return;
+  farmStarting=true;
+  async function enter(){
+    const started=await homeCropWrite(()=>{
+      if(!document.querySelector('#homeOverlay .farm-scene')||!homeLoad())return false;
+      const e=HOME.farmEncounter;
+      if(e?.id!==id||!e.guard){homeRender();return false;}
+      const mine=PETS.find(p=>p.id===e.guard),wild=PETS.find(p=>p.id===e.wild);
+      if(!mine||!wild)return false;
+      const config=pet=>({pet,build:allocForPet(pet),equips:defaultEquips(pet)});
+      const left=[config(mine)],right=[config(wild)];
+      HomeCompanion.stop();clearTimeout(homeFarmTimer);clearTimeout(homeShopTimer);
+      document.getElementById('homeOverlay').remove();
+      RANK.active=false;
+      try{startBattle(left,right,{farmEncounter:{...e}});}
+      catch(err){farmReturn();homeToast('对战未能启动，点击野生灵宠可重试。');return false;}
+      return true;
+    });
+    // Keep simultaneous tabs from playing two different outcomes for the same visit.
+    if(started && S?.farmEncounter?.id===id && !S.over)
+      await new Promise(resolve=>{farmReleaseDuel=resolve;});
+  }
+  try{
+    if(navigator.locks?.request)await navigator.locks.request('lc-farm-duel-'+id,{ifAvailable:true},lock=>lock?enter():homeToast('这场看守战已在另一个页面开始。'));
+    else await enter();
+  }finally{farmStarting=false;farmReleaseDuel=null;}
+}
+function farmReturn(){
+  cancelBattle();closeRoster();try{BGM.stop();}catch(e){}
+  S=null;document.querySelector('#app').replaceChildren();
+  document.getElementById('farm-duel-result')?.remove();
+  openHome('farm');
+}
+function farmFinishDuel(win,retreated=false){
+  const battle=S,e=battle?.farmEncounter;if(!e || battle.farmSettling)return;
+  battle.farmSettling=true;battle.over=true;
+  clearCd();try{BGM.finish();win?SFX.win():SFX.lose();}catch(err){}
+  let overlay=document.getElementById('farm-duel-result');
+  if(!overlay){overlay=document.createElement('div');overlay.id='farm-duel-result';overlay.className='overlay';document.body.appendChild(overlay);}
+  overlay.innerHTML='<div class="dialog"><h2>'+(win?'守卫胜利':retreated?'看守已撤回':'守卫落败')+'</h2><p class="farm-duel-note" role="status">正在结算…</p><button type="button" disabled>返回农田</button></div>';
+  const note=overlay.querySelector('p'),button=overlay.querySelector('button');
+  if(win)battle.farmPrize??=farmPrize(Math.random(),Math.random());
+  async function commit(){
+    button.disabled=true;
+    const saved=await homeCropWrite(()=>{
+      if(!homeLoad())return false;
+      if(HOME.farmEncounter?.id!==e.id || HOME.farmEncounter.guard!==e.guard){
+        note.textContent='这场遭遇已经结束。';return true;
+      }
+      delete HOME.farmEncounter;
+      if(win){const prize=battle.farmPrize;HOME[prize.coin]=(Number(HOME[prize.coin])||0)+prize.amount;}
+      if(!homeSave())return false;
+      note.textContent=win?'获得 '+battle.farmPrize.name+' ×'+battle.farmPrize.amount:'野生灵宠已离开。';
+      note.textContent+=' 现在可以更换看守。';return true;
+    });
+    button.disabled=false;
+    if(saved){
+      farmReleaseDuel?.();button.textContent='返回农田';button.onclick=farmReturn;
+    }else{note.textContent='结算未保存，请重试。';button.textContent='重试结算';button.onclick=commit;}
+  }
+  return commit();
+}
+
+function farmWildDrawing(){
+  const e=HOME.farmEncounter,pet=e&&PETS.find(p=>p.id===e.wild);if(!pet)return '';
+  const art=artOf(pet)?.idle;
+  return '<g data-farm-wild="'+e.id+'" role="button" tabindex="0" aria-label="野生'+pet.name+'，点击交战">'+
+    '<rect class="farm-wild-hit" x="-51" y="-91" width="102" height="106" rx="22" fill="transparent"/>'+
+    '<g pointer-events="none"><ellipse rx="21" ry="5" fill="#293021" opacity=".32"/><g class="farm-wild-art">'+
+    (art?'<image href="'+art+'" x="-41" y="-78" width="82" height="78" preserveAspectRatio="xMidYMax meet"/>':'<text text-anchor="middle" y="-4" font-size="49">'+pet.emoji+'</text>')+
+    '</g><g transform="translate(0 -83)"><rect x="-29" y="-14" width="58" height="18" rx="8" fill="#28392d" opacity=".95"/><text text-anchor="middle" font-size="13" fill="#fff0ba">野 生</text></g></g></g>';
+}
+function farmBindWild(ov){
+  const sprite=ov.querySelector('[data-farm-wild]');if(!sprite)return;
+  const e=HOME.farmEncounter,art=sprite.querySelector('.farm-wild-art');
+  const route=[[1.05,1.8],[1.75,5.7],[4.55,6.45],[6.85,5.2],[6.05,1.85],[3.45,1.15]].map(([a,b])=>homeFarmPoint(a,b));
+  const seed=parseInt(e.id.slice(0,8),16),period=44000+seed%10000;
+  const pet=PETS.find(p=>p.id===e.wild);
+  // Use the battle portrait's existing facing convention for both older and newer art.
+  const probe=document.createElement('div');probe.className='pet foe';probe.dataset.artkey=pet.art||'';
+  probe.style.cssText='visibility:hidden;pointer-events:none';probe.innerHTML='<div class="art"></div>';ov.append(probe);
+  const mirror=getComputedStyle(probe.firstChild).transform;
+  const facesRight=mirror!=='none'&&new DOMMatrix(mirror).a<0;probe.remove();
+  let held=false,previous=-100,dir=1;
+  function move(frame){
+    if(!sprite.isConnected)return;
+    if(!held && frame-previous>=32){
+      previous=frame;
+      const elapsed=(Date.now()-(e.at||0)+seed%period);
+      const k=((elapsed%period+period)%period)/period*route.length;
+      const i=Math.floor(k),u=k-i,v=1-u,mid=route[i],prev=route[(i+route.length-1)%route.length],next=route[(i+1)%route.length];
+      // Midpoints are shared by adjacent quadratic curves, with matching tangents.
+      const x=v*v*(prev.x+mid.x)/2+2*v*u*mid.x+u*u*(mid.x+next.x)/2;
+      const y=v*v*(prev.y+mid.y)/2+2*v*u*mid.y+u*u*(mid.y+next.y)/2;
+      const dx=v*(mid.x-prev.x)+u*(next.x-mid.x);
+      if(Math.abs(dx)>1)dir=(dx>0)===facesRight?1:-1;
+      sprite.setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+')');
+      art.setAttribute('transform','translate(0 '+(-Math.abs(Math.sin(elapsed/370))*1.6).toFixed(2)+') scale('+dir+' 1)');
+    }
+    requestAnimationFrame(move);
+  }
+  move(performance.now());
+  sprite.onpointerdown=ev=>{held=true;sprite.setPointerCapture(ev.pointerId)};
+  sprite.onlostpointercapture=()=>{held=false};
+  const challenge=()=>{
+    if(!e.guard){homeShowPanel(ov,'watch');ov.querySelector('#farm-guard-choice')?.focus();return;}
+    farmBeginDuel(e.id);
+  };
+  sprite.onclick=ev=>{ev.stopPropagation();challenge()};
+  sprite.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();challenge();}};
+}
+
 const FARM_SIDE=8;
 const FARM_PLOTS=Array.from({length:FARM_SIDE*FARM_SIDE},(_,n)=>Math.floor(n/FARM_SIDE)+'-'+n%FARM_SIDE);
 let FARM_SEED='wheat';
-function farmStage(c,now=Date.now()){ const d=FARM_CROPS[c.t]; if(!d) return 0; const el=(now-(c.t0||0))/60000; if(d.stageMinutes)return Math.max(0,Math.min(3,Math.floor(el/d.stageMinutes))); const p=Math.min(1,el/Math.max(1,d.min)); return p>=1?3:(p>=0.66?2:(p>=0.33?1:0)); }
+function farmAdjustedMinutes(minutes){return minutes*100/(100+homePerkPercent('growth'));}
+function farmTimeText(minutes){
+  const start=Date.now();
+  const seconds=Math.ceil((farmClockTime(farmGrowthClock(start)+farmAdjustedMinutes(minutes)*60000)-start)/1000);
+  return Math.floor(seconds/60)+' 分钟'+(seconds%60?' '+(seconds%60)+' 秒':'');
+}
+function farmStageTime(plant,stage){
+  const crop=FARM_CROPS[plant.t];
+  const minutes=crop.stageMinutes?stage*crop.stageMinutes:[0,.33,.66,1][stage]*crop.min;
+  return Math.ceil(farmClockTime(plant.farmClockStart+farmAdjustedMinutes(minutes)*60000));
+}
+function farmStage(c,now=Date.now()){
+  if(!FARM_CROPS[c.t])return 0;
+  for(let stage=3;stage>0;stage--)if(now>=farmStageTime(c,stage))return stage;
+  return 0;
+}
 function farmHarvestReady(c,now){return farmStage(c,now)>=(FARM_CROPS[c.t]?.harvestStage??2);}
 function homeFarmPoint(a,b){
   const q=HOME_FARM_QUAD,u=a/FARM_SIDE,v=b/FARM_SIDE;
@@ -7378,12 +7738,12 @@ function homeScheduleFarm(){
   if(!layer || document.hidden)return;
   farmUpdateBulkButtons();
   const now=Date.now();
-  let next=Infinity;
+  farmUpdateWeather(now);
+  let next=(Math.floor(now/FARM_QUARTER)+1)*FARM_QUARTER;
   for(const c of Object.values(homeCrops())){
     const d=FARM_CROPS[c.t], st=farmStage(c);
     if(!d||st>=3)continue;
-    const delay=d.stageMinutes?(st+1)*d.stageMinutes*60000:[.33,.66,1][st]*d.min*60000;
-    next=Math.min(next,Number(c.t0)+delay);
+    next=Math.min(next,farmStageTime(c,st+1));
   }
   if(Number.isFinite(next))homeFarmTimer=setTimeout(()=>{
     if(!layer.isConnected)return;
@@ -7594,6 +7954,7 @@ function homeLoad(allowNew=true, notify=true){
   if(!HOME.placed) HOME.placed={};
   if(!HOME.farm||typeof HOME.farm!=='object') HOME.farm={};
   if(!HOME.crops||typeof HOME.crops!=='object') HOME.crops={};
+  farmMigrateGrowth(HOME.crops);
   for(const coin of ['kingCoins','masterCoins','commonCoins','tCoins']){
     HOME[coin]=Number(HOME[coin])||0;
   }
@@ -7610,6 +7971,7 @@ function homeLoad(allowNew=true, notify=true){
     homeSeparateRugs(room);
     homeResizePlacedFurniture(room,room===HOME?10:14);
   }
+  homeRecordCollection();
   homePrepareFurnitureShop();
   homeRegisterRankUnlocks();
   if(!HOME.lakeHouseUnlocked && homeLakeQualified())HOME.lakeHouseUnlocked=true;
@@ -7887,7 +8249,11 @@ function homeBuy(id,shelf=homeShopShelf,version=homeOfferVersion(shelf)){
     if(HOME[q.coin]<item.price){homeRender();homeToast(q.cname+'不够，还差 '+(item.price-HOME[q.coin]));return;}
     HOME[q.coin]-=item.price;
     HOME.owned.push(homeNewCopyId(id,new Set(HOME.owned)));
-    if(homeSave()){homeRender();homeToast('已购入'+item.name+'，持有 '+homeOwnedCount(id)+'/'+item.limit);}
+    const completed=homeRecordCollection(id);
+    if(homeSave()){
+      homeRender();
+      homeToast(completed.length?'已集齐「'+set.name+'」，家园加成已生效':'已购入'+item.name+'，持有 '+homeOwnedCount(id)+'/'+item.limit);
+    }
   });
 }
 function homeRefresh(version=HOME.shopVersion){
@@ -8213,8 +8579,27 @@ const HomeCompanion=(()=>{
   return {eligible,levelOf,savedLevel,ownedIds,bonus,panel,hook,stop};
 })();
 
+function homeCollectionHTML(){
+  const book=HOME.collectionBook,owned=new Set(book.pieces);
+  const totals=Object.entries(HOME_PERK_NAMES).map(([key,name])=>
+    '<div><dt>'+name+'</dt><dd>+'+homePerkPercent(key)+'%</dd></div>').join('');
+  const cards=Object.entries(HOME_PREMIUM_ITEMS).map(([sid,items])=>{
+    const set=HOME_COLLECTIONS[sid],active=book.complete.includes(sid);
+    const count=items.filter(id=>owned.has(id)).length;
+    const perks=Object.entries(set.perks).map(([key,n])=>HOME_PERK_NAMES[key]+' +'+n+'%').join(' · ');
+    const pieces=items.map(id=>'<li class="'+(owned.has(id)?'obtained':'missing')+'"><span>'+homeGoods(id).name+'</span><small>'+
+      (owned.has(id)?'已购':'未购')+'</small></li>').join('');
+    const art=HOME_FINISHES[sid+'/wall']?.src;
+    return '<details class="album-set"><summary>'+(art?'<img alt="" loading="lazy" src="'+art+'">':'')+
+      '<span><strong>'+set.name+'</strong><small>'+perks+'</small></span><b>'+count+' / '+items.length+
+      '<small>'+(active?'已生效':'待集齐')+'</small></b></summary><ul>'+pieces+'</ul></details>';
+  }).join('');
+  return '<section class="home-album"><header><h2>臻品图鉴</h2><span>已集齐 '+book.complete.length+' / '+Object.keys(HOME_PREMIUM_ITEMS).length+' 套</span></header>'+
+    '<h3>常驻总加成</h3><dl>'+totals+'</dl><p>每款购入一件即计入，集齐后自动生效。不同套装的加成相加，不足一份的收益累计到账。</p>'+
+    '<div class="album-sets">'+cards+'</div></section>';
+}
 function homeTabHTML(){
-  return '<div class="home-tabs"><button data-tab="shop" class="'+(HOME_TAB==='shop'?'on':'')+'">商店目录</button><button data-tab="room" class="'+(HOME_TAB==='room'?'on':'')+'">🏠 我的房间</button><button data-tab="farm" class="'+(HOME_TAB==='farm'?'on':'')+'">🌾 农田</button><button data-tab="pets" class="'+(HOME_TAB==='pets'?'on':'')+'">家园灵宠</button></div>';
+  return '<div class="home-tabs"><button data-tab="shop" class="'+(HOME_TAB==='shop'?'on':'')+'">商店目录</button><button data-tab="room" class="'+(HOME_TAB==='room'?'on':'')+'">🏠 我的房间</button><button data-tab="farm" class="'+(HOME_TAB==='farm'?'on':'')+'">🌾 农田</button><button data-tab="pets" class="'+(HOME_TAB==='pets'?'on':'')+'">家园灵宠</button><button data-tab="album" class="'+(HOME_TAB==='album'?'on':'')+'">臻品图鉴</button></div>';
 }
 const HOME_STARCOURT_LAYOUT={'5-5-rug':'starcourt/rug','1-1':'starcourt/pavilion','0-5':'starcourt/screen','5-0':'starcourt/armillary','3-7':'starcourt/bed','8-1':'starcourt/scope','3-9':'starcourt/lamp','7-6':'starcourt/table'};
 function homeSuiteRoom(){
@@ -8892,7 +9277,9 @@ function homeRoomBG(pt,N,M,finishes=homeActiveFinishes()){
 }
 
 function homeFarmBG(){
-  return '<image href="'+HOME_FARM_BG+'" x="0" y="0" width="900" height="720" preserveAspectRatio="none"/>';
+  return '<image href="'+HOME_FARM_BG+'" x="0" y="0" width="900" height="720" preserveAspectRatio="none"/>'+
+    '<g id="farm-weather-sky" pointer-events="none" aria-hidden="true"></g>'+
+    farmPetAtFence(HOME.farmEncounter?.guard||HOME.farmGuard,222,380,72);
 }
 
 
@@ -8953,8 +9340,12 @@ function prepareSeedShelf(refresh=false){
 }
 function doubleHarvestHint(crop){
   const early=crop.harvestStage*crop.stageMinutes;
-  return '第 3 阶段（'+early+' 分钟）可收 1 份；第 4 阶段（'+crop.min+' 分钟）每株有 '+
-    Math.round(crop.fullDoubleChance*100)+'% 概率收 2 份。每份另得 '+crop.gain+' '+cropCurrency(crop).cname+'。';
+  return '第 3 阶段（'+farmTimeText(early)+'）基础收成 1 份，第 4 阶段（'+farmTimeText(crop.min)+'）每株有 '+
+    Math.round(crop.fullDoubleChance*100)+'% 概率基础收成翻倍。每份基础奖励 '+crop.gain+' '+cropCurrency(crop).cname+'。';
+}
+function windbellTimeHint(){
+  const crop=FARM_CROPS.juanyunling;
+  return '现在播种预计 '+farmTimeText(crop.stageMinutes)+' 进入下一阶段，'+farmTimeText(crop.min)+' 开花。每份基础奖励 '+crop.gain+' 大师币。';
 }
 function seedArtHTML(d,big){
   if(d.art) return '<img class="seed-art'+(big?' big':'')+'" src="'+d.art[3]+'" alt="">';
@@ -9004,7 +9395,8 @@ function sellFarmItem(id,quantity,seed){
     if(!crop || !!crop.season!==seed || !Number.isInteger(quantity) || quantity<1 || quantity>99)return;
     const have=seed?seedCount(id):homeHarvestCount(HOME,id);
     if(quantity>have){homeToast('库存已变化，剩余 '+have+' 份，请重新选择');return;}
-    const {coin,cname}=cropCurrency(crop),gain=quantity*(seed?seedUnit(crop):crop.gain);
+    const {coin,cname}=cropCurrency(crop);
+    const gain=seed?quantity*seedUnit(crop):homeFarmAmount(quantity*crop.gain,'sale',coin,true);
     if(seed)addSeeds(id,-quantity);else HOME.harvest[id]=have-quantity;
     HOME[coin]+=gain;
     if(!HOME.dex[id])HOME.dex[id]={harv:0};
@@ -9039,7 +9431,7 @@ function openSeedMarket(buy){
     const {cname:coin}=cropCurrency(crop);
     const tag=crop.limited?' <span class="seed-tag">'+crop.limited+(crop.retired?'':' 限定')+'</span>':'';
     card.innerHTML='<div class="seed-preview"></div><div class="seed-name"><span></span>'+tag+'</div><div class="seed-meta seed-stock"></div><div class="seed-meta seed-details"></div>'+
-      (id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · 每阶段 10 分钟<br>30 分钟开花 · 收获 12 大师币</div>':'')+
+      (id==='juanyunling'?'<div class="seed-meta">S2 大师奖励 · '+windbellTimeHint()+'</div>':'')+
       '<div class="seed-qty"><button data-'+minus+'="'+key+'" aria-label="减少数量">−</button><span></span><button data-'+plus+'="'+key+'" aria-label="增加数量">＋</button></div><button data-'+action+'="'+key+'"></button>';
     const preview=card.querySelector('.seed-preview'),name=card.querySelector('.seed-name span');
     const stock=card.querySelector('.seed-stock'),details=card.querySelector('.seed-details');
@@ -9057,7 +9449,7 @@ function openSeedMarket(buy){
         preview.innerHTML=known?seedArtHTML(crop,true):'<span class="seed-unk">？</span>';
         details.hidden=!known;
         if(known){
-          const info=buy?'生长 '+crop.min+' 分钟 · 单价 '+unit+' '+coin+' · 喂养 +'+cropFeedXP(crop)+' 经验':'喂养每份 +'+cropFeedXP(crop)+' 经验';
+          const info=buy?'完全成熟 '+farmTimeText(crop.min)+' · 单价 '+unit+' '+coin+' · 喂养 +'+cropFeedXP(crop)+' 经验':'喂养每份 +'+cropFeedXP(crop)+' 经验';
           details.textContent=crop.fullDoubleChance?info+'。'+doubleHarvestHint(crop):info;
         }
       }
@@ -9066,7 +9458,7 @@ function openSeedMarket(buy){
       down.disabled=qty<=1;up.disabled=qty>=max;
       count.textContent='×'+qty;
       trade.disabled=!max;
-      trade.textContent=buy?(max?'购买 · '+unit*qty+' '+coin:'本轮已售罄'):max?(season?'卖种子':'卖收成')+' +'+unit*qty+' '+coin:(season?'无种子可卖':'无收成可卖');
+      trade.textContent=buy?(max?'购买 · '+unit*qty+' '+coin:'本轮已售罄'):max?(season?'卖种子':'卖收成')+' +'+(season?unit*qty:homeFarmAmount(unit*qty,'sale',cropCurrency(crop).coin))+' '+coin:(season?'无种子可卖':'无收成可卖');
     }
     down.onclick=()=>update(qty-1);up.onclick=()=>update(qty+1);
     trade.onclick=()=>buy?buySeedSlot(idx,qty,id,round):season?sellSeeds(id,qty):sellHarvest(id,qty);
@@ -9119,7 +9511,7 @@ function homeSeedPicker(){
     return '<button data-seed="'+k+'" class="'+(FARM_SEED===k?'on':'')+(d.season?' season':'')+(n?'':' empty')+'">'+lab+' '+d.name+' <b>×'+n+'</b></button>';
   }).join('');
   const crop=FARM_CROPS[FARM_SEED];
-  const hint=FARM_SEED==='juanyunling'?'每阶段 10 分钟 · 30 分钟开花，收获 12 大师币':crop?.fullDoubleChance?doubleHarvestHint(crop):'';
+  const hint=FARM_SEED==='juanyunling'?windbellTimeHint():crop?.fullDoubleChance?doubleHarvestHint(crop):'';
   return '<div class="home-farmbar">'+btns+(hint?'<small class="windbell-time">'+hint+'</small>':'')+'</div>';
 }
 function homeFarmBar(){
@@ -9298,7 +9690,7 @@ function homeRoomHTML(scene,top){
   const lake=!isFarm && homeInLakeHouse();
   const svg='<svg class="home-room-svg" viewBox="'+(lake?'-172 -12 1244 836':'0 0 900 720')+'" preserveAspectRatio="xMidYMid meet">'+
     (HOME_SCENE==='farm'?homeFarmBG():lake?homeLakeRoomBG():homeRoomBG(pt,N,M))+
-    '<g class="home-floor-grid">'+cells+'</g>'+(isFarm?'<g class="home-plants">'+homeCropLayer()+'</g>':furns)+(HOME_EDIT && !isFarm?'<g class="home-drop-preview" pointer-events="none"></g>':'')+
+    '<g class="home-floor-grid">'+cells+'</g>'+(isFarm?'<g class="home-plants">'+homeCropLayer()+'</g>'+farmWildDrawing():furns)+(HOME_EDIT && !isFarm?'<g class="home-drop-preview" pointer-events="none"></g>':'')+
   '</svg>';
   const selected=HOME_SEL||(HOME_EDIT_SEL&&placed[HOME_EDIT_SEL]);
   const angle=selected?(HOME_SEL?homePickTurn:homeTurnOf(selected)):0;
@@ -9317,7 +9709,7 @@ function homeRoomHTML(scene,top){
   const hint=isFarm?'选好种子后点空地播种，点成熟作物收获。':HOME_EDIT && selected && homeIsRug(selected)?'从家具栏选一次地毯，再依次点地格连铺。可以铺在家具下面。':HOME_EDIT && selected && homeCatalogKey(selected)==='snowfox/tea'?'点地格摆放茶盘，也可以点雪渡长案或雪信匣的占地，将茶盘摆在台面。':HOME_EDIT?'选中家具后点空地摆放，或拖动已摆好的家具。':'';
   const room='<div class="home-room3d '+(HOME_EDIT?'editing ':'')+(HOME_EDIT && homeRugLayerEdit?'rug-edit ':'')+(HOME_EDIT && HOME_EDIT_SEL && selected && !homeIsRug(selected)?'moving-solid ':'')+(HOME_SEL?'placing ':'')+(isFarm?'planting ':lake?'lake ':'')+((HOME_EDIT||HOME_SEL||isFarm)?'show-grid':'')+'">'+svg+'</div>';
   return '<div class="home-scene'+(isFarm?' farm-scene':'')+'">'+(isFarm?room:'<div class="home-room-viewport">'+room+'</div>')+'<div class="home-scene-backdrop" aria-hidden="true" hidden></div>'+
-    rugBar+'<div class="home-scene-menu">'+homeSceneToggle('nav','家园菜单 · '+sceneTitle)+'</div>'+
+    (isFarm?farmWatchDock()+homeScenePanel('watch',farmWatchPanel()):'')+rugBar+'<div class="home-scene-menu">'+homeSceneToggle('nav','家园菜单 · '+sceneTitle)+'</div>'+
     '<div class="home-scene-actions">'+(picker?homeSceneToggle(picker,isFarm?'种子':'家具'):'')+homeSceneToggle('tools',isFarm?'农具':'布置')+'</div>'+
     homeScenePanel('nav',homeTabHTML()+(!isFarm && HOME.lakeHouse?homeLakeRoomButtons(false):'')+top)+homeScenePanel('tools',(isFarm?homeFarmBar():editbar)+(hint?'<p class="muted home-scene-hint">'+hint+'</p>':''))+
     (picker?homeScenePanel(picker,isFarm?homeSeedPicker():homeInventoryHTML(inv)):'')+'</div>';
@@ -9357,17 +9749,20 @@ function farmBulk(action){
 }
 function farmPlantPlots(keys,seed,bulk=false){
   const crops=homeCrops(),def=FARM_CROPS[seed],t0=Date.now();
-  for(const key of keys)crops[key]={t:seed,t0};
+  const farmClockStart=farmGrowthClock(t0);
+  for(const key of keys)crops[key]={t:seed,t0,farmClockStart};
+  const foundVisitor=farmFindVisitor(keys.length);
   addSeeds(seed,-keys.length);
   if(!HOME.dex[seed])HOME.dex[seed]={harv:0};
   if(def.season===1)HOME.seasonPlanted+=keys.length;
   if(!homeSave())return;
   titleCheck();
   if(document.querySelector('#homeOverlay .home-plants'))homeRender();
-  if(bulk)homeToast('已种下'+def.name+' ×'+keys.length+'，剩余种子 '+seedCount(seed)+' 颗');
+  if(foundVisitor)homeToast(HOME.farmEncounter.guard?'看守发现了野生灵宠，去田边看看！':'田边有动静，派驻看守可以查看。');
+  else if(bulk)homeToast('已种下'+def.name+' ×'+keys.length+'，剩余种子 '+seedCount(seed)+' 颗');
 }
 function farmHarvestPlots(keys,bulk=false){
-  const crops=homeCrops(),counts={},extra={},rewards={},now=Date.now();
+  const crops=homeCrops(),counts={},extra={},yields={},rewards={},now=Date.now();
   const windbell=keys.find(key=>crops[key].t==='juanyunling');
   for(const key of keys){
     const plant=crops[key],id=plant.t,crop=FARM_CROPS[id];
@@ -9381,17 +9776,18 @@ function farmHarvestPlots(keys,bulk=false){
     const crop=FARM_CROPS[id];
     if(!HOME.dex[id])HOME.dex[id]={harv:0};
     HOME.dex[id].harv=(Number(HOME.dex[id].harv)||0)+count;
-    const yieldCount=count+(extra[id]||0);
+    const yieldCount=homeFarmAmount(count+(extra[id]||0),'harvest',id,true);
+    yields[id]=yieldCount;
     HOME.harvest[id]=homeHarvestCount(HOME,id)+yieldCount;
     if(crop.season){
-      const coin=crop.coin||'masterCoins',gain=crop.gain*yieldCount;
+      const coin=crop.coin||'masterCoins',gain=homeFarmAmount(crop.gain*yieldCount,'season',coin,true);
       HOME[coin]=(HOME[coin]||0)+gain;
       rewards[coin]=(rewards[coin]||0)+gain;
     }
   }
   if(!homeSave())return;
-  const items=Object.entries(counts).map(([id,n])=>
-    FARM_CROPS[id].name+' ×'+(n+(extra[id]||0))+(extra[id]?'（'+extra[id]+' 株双收）':'')).join('、');
+  const items=Object.entries(yields).map(([id,n])=>
+    FARM_CROPS[id].name+' ×'+n+(extra[id]?'（'+extra[id]+' 株双收）':'')).join('、');
   const bonus=Object.entries(rewards).map(([coin,n])=>'，+'+n+(coin==='masterCoins'?' 大师币':' 普通代币')).join('');
   if(bulk)homeToast('已收获 '+keys.length+' 格：'+items+bonus);
   else{
@@ -9426,15 +9822,16 @@ function homeRender(){
   ov.dataset.homeTab=HOME_TAB;
   ov.onkeydown=null;
   if(HOME_TAB==='room' || HOME_TAB==='farm')ov.innerHTML=homeRoomHTML(HOME_TAB,top);
-  else ov.innerHTML='<div class="home-wrap">'+top+homeTabHTML()+(HOME_TAB==='pets'?HomeCompanion.panel():homeShopHTML())+'</div>';
+  else ov.innerHTML='<div class="home-wrap">'+top+homeTabHTML()+(HOME_TAB==='album'?homeCollectionHTML():HOME_TAB==='pets'?HomeCompanion.panel():homeShopHTML())+'</div>';
   homeBindRoomZoom(ov);
   homeBindPanels(ov);
+  if(HOME_TAB==='farm')farmBindWatch(ov);
   HomeRedemption.bind(ov);
   if(ov.querySelector('.home-scene'))ov.querySelector('#homeClose').textContent='退出家园';
   HomeCompanion.hook(ov);homeScheduleShop();
   const tb=ov.querySelector('#titleBtn'); if(tb) tb.onclick=function(){ openTitles(); };
   ov.querySelector('#homeClose').onclick=function(){ homeRugRun=null; homeRoomCamera=null; HomeCompanion.stop(); clearTimeout(homeFarmTimer);clearTimeout(homeShopTimer); ov.remove(); renderMode(); };
-  ov.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick=function(){ if(b.dataset.tab==='shop'){if(!homeLoad())return;homeShopShelf='index';} HOME_TAB=b.dataset.tab; homeOpenPanel=''; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender(); }; });
+  ov.querySelectorAll('[data-tab]').forEach(function(b){ b.onclick=function(){ if((b.dataset.tab==='album'||b.dataset.tab==='shop')&&!homeLoad())return; if(b.dataset.tab==='shop')homeShopShelf='index'; HOME_TAB=b.dataset.tab; homeOpenPanel=''; HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender(); }; });
   ov.querySelectorAll('[data-imprint-panel]').forEach(b=>b.onclick=()=>homeOpenImprintPanel(b));
   const gallery=ov.querySelector('.home-suite-gallery');if(gallery)homeBindGallery(gallery);
   ov.querySelectorAll('[data-shelf]').forEach(b=>b.onclick=()=>{
@@ -9606,7 +10003,8 @@ function refreshLobbyTitle(){
   slot.innerHTML=art?'<div class="lobby-eyebrow">已佩戴称号</div>'+art:'';
 }
 function openHome(initialShelf){ if(document.querySelector('.battle')) return; if(!homeLoad()) return;
-  if(initialShelf==='imprint'){homeShopShelf='imprint';HOME_TAB='shop';}
+  if(initialShelf==='farm'){HOME_TAB='farm';homeOpenPanel='';}
+  else if(initialShelf==='imprint'){homeShopShelf='imprint';HOME_TAB='shop';}
   else{HOME_TAB=HomeCompanion.ownedIds(HOME).length?'room':'shop';homeShopShelf='index';} HOME_SEL=null; HOME_EDIT=false; HOME_EDIT_SEL=null; homeRender();
   if(HOME.giftToast){ delete HOME.giftToast; if(!homeSave()) return; setTimeout(function(){ homeToast('🎁 新人福利 +5 大师币 已到账'); },500); } }
 // Never initialize a wallet from an empty first read at page startup.
@@ -10529,7 +10927,7 @@ renderMode();
   if (typeof _showResult === 'function') {
     window.showResult = function () {
       var r = _showResult.apply(this, arguments);
-      try { showChip(false); resultHook(); } catch (e) { }
+      try { showChip(false); if(!S?.farmEncounter)resultHook(); } catch (e) { }
       return r;
     };
   }
@@ -12145,6 +12543,11 @@ const ARENA_TOURNAMENTS = [{
     q.textContent = '🚪 退出';
     q.title = '退出对战，返回主页';
     q.onclick = function (ev) {
+      if(S?.farmEncounter){
+        ev.stopPropagation();
+        if(!S.over){const battle=S;confirmBox('撤回看守？本次遭遇将结束。',()=>{if(S===battle&&!S.over){cancelBattle();farmFinishDuel(false,true);}});}
+        return;
+      }
       try { ev.stopPropagation(); } catch (e) { }
       var live = false;
       try { live = (typeof S !== 'undefined' && S && !S.over); } catch (e) { }
@@ -12162,6 +12565,7 @@ const ARENA_TOURNAMENTS = [{
 
   /* 结算框里补一个「🏠 主页」，打完不用绕回选人页 */
   function addResultHome() {
+    if(S?.farmEncounter)return;
     var ovs = document.querySelectorAll('.overlay'); var ov = ovs[ovs.length - 1]; if (!ov) return;
     var dlg = ov.querySelector('.dialog'); if (!dlg || dlg.querySelector('#navResHome')) return;
     /* 排位 / 系别赛的结算框自带「返回」键：直接把它改回第一幕，不再多塞一个 */
@@ -18121,9 +18525,15 @@ window.__SWITCHUI_INFO=function(){
     } catch (e) { ANCHERR(e); }
     return n;
   }
+  // Follow-ups briefly append a move to the equipped slots while resolving.
+  function equippedMoves(pet) {
+    return pet.moves.slice(0, pet.equippedMoveCount ?? pet.moves.length);
+  }
   function foeMovesEmpty(sd) {
     var n = 0;
-    team(sd).forEach(function (p) { ((p && p.moves) || []).forEach(function (m) { if (m && m.pp <= 0) n++; }); });
+    for (const pet of team(sd)) {
+      for (const move of equippedMoves(pet)) if (move && move.pp === 0) n++;
+    }
     return n;
   }
   function cleanseOne(p) {
@@ -18170,7 +18580,7 @@ window.__SWITCHUI_INFO=function(){
       team(sd).forEach(function (p) {
         if (!p) return;
         const last=lastChosenPP(p);
-        for (const move of p.moves) if(move.pp>0) (move===last ? reserved : cand).push(move);
+        for (const move of equippedMoves(p)) if(move.pp>0) (move===last ? reserved : cand).push(move);
       });
       if (!cand.length) cand=reserved;
       if (!cand.length) break;
@@ -18840,12 +19250,18 @@ window.__SWITCHUI_INFO=function(){
         if (p.__frost) mk.push('❄️×' + p.__frost);
         if ((p.__ls || 0) > 0) mk.push('👻失魂' + p.__ls);
         if (p.__aw) mk.push('✨' + (WIN_NAME[p.__aw.k] || '') + p.__aw.left);
-        var sd = side;
+        // A switch animation can pass a display copy with the outgoing pet selected.
+        var sd = S[sideKey];
         if (isT(p, '石') && cntT(sd, '石') >= 3 && axNum(sd, 'rock') > 0) mk.push('🪨减伤' + axNum(sd, 'rock'));
         if (cntT(sd, '武') >= 3 && axNum(sd, 'combo') > 0) mk.push('🥊×' + axNum(sd, 'combo'));
         if (hasP(sd, 'tide', true) && axNum(sd, 'tide') > 0) mk.push('🌊' + axNum(sd, 'tide') + '/' + TIDE_NEED);
         if (hasP(sd, 'thunder', true) && axNum(opp(sd), 'parHit') > 0) mk.push('⚡麻痹' + axNum(opp(sd), 'parHit'));
-        if (hasP(sd, 'shadoweat') && foeMovesEmpty(opp(sd)) > 0) mk.push('🌑空PP' + foeMovesEmpty(opp(sd)));
+        if (hasP(sd, 'shadoweat')) {
+          const empty = foeMovesEmpty(opp(sd));
+          const target = sideKey === 'me' ? '敌方' : '我方';
+          const badge = '<span class="st up" data-shadoweat-count="'+empty+'">🌑 噬念 · '+target+'空 PP '+empty+'</span>';
+          html = html.replace('<div class="strow">', '<div class="strow">'+badge);
+        }
         if (sd === S.me && yinOn()) mk.push('🌧️阴雨' + (S.weather.turns || 0));
         if (!mk.length) return html;
         return html + '<div class="anchmk" style="font-size:11px;line-height:1.5;opacity:.9;margin-top:3px;color:#d9e6ff">' + mk.join(' · ') + '</div>';
@@ -36758,9 +37174,8 @@ window.CopperRamMotion={ready:profile.ready};
         · 改写资格留在宠物身上：换下、再上场都不会清零。
      ② 换下效果【虹彩交接】
         · 自身「存活」被换下（倒下不算）且持有改写资格时：
-          把接替者技能栏里第一个攻击技能（物理/魔法，含 0 PP 的）的属性随机改成其它属性
-          （从游戏现有属性里排除该技能当前属性后均匀随机），并把该技能使用次数回满，
-          消耗 1 点改写资格。
+          接替者已装备的全部威力技能（含 0 PP）分别随机改成不同于该招当前属性的属性。
+          按技能栏顺序回满第一个威力技能的 PP；整次交接消耗 1 点改写资格。
         · 接替者没有任何攻击技能 → 不消耗资格，资格保留。
         · 只改属性：威力、物理/魔法类别、先手、附加效果全部保留。
         · 改后的属性整场战斗有效（换下再上场不恢复）；同一技能可再次改写（以最新结果为准）。
@@ -36808,12 +37223,9 @@ window.CopperRamMotion={ready:profile.ready};
     desc: '专属 · 先手+4 · 回复自身 20% 最大生命，并清除自身全部异常状态（不含负面能力等级与持续伤害）'
   };
 
-  var PASSIVE_DESC = '【虹彩调和】每次真正放出 2 种不同技能，且其中至少 1 次威力技能真正命中 → 进入「调色完成」，'
-    + '获得 1 点「改写资格」（最多存 3 点；同名技能重复放只算 1 种，变化技也计数，未命中的仍算放出但不算命中）。'
-    + '换下时若自身仍存活且持有改写资格 → 触发【虹彩交接】：把接替者技能栏里第一个攻击技能（物理/魔法）的属性'
-    + '随机改成其它属性（排除它当前的属性），并回满该技能使用次数，消耗 1 点资格；接替者没有任何攻击技能时不消耗。'
-    + '只改属性，威力、物理/魔法类别、先手与附加效果全部保留；改后的属性整场战斗有效（换下再上场不恢复），'
-    + '同一技能可以被再次改写（以最新结果为准）。改写会在接替者入场自动出招之前完成。';
+  var PASSIVE_DESC = '【虹彩调和】用出两种不同技能，且其中至少一次威力技能命中，获得 1 点改写资格（上限 3 点），重新累计。变化技和未命中的技能均计入已用种类。'
+    + '【虹彩交接】存活换下时消耗 1 点资格。接替灵宠已装备的全部威力技能（含 0 PP）各自随机变为其他属性，技能栏中的首个威力技能回满 PP。'
+    + '染色在入场出招前生效，本场持续，可再次改写。接替者没有威力技能时保留资格。';
 
   /* ---------------- ③ 状态与小工具 ---------------- */
   var L = { uid: { me: null, foe: null }, pivot: null, depth: 0, forceType: null, log: [], err: [] };
@@ -36874,19 +37286,17 @@ window.CopperRamMotion={ready:profile.ready};
     }
     return out;
   }
-  /* 接替者的第一个攻击技能（物理/魔法；0 PP 也算，不再往后找） */
-  function atkMoveIdx(p) {
-    var mv = (p && p.moves) || [];
-    for (var i = 0; i < mv.length; i++) {
-      var m = mv[i];
-      if (!m) continue;
-      if (m.cat !== '物理' && m.cat !== '魔法') continue;
-      if ((m.power || 0) > 0 || m.powers || m.fixedOpening || m.multi) return i;
+  function damagingSlots(pet) {
+    const moves = pet?.moves || [];
+    const limit = pet?.equippedMoveCount ?? moves.length;
+    const slots = [];
+    for (let i = 0; i < Math.min(limit, moves.length); i++) {
+      if (isDamaging(moves[i])) slots.push(i);
     }
-    return -1;
+    return slots;
   }
   function pickType(oldT) {
-    if (L.forceType) return L.forceType;
+    if (L.forceType && L.forceType !== oldT && TYPE_LIST.includes(L.forceType)) return L.forceType;
     var pool = [];
     for (var i = 0; i < TYPE_LIST.length; i++) { if (TYPE_LIST[i] !== oldT) pool.push(TYPE_LIST[i]); }
     if (!pool.length) pool = TYPE_LIST.slice();
@@ -36958,27 +37368,26 @@ window.CopperRamMotion={ready:profile.ready};
     checkComplete(A, sk, side);
   }
 
-  /* ---------------- ⑤ 虹彩交接：改写接替者的第一个攻击技能 ---------------- */
-  function rewriteIncoming(outPet, np, key) {
-    var mi = atkMoveIdx(np);
-    if (mi < 0) {
-      say('　↳ ' + TAG + ' <b>虹彩交接</b>：<b>' + np.name + '</b> 没有任何攻击技能 —— 改写没有生效，' +
-          '<b>' + outPet.name + '</b> 的改写资格保留（' + qOf(outPet) + '/' + CAP + '）。');
+  /* ---------------- ⑤ 虹彩交接 ---------------- */
+  function rewriteIncoming(outPet, np) {
+    const slots = damagingSlots(np);
+    if (!slots.length) {
+      say('　↳ ' + TAG + ' <b>虹彩交接</b>：' + np.name + ' 没有威力技能，' + outPet.name + ' 保留改写资格。');
       L.log.push({ t: 'no-target', turn: (curS() && curS().turn) || 0, out: outPet.name, in: np.name });
       return false;
     }
-    var m = np.moves[mi];
-    if (!m) return false;
-    var oldT = m.type, newT = pickType(oldT);
-    m.type = newT;
-    var mx = (m.ppMax != null) ? m.ppMax : (typeof defaultPP === 'function' ? defaultPP(m) : (m.pp || 1));
-    m.ppMax = mx;
-    m.pp = mx;
+    const changes = slots.map(function (slot) {
+      const move = np.moves[slot], from = move.type;
+      move.type = pickType(from);
+      return { move: move.name, from: from, to: move.type };
+    });
+    const first = np.moves[slots[0]];
+    first.ppMax = first.ppMax ?? defaultPP(first);
+    first.pp = first.ppMax;
     outPet._lcQ = Math.max(0, qOf(outPet) - 1);
-    say('　↳ ' + TAG + ' <b>虹彩交接</b>：<b>' + outPet.name + '</b> 离场前的调色余晖落在 <b>' + np.name +
-        '</b> 身上 —— 「' + m.name + '」的属性 <b>' + oldT + '</b> → <b>' + newT + '</b>，' +
-        '使用次数回满（' + mx + '/' + mx + '）；改写资格剩余 ' + qOf(outPet) + '/' + CAP + '。');
-    L.log.push({ t: 'rewrite', turn: (curS() && curS().turn) || 0, out: outPet.name, in: np.name, move: m.name, from: oldT, to: newT, q: qOf(outPet) });
+    const list = changes.map(c => '「' + c.move + '」' + c.from + '→' + c.to).join('、');
+    say('　↳ ' + TAG + ' <b>虹彩交接</b>：' + np.name + ' 的' + list + '。「' + first.name + '」PP 回满，剩余资格 ' + qOf(outPet) + '/' + CAP + '。');
+    L.log.push({ t: 'rewrite', turn: (curS() && curS().turn) || 0, out: outPet.name, in: np.name, ...changes[0], changes: changes, q: qOf(outPet) });
     return true;
   }
 
@@ -36998,7 +37407,7 @@ window.CopperRamMotion={ready:profile.ready};
     if (prev.fainted || !(prev.hp > 0)) return;      /* 倒下换下：不触发、不消耗 */
     if (!isHare(prev)) return;
     if (qOf(prev) <= 0) return;
-    rewriteIncoming(prev, p, key);
+    rewriteIncoming(prev, p);
   }
 
   /* ---------------- ⑥ 折色回流：主动换下 ---------------- */
@@ -37225,7 +37634,7 @@ window.CopperRamMotion={ready:profile.ready};
             if (hud && !hud.querySelector('.lc-hint')) {
               var d = document.createElement('div');
               d.className = 'center hint lc-hint';
-              d.textContent = '🌈 虹彩交接 · 点上方队伍头像或「🐾 队伍」选择接替上场的灵宠（它的第一个攻击技能属性将被改写）';
+              d.textContent = '🌈 虹彩交接 · 点上方队伍头像或「🐾 队伍」选择接替上场的灵宠（它的全部威力技能将分别随机变为其他属性）';
               hud.insertBefore(d, hud.firstChild);
             }
           }
@@ -37249,7 +37658,7 @@ window.CopperRamMotion={ready:profile.ready};
               name: '改写资格 ' + q + '/' + CAP, cat: 'attr', note: note,
               bg: 'linear-gradient(135deg,#ffe6fa,#c9f2ff,#e8ffd9)', fg: '#2a1a3a', bd: '#ffd9f2',
               title: '虹彩调和：本场用出两种不同技能且至少 1 次威力技能命中 → 调色完成，改写资格 +1（上限 3）。'
-                + '存活换下时，把接替者第一个攻击技能的属性随机改写并回满次数，消耗 1 点资格。'
+                + '存活换下时消耗 1 点资格，接替者的全部威力技能分别随机变为其他属性，首个威力技能回满 PP。'
                 + (used ? '（已用：' + (p._lcUsed || []).join('、') + '）' : '')
             }) : '';
             if (chips) {
@@ -37315,8 +37724,8 @@ window.CopperRamMotion={ready:profile.ready};
     reset: function () { L.uid = { me: null, foe: null }; L.pivot = null; L.depth = 0; L.forceType = null; L.log = []; L.err = []; },
     forceType: function (t) { L.forceType = t || null; },
     choose: function (i) { try { return NightMarket.chooseBoat(i); } catch (e) { return false; } },
-    firstAtk: function (p) { return atkMoveIdx(p); },
-    rewrite: function (outPet, incoming) { return rewriteIncoming(outPet, incoming, keyOf(incoming)); },
+    firstAtk: function (p) { return damagingSlots(p)[0] ?? -1; },
+    rewrite: function (outPet, incoming) { return rewriteIncoming(outPet, incoming); },
     passiveDesc: PASSIVE_DESC
   };
 })();
@@ -37569,7 +37978,7 @@ window.TideStarRayMotion={ready:profile.ready};
 <script id="osmanthus-glider">
 PETS.push({
   id:'wangui',name:'晚桂飞鼯',type:'幽',emoji:'🐿️',
-  base:{hp:90,atk:42,def:78,spa:100,spd:84,spe:80},
+  base:{hp:90,atk:42,def:72,spa:80,spd:72,spe:63},
   passive:{pactRelay:true,title:'契成离席',description:'交换成功后，选择一名可出战队友接替上场。无可接替队友时留场。'},
   own:[
     {name:'生息对调',star:1,cat:'变化',type:'幽',power:0,spd:11,pp:5,pactSwap:true,desc:'先手+3。累计失去最大生命的 25% 后可用，含主动扣血，换血不计。达标时本招若为 0 PP，回复 1 PP。扣除本招 PP 后交换双方当前生命及共有栏位的剩余 PP，各以自身上限为限。成功后重新累计。'},
