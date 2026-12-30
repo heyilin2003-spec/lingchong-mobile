@@ -1455,6 +1455,7 @@ const Quartet=(()=>{
     const p=active(side);
     if(!roster.some(x=>x.id===p.def.id))return act;
     let m=p.moves[act.i];
+    if(side.adaptive&&act.planned&&legal(side,p,m))return act;
     if(!legal(side,p,m)||(side===S.foe&&!S.turnHealTrial&&!S.tower&&!window.arenaForce&&
        (p.beats?.length||p.pearls<2)&&!p.lock&&!controlCure(p,m,active(other)))){
       const i=aiSkill(side,other);
@@ -3099,6 +3100,7 @@ if(options?.turnHealTrial)TurnHealTrial.setup(S,options.turnHealTrial);
   S.foe.style=(foeCfg&&foeCfg.styleKey)||(RANK&&RANK.active&&RANK.aiStyle)||AI_STYLE_KEY||'read';
   S.foe.bpSystem=(foeCfg&&foeCfg.bpSystem)||(RANK&&RANK.active&&RANK.bpSystem)||null;
   S.foe.roles=(foeCfg&&foeCfg.roles)||{};
+  S.foe.adaptive=!!foeCfg?.adaptive;
   S.foe.temper=(foeCfg&&foeCfg.temper)||bpSampleTemper();
   S.foe.switchLog=[];
   S.foe.lastSwitchTurn=-9;
@@ -4250,16 +4252,7 @@ function aiLeadScore(p, st){
 }
 function aiOrderTeam(team, st){ return team.slice().sort(function(a,b){ return aiLeadScore(b,st)-aiLeadScore(a,st); }); }
 function makeAiFoeTeam(){
-  const sys=(AI_STYLE_FORCE!=='random'&&bpSystem(AI_STYLE_FORCE))?bpSystem(AI_STYLE_FORCE):aiNextCasualSystem();
-  const ids=aiComposeTeamIds(sys);
-  const roles={};
-  let arr=ids.map(function(id){ const pet=PETS.find(function(p){return p.id===id;}); const role=bpRoleOf(id,sys.id); roles[id]=role; return {pet:pet, build:bpBuildFor(pet,sys.id,role), equips:bpEquips(pet,sys.id,role)}; });
-  const lead={}; arr.forEach(function(a){ lead[a.pet.id]=bpLeadScore(a.pet.id,sys.id)+Math.random()*0.01; });
-  arr.sort(function(a,b){ return lead[b.pet.id]-lead[a.pet.id]; });
-  if(arr.length>1&&Math.random()<0.15){ const t=arr[0];arr[0]=arr[1];arr[1]=t; }   /* 15% 换首发，避免每局开头一模一样 */
-  arr=aiCarryLast(arr,sys.id);   /* 单C压到最后，避免第3/4只就被推上去 */
-  arr.bpSystem=sys.id; arr.roles=roles;
-  return arr;
+  return FormationAI.build();
 }
 /* ---- 战斗估算辅助 ---- */
 function aiBestDamage(me, foe){
@@ -5950,22 +5943,7 @@ function aiNextCasualSystem(){
   return sys;
 }
 function aiComposeTeamIds(sys){
-  const mains=aiShuffle((sys.main||[]).slice());
-  const backs=aiShuffle((sys.backups||[]).filter(function(id){return mains.indexOf(id)<0;}));
-  let ids=mains.slice(0,6);
-  /* 30% 概率用 1 只备选替换最后一只核心，保证同一体系每局也不是完全同一套 */
-  if(backs.length&&ids.length>=6&&Math.random()<0.15){
-    ids=ids.slice(0,5).concat([backs[Math.floor(Math.random()*backs.length)]]);
-  }
-  for(let i=0;i<backs.length&&ids.length<6;i++){ if(ids.indexOf(backs[i])<0) ids.push(backs[i]); }
-  for(let i=0;i<mains.length&&ids.length<6;i++){ if(ids.indexOf(mains[i])<0) ids.push(mains[i]); }
-  /* 核心宠必带（DoT：崇枫落剑=原本的C、蚀影千足=场下DoT专家） */
-  (sys.core||[]).forEach(function(cid){
-    if(ids.indexOf(cid)>=0) return;
-    for(let i=ids.length-1;i>=0;i--){ if((sys.core||[]).indexOf(ids[i])<0){ ids[i]=cid; return; } }
-    if(ids.length<6) ids.push(cid);
-  });
-  return aiShuffle(ids);
+  return FormationAI.compose(PETS,6,sys?.id).map(p=>p.id);
 }
 function bpRoleOf(id,sys){ const m=BP_ROLES[sys]||{}; if(m[id]) return m[id]; const p=PETS.find(function(x){return x.id===id;}); if(!p) return 'support'; const pr=aiPetProfile(p); if(pr.tags.heal+pr.tags.shield>=2) return 'support'; if(pr.tags.dot+pr.tags.field>=1) return 'enabler'; if(pr.spe>=100&&pr.off>=100) return 'lead'; if(pr.off>=100) return 'sweeper'; return 'support'; }
 function bpLeadScore(id,sys){ const a=BP_LEAD[sys]||[]; const i=a.indexOf(id); return i>=0?(100-i*10):0; }
@@ -6308,11 +6286,7 @@ function bpBattleStyle(id){
 }
 
 function rankChooseBot(kind){
-  const avail=rankAvail(); if(!avail.length) return null;
-  if(!RANK.bpStyle) bpInit();
-  const pet=(kind==='ban')?bpBanPet():bpPickPet();
-  if(pet&&RANK._lastWhy){ try{ console.log('[BP] '+kind+' '+pet.name+' | '+RANK._lastWhy); }catch(e){} }
-  return pet||null;
+  return FormationAI.draft(kind);
 }
 function rankApply(side,kind,pet){
   const q=RANK.queue&&RANK.queue[RANK.step];
@@ -6358,16 +6332,7 @@ function rankFinishBP(){
   pick=RANK.picksA.slice(); builds={}; equips={}; allocTab=0;
   pick.forEach(function(p){ autoAlloc(p.id); equips[p.id]=defaultEquips(p); rankRestoreBuild(p); });
   rankBuildEditing=true;
-  const sys=bpSystem(RANK.bpSystem)||BP_SYSTEMS[0];
-  const roles={};
-  let arr=RANK.picksB.map(function(p){
-    const role=bpRoleOf(p.id,sys.id); roles[p.id]=role;
-    return {pet:p, build:bpBuildFor(p,sys.id,role), equips:bpEquips(p,sys.id,role)};
-  });
-  arr.sort(function(a,b){ return bpLeadScore(b.pet.id,sys.id)-bpLeadScore(a.pet.id,sys.id); });
-  arr=aiCarryLast(arr,sys.id);   /* 单C压到最后 */
-  arr.bpSystem=sys.id; arr.roles=roles;
-  RANK.aiCfg=arr; RANK.aiStyle=sys.id;
+  RANK.aiCfg=FormationAI.config(RANK.picksB,RANK.bpSystem,RANK.picksA); RANK.aiStyle=RANK.aiCfg.bpSystem;
   renderBuild();
 }
 function renderRankHome(){
@@ -6748,8 +6713,8 @@ function renderBuild(){
       <span class="tabs" id="diffTabs">${AI_DIFFS.map(d=>`<button data-diff="${d.key}" class="${AI_DIFF===d.key?'on':''}">${d.name}</button>`).join('')}</span>
       <span class="muted" id="diffDesc">${aiDiffObj().desc}</span></div>
     <div class="row" style="margin-top:6px"><span class="muted">对手体系</span>
-      <span class="tabs" id="styleTabs"><button data-style="random" class="${AI_STYLE_FORCE==='random'?'on':''}">🎲 随机</button>${BP_SYSTEMS.map(s=>`<button data-style="${s.id}" class="${AI_STYLE_FORCE===s.id?'on':''}" title="${s.name}">${s.name}</button>`).join('')}</span>
-      <span class="muted" id="styleDesc">${AI_STYLE_FORCE==='random'?'每局随机一套体系':(bpSystem(AI_STYLE_FORCE)?bpSystem(AI_STYLE_FORCE).name:'随机')}</span></div>
+      <span class="tabs" id="styleTabs"><button data-style="random" class="${AI_STYLE_FORCE==='random'?'on':''}">🎲 自主组队</button>${BP_SYSTEMS.map(s=>`<button data-style="${s.id}" class="${AI_STYLE_FORCE===s.id?'on':''}" title="${s.name}">${s.name}</button>`).join('')}</span>
+      <span class="muted" id="styleDesc">${AI_STYLE_FORCE==='random'?'按技能联动和属性互补组队':(bpSystem(AI_STYLE_FORCE)?bpSystem(AI_STYLE_FORCE).name:'随机')}</span></div>
     <div class="row"><button id="backSel">← 重选宠</button><button id="savePreset">💾 保存预设</button><button id="loadPreset">📂 读取预设</button>
       <span class="grow"></span><button type="button" id="editLineup" aria-haspopup="dialog">首发与技能顺序</button><button id="startBtn">开始对战 ▶</button></div>
     <input type="file" id="fileinput" accept=".json,application/json" style="display:none">`;
@@ -12676,24 +12641,7 @@ const extra=Formal.bonus(A,D,sk);if(extra){pw+=extra;M((sk.mirrorSurge?'回澜':
 
   /* 对手：同样只从三系池里选 6 只，每只一次；不排除我方已选的，所以可能撞同一只 */
   function makeTlFoe() {
-    var pool = poolOfTrio(TL.trio), st = null, out = [];
-    try { st = aiStyleBy(TL.aiStyle); } catch (e) { }
-    for (var i = 0; i < TL.size; i++) {
-      var best = null, bs = -1e9;
-      pool.forEach(function (p) {
-        if (out.some(function (x) { return x.id === p.id; })) return;
-        var s = Math.random() * 26;
-        try { s += STATS.reduce(function (a, k) { return a + (p.base[k] || 0); }, 0) * 0.30; } catch (e) { }
-        try { if (st) s += aiStyleScore(p, st) * 16; } catch (e) { }
-        try { TL.mine.forEach(function (mp) { s += (eff(primaryType(p.type), mp.type) - 1) * 45; }); } catch (e) { }
-        try { if (TL.mine.some(function (mp) { return mp.id === p.id; })) s -= 12; } catch (e) { }
-        try { if (petTypes(p).some(function (t) { return !out.some(function (q) { return hasType(q, t); }); })) s += 6; } catch (e) { }
-        if (s > bs) { bs = s; best = p; }
-      });
-      if (!best) break;
-      out.push(best);
-    }
-    TL.ai = out;
+    TL.ai = FormationAI.compose(poolOfTrio(TL.trio),TL.size);
   }
 
   /* ---------------- 进入养成 ---------------- */
@@ -12711,13 +12659,7 @@ const extra=Formal.bonus(A,D,sk);if(extra){pw+=extra;M((sk.mirrorSurge?'回澜':
       builds = {}; equips = {}; allocTab = 0;
       pick.forEach(function (p) { autoAlloc(p.id); equips[p.id] = defaultEquips(p); });
 
-      var roles = {};
-      var arr = TL.ai.map(function (pet) {
-        roles[pet.id] = (typeof bpRoleOf === 'function') ? bpRoleOf(pet.id) : 'support';
-        return { pet: pet, build: allocForPet(pet), equips: defaultEquips(pet) };
-      });
-      arr.roles = roles; arr.styleKey = RANK.aiStyle;
-      RANK.aiCfg = arr;
+      RANK.aiCfg = FormationAI.config(TL.ai);
     } catch (e) { console.error('[系别赛] 进入养成失败', e); }
     renderBuild();
   }
@@ -40313,6 +40255,523 @@ const profile=PetStrikeMotion.register({
 PET_ART.wangui.hurt=sources.idle;
 window.OsmanthusSealMotion={ready:profile.ready};
 })();
+</script>
+
+<script id="formation-ai">
+// Built after all expansion packs register their pets. No hand-picked species lists.
+// The offline client evaluates pairs and trios once per roster, then builds around a
+// different viable anchor. Ranked choices use only the public draft and legal pool.
+const FormationAI=(()=>{
+ const max=Math.max,min=Math.min, clamp01=v=>max(0,min(1,v)), alive=p=>p&&!p.fainted&&p.hp>0;
+ const attack=m=>m&&m.cat!=='变化'&&(m.power>0||m.powers?.length);
+ const practice=m=>!m.star&&attack(m)&&m.power>=50&&m.power<=75;
+ const recover=m=>m.heal||m.regen||m.drain||m.healMissingPct;
+ const cleanse=m=>m.cleanse||m.cureAilments||m.teamCleanse||m.captainClearStatus||m.lcCure;
+ const debuff=m=>m.debuff||m.debuffs||m.hitDebuff||m.debuffChOr;
+ const strips=m=>m.clearbuff||m.stealBuffs||m.posClear||m.mirrorClean||m.moonStrip||m.clearPos;
+ const hits=m=>m.triHits?.length||m.powers?.length||(m.multi?(m.multi[0]+m.multi[1])/2:0)||m.flatHits?.base||1;
+ const low=m=>m.needHpBelow!=null;
+ const pivot=m=>m.rayPivot||m.tidePivot||m.relayBlood||m.shelter||m.pactSwap||m.selfSwitch||m.msPivot||m.lcPivot;
+ const reserve=m=>m.pearlCost===3||m.selfKill;
+ const stock=m=>m.ppTeam||m.teamPP||m.teamPPick||m.practiceTowel||m.tideLend;
+ const harm=m=>m.spreadDrainPP||m.drainFoePP||m.drainPP||m.drainPPTeam||m.drainPPIfFoeAbove||m.ppCut||m.reducePP||m.bellEcho;
+ const field=(...ks)=>m=>ks.some(k=>!!m[k]);
+ const typeOf=p=>Array.isArray(p.type)?p.type:[p.type];
+ const needByTrait={grassCore:['草',3],healpow:['萌',3],rockheart:['石',3],dragonoath:['龙',3],combo:['武',3],perpetual:['机械',3],plain:['普通',4]};
+ const auraByTrait={ranhen:'火',tide:'水',tailwind:'风',swarm:'虫',frost:'冰',thunder:'电',venom:'毒',shadoweat:'暗',soulguide:'幽'};
+ function profile(p,i){
+  const pv=p.passive||{},pool=petPool(p),eq=defaultEquips(p),moves=eq.map(k=>pool[k]).filter(Boolean),some=f=>moves.some(f);
+  const b=p.base,r=rankPetRating(p.id),attr=typeOf(p),att=moves.filter(attack);
+  const atk=[...new Set(att.map(m=>m.type||attr[0]))];
+  const best=max(0,...att.filter(m=>!reserve(m)).map(m=>(m.power||0)*hits(m)));
+  const multi=max(1,...att.map(m=>hits(m)+(m.flatHits&&pv.ppSpentHits?3:0)));
+  const priority=max(0,...att.map(m=>max(0,skSpd(m)-8)*min(5,hits(m)+(m.flatHits&&pv.ppSpentHits?3:0))));
+  const off=r.offense||min(5,1+Math.round((max(b.atk,b.spa)+best)/90));
+  const sup=r.support||2,def=r.survival||3,ready=r.readiness||3;
+  const heal=some(recover)||!!(pv.turnRegen||pv.drain||pv.missingRegen);
+  const sustain=some(field('healAll','teamHeal','teamHealPct','shelter','practiceTowel','giveBlood','topHeal'))||!!(pv.radiance||pv.teamRegenMissing||pv.healpow||pv.night==='ferry');
+  const boost=some(field('buff','buffs','teamBuff','oneAllyBuff'))||!!(pv.onEnterEatAllyPP||pv.onEnterDodgeBuff||pv.soulguide||pv.healBuff);
+  const clear=some(cleanse)||!!pv.radiance,strip=some(strips);
+  const shield=some(field('shield','wingScreen','teamShield','echoShield','shieldLost','peaceWard'))||!!(pv.rayMigration||pv.mechCorrode);
+  const control=some(m=>m.peaceOrder||['frz','fear','par'].includes(m.status?.n))||!!pv.onHitFear;
+  const dots=some(field('dot','dotChance','addDotLayer'))||!!pv.benchSeed;
+  const pp=some(harm)||!!(pv.ppDrainPerHp||pv.ppDebuff||pv.posBuffPpDrain||pv.bellDrain);
+  const enter=!!(pv.rayMigration||pv.turnHeal||pv.tidebell||pv.moonDrain||pv.onEnterDodgeBuff||pv.onEnterDotTick||pv.onEnterEatAllyPP||pv.startHeal||pv.night==='ferry');
+  const relay=some(pivot)||!!(pv.jieShiYi||pv.liucai||pv.substitute||pv.pactRelay);
+  const fallen=some(reserve)||!!(pv.onFaintBlast||pv.deathFreeze||pv.faintStrike||pv.faintPP);
+  const late=!!(pv.onAllyFaintPow||pv.ppSpentHits||pv.negTeamPow||pv.onEnterEatAllyPP);
+  const mark=k=>some(m=>m.teamBrandAdd?.key===k);
+  const diversity=new Set(att.map(m=>m.cat));
+  const power=clamp01((best-65)/130),fast=priority>=2;
+  const types=TYPES.map(t=>eff(t,p.type));
+  const rating=r.score??(58+7*power+min(9,max(b.atk,b.spa)*.07));
+  const quality=rating*.22+power*3+(heal?1:0)+max(b.atk,b.spa)/48+min(2.6,b.spe/45);
+  const condition=some(m=>m.pactSwap)?'pact':pv.venom?'venom':some(low)?'threshold':pv.buffLockBelow?'lock':null;
+  const inflicted=new Set(moves.flatMap(m=>m.status?.n?[m.status.n]:[]));
+  const exploits=new Set(moves.flatMap(m=>[m.vsStatus?.n,m.condFoeStatus,m.vsFearMul||m.dblVsFear?'fear':null].filter(Boolean)));
+  const weather=moves.filter(m=>m.weather?.id).map(m=>m.weather.id);
+  const theme={setupSweep:+boost+(pv.onAllyFaintPow||pv.onEnterEatAllyPP||pv.soulguide||some(field('buffScale'))?2:0),
+    burst:power+(fast?.55:0)+(pv.killGrow||pv.pearls||pv.firstMovePow?1:0),
+    stall:+heal*.55+def*.15+(sustain||shield?0.55:0),
+    ppDrain:+pp*1.6+(pv.ppSpentHits||pv.tidebell||pv.shadoweat||pv.pactRelay||some(field('emptyPPBoost'))?1.6:0),
+    dot:+dots*1.4+(pv.onEnterDotTick||pv.onEnterVsDot||pv.dotHeal||some(field('vsDotMul','tickDot'))?1.7:0),
+    revive:(pv.revive||pv.reviveCd||some(field('reviveAlly'))?2:0)+ +fallen+ +relay*.6,
+    antiBuff:+strip*1.6+ +(!!(pv.vsPosBuffPow||pv.onStealHeal||pv.buffLockBelow||pv.peace||pv.turnHeal))*1.7,
+    grass:attr.includes('草')?pv.grassCore?3:1.6:0,weather:weather.length*1.4+ +(!!(pv.weatherExtend||pv.weatherResonance||pv.windGain||pv.tide))*1.5};
+  return {p,pv,id:p.id,i,r,eq,pool,moves,att,atk,attr,types,off,def,sup,ready,best,power,multi,priority,heal,sustain,shield,control,clear,boost,strip,dots,pp,enter,relay,fallen,late,quality,theme,weather,
+    phys:diversity.has('物理'),magic:diversity.has('魔法'),fast,attackBrand:mark('atk'),speedBrand:mark('spd'),
+    condition,inflicted,exploits,wantsLow:!!condition,wide:att.length>=3,common:pool.some(practice),perish:some(reserve),
+    supply:some(stock),negative:some(debuff)||!!pv.ppDebuff,spend:moves.reduce((v,m)=>v+(m.tideCost||1),0),
+    antiHeal:some(field('turnHealCast','healBlockApply'))||!!pv.xixin,will:some(field('clearMind','sprout')),
+    burn:!!pv.burnOnFire||some(m=>m.status?.n==='burn'),burnGain:some(field('burnBonus')),
+    boostAlly:some(field('teamBuff','oneAllyBuff'))||!!(pv.soulguide||pv.faintPP),
+    takeBuff:some(field('buffScale'))||!!pv.onAllyFaintPow,empty:some(field('emptyPPBoost','ppGapPow'))||!!pv.shadoweat,
+    temp:some(field('dodge','wingScreen'))||!!pv.onEnterDodgeBuff,force:!!(pv.sweep||pv.shenying),
+    needs:needByTrait[Object.keys(needByTrait).find(k=>pv[k])],aura:auraByTrait[Object.keys(auraByTrait).find(k=>pv[k])]};
+ }
+ // Each directed edge records the provider, the condition it creates and the
+ // consumer. Similar benefits are bounded so a single trigger cannot dominate.
+ function link(a,b){
+  const v=a.pv,w=b.pv;
+  let best=0,rest=0,reason='';
+  function add(n,why){if(n>best){rest+=best;best=n;reason=why}else rest+=n}
+  if(a.pp&&w.ppSpentHits)add(10,'削减 PP 加快连击成长');
+  if(a.pp&&b.empty)add(6,'打空技能触发额外收益');
+  if(a.supply&&b.wide)add(3,'为攻击手补充次数');
+  if(a.moves.some(m=>m.teamShield)&&w.night==='iron')add(9,'为破盾反击提供护盾');
+  if(v.perpetual&&w.night==='iron')add(9,'机械队的护盾和铁花共享破盾时机');
+  if(a.attr.some(t=>b.atk.includes(t))&&w.onEnterAbsorbTypes&&a.relay)add(7,'接力吸收同系攻击属性');
+  if(a.inflicted.has('par')&&w.thunder)add(9,'麻痹启动全队减伤');
+  if(a.inflicted.has('frz')&&w.frost)add(9,'冻结为全队冰系追击铺垫');
+  if([...a.inflicted].some(k=>b.exploits.has(k)))add(6,'异常状态满足后续招式条件');
+  if(a.attr.includes('草')&&a.boost&&w.grassCore)add(6,'草系强化激活万木');
+  if(a.negative&&w.negTeamPow)add(8,'能力弱化转为多段威力');
+  if(a.dots&&(w.onEnterDotTick||w.onEnterVsDot||w.dotHeal||b.moves.some(field('vsDotMul','tickDot','triggerBenchDot'))))add(9,'挂持续伤害供后续放大');
+  if(a.burn&&b.burnGain)add(8,'灼烧提高后续攻击');
+  if(a.boost&&b.takeBuff)add(v.onEnterEatAllyPP||v.soulguide?11:5,'强化转为攻击威力');
+  if(a.boostAlly&&b.multi>=2)add(4,'队友强化支援多段');
+  if(a.fallen&&(w.onEnterEatAllyPP||w.soulguide||b.moves.some(field('reviveAlly'))))add(v.pearls?10:6,'退场给拾骨或复活创造机会');
+  if(v.drumAura&&b.multi>=2)add(min(10,2*b.multi),'战鼓加成逐段生效');
+  if(a.speedBrand&&b.priority)add(min(11,2+b.priority),'极速烙印放大先手攻击');
+  if(a.attackBrand&&(b.multi>=2||b.wide))add(3+min(4,b.multi),'攻击烙印支持持续输出');
+  if(v.bloodBond&&b.condition==='pact')add(11,'供血计入换契要求的累计失血');
+  else if(v.bloodBond&&b.wantsLow)add(11,'供血主动压低队友血线');
+  if(a.sustain&&w.bloodBond)add(7,'治疗后排补回供血消耗');
+  if(a.sustain&&(w.canchun||w.healBuff||w.healpow))add(5,'治疗触发额外效果');
+  if(a.sustain&&b.def>=4)add(2,'续航支持耐久位');
+  if(a.relay&&b.enter)add(w.rayMigration||w.moonDrain?8:5,'接替上场触发入场特性');
+  if(v.substitute&&w.turnHeal)add(6,'实际代伤也能蓄能');
+  if((v.peace||a.temp)&&w.practice)add(8,'创造无伤充能机会');
+  if(v.peace&&w.bellDrain)add(5,'限制攻击，制造变化招窗口');
+  if(v.practice&&b.common&&b.off>=3)add(5,'通用攻击消耗充能');
+  if(v.substitute&&(w.encore||w.killGrow||w.resonance))add(6,'代伤保护启动回合');
+  if((a.clear||a.will)&&w.encore)add(3,'防控保护出招节奏');
+  if(a.control&&(w.practice||w.resonance||w.encore))add(4,'控制争取准备回合');
+  if(w.tidebell&&(a.heal||a.shield)&&a.def>=3)add(4,'长线存活保留已消耗 PP');
+  
+  if(a.aura&&b.atk.includes(a.aura))add(6,'支援'+a.aura+'系攻击');
+  if(a.needs&&b.attr.includes(a.needs[0]))add(2,'满足同系人数条件');
+  if(v.night==='ferry'&&b.relay)add(6,'轮换帮助受伤队友');
+  if(a.weather.length){
+   if(w.windGain||w.weatherResonance)add(5,'天候触发特性');
+   for(const k of a.weather)if(b.atk.some(t=>WEATHERS[k]?.powerMul?.[t]>1))add(5,'天气强化队友招式');
+  }
+  return {strength:best+min(2,rest*.2),reason};
+ }
+ const pair=(a,b)=>a.links[b.i].strength;
+ const cover=(a,b)=>a.atk.some(t=>eff(t,b.p.type)>1);
+ function answer(a,b){
+  let w=cover(a,b)?2:0;
+  if(cover(b,a))w-=1.6;
+  if(a.pv.spines&&b.multi>=3)w+=min(9,b.multi*2);
+  if(a.pv.pactRelay&&(b.def>=4||b.sustain))w+=3;
+  if(a.pv.night==='kettle'&&b.shield)w+=4;
+  if(a.pv.night==='image'&&(b.pv.resonance||b.att.length===1))w+=4;
+  if(a.pv.encore&&b.shield)w+=3;
+  if(a.pv.bellDrain&&b.att.length<2)w+=4;
+  if(a.pv.peace&&(b.wide||b.pv.resonance||b.pv.encore)&&!b.clear)w+=6;
+  if(b.control&&(a.clear||a.will))w+=4;
+  if(a.strip&&b.boost)w+=b.takeBuff||b.late?3:2;
+  if(a.antiHeal&&b.moves.some(m=>recover(m)&&skSpd(m)<13))w+=2.5;
+  if((a.pv.moonDrain||a.pv.frostBreath)&&(b.wide||b.best>170||b.pv.practice))w+=5;
+  if(a.pp&&b.pv.pearls)w+=2;
+  if(a.pv.onEnterDodgeBuff&&b.pv.pearls)w+=5;
+  return w;
+ }
+ let known=null;
+ function roster(){
+  if(known&&known.nodes.length===PETS.length&&known.nodes.every((n,i)=>n.p===PETS[i]))return known;
+  const nodes=PETS.map(profile);
+  for(const n of nodes)n.links=nodes.map(q=>q===n?{strength:0,reason:''}:link(n,q));
+  for(const n of nodes){
+   n.counter=nodes.map(q=>n===q?0:answer(n,q));
+   n.affinity=nodes.map(q=>{
+    let clash=0;
+    for(let j=0;j<TYPES.length;j++)if(n.types[j]>1&&q.types[j]>1)clash+=max(n.types[j],q.types[j])>=4?1.6:.65;
+    if((n.pv.tidebell&&q.supply)||(q.pv.tidebell&&n.supply))clash+=3.8;
+    if((n.pv.practice&&q.pv.bloodBond)||(q.pv.practice&&n.pv.bloodBond))clash+=3;
+    if(n.weather.length&&q.weather.length&&!n.weather.some(t=>q.weather.includes(t))&&!n.pv.windGain&&!q.pv.windGain)clash+=1.8;
+    return pair(n,q)+pair(q,n)-clash;
+   })
+  }
+  // Keep the best few candidate paths per anchor. No large triple table in memory.
+  let triples=0;
+  for(const n of nodes)n.seeds=[];
+  function keep(a,b,c,score){
+   const top=a.seeds;
+   if(top.length===10&&top[9].score>=score)return;
+   let k=top.length;
+   while(k&&top[k-1].score<score)k--;
+   top.splice(k,0,{team:[a,b,c],score});if(top.length>10)top.pop();
+  }
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)for(let k=j+1;k<nodes.length;k++){
+   const a=nodes[i],b=nodes[j],c=nodes[k];triples++;
+   const ab=a.affinity[j],ac=a.affinity[k],bc=b.affinity[k];
+   if(max(ab,ac,bc)<3&&!a.needs&&!b.needs&&!c.needs)continue;
+   const chain=max(min(pair(a,b),pair(b,c)),min(pair(a,c),pair(c,b)),min(pair(b,a),pair(a,c)),
+      min(pair(b,c),pair(c,a)),min(pair(c,a),pair(a,b)),min(pair(c,b),pair(b,a)));
+   const full=[a,b,c].some(t=>t.needs&&t.needs[1]===3&&a.attr.includes(t.needs[0])&&b.attr.includes(t.needs[0])&&c.attr.includes(t.needs[0]));
+   const score=ab+ac+bc+chain*.8+(full?19:0)+(a.quality+b.quality+c.quality)*.6+max(a.off,b.off,c.off)*1.7;
+   keep(a,b,c,score);keep(b,c,a,score);keep(c,a,b,score);
+  }
+  return known={nodes,byId:new Map(nodes.map(x=>[x.id,x])),pairs:nodes.length*(nodes.length-1)/2,triples};
+ }
+ const recent=[],draftHistory=[];
+ function noteDraft(pets){
+  draftHistory.unshift(new Set(pets.map(n=>n.id)));
+  if(draftHistory.length>4)draftHistory.pop();
+ }
+ const history=n=>recent.reduce((s,set,j)=>s+(set.has(n.id)?6-j:0),0);
+ const noise=()=>-Math.log(-Math.log(max(1e-8,Math.random())));
+ function choose(pool,scale,score){
+  let winner,top=-Infinity;
+  for(const x of pool){const v=score(x)+noise()*scale;if(v>top){top=v;winner=x}}
+  return winner;
+ }
+ const nodesFor=pets=>{const {byId}=roster();return pets.map(p=>byId.get(p.id)).filter(Boolean)};
+ function themeFor(team){
+  let best=0,style='burst';
+  for(const x of BP_SYSTEMS){
+   const vals=team.map(n=>n.theme[x.id]||0).sort((a,b)=>b-a);
+   const v=(vals[0]||0)+(vals[1]||0)*.8+(vals[2]||0)*.6;
+   if(v>best){style=x.id;best=v}
+  }
+  return style;
+ }
+ function state(team){
+  const weak=TYPES.map((_,i)=>team.filter(n=>n.types[i]>1).length);
+  const resist=TYPES.map((_,i)=>team.filter(n=>n.types[i]<1).length);
+  const count=Object.create(null),have=new Set(),goals=new Map();
+  for(const a of team){
+   for(const t of a.attr)count[t]=(count[t]||0)+1;
+   if(a.needs)goals.set(...a.needs);
+   for(const k of ['sustain','clear','strip','fast','phys','magic','control','shield'])if(a[k])have.add(k);
+  }
+  return {team,weak,resist,count,have,goals,late:team.filter(n=>n.late).length,ace:team.filter(n=>n.off>=4).length,
+     coverage:new Set(team.flatMap(n=>n.atk))};
+ }
+ function marginal(n,s,foes,style,limit){
+  const {team,weak,resist,count,have,goals}=s;
+  const left=limit-team.length;
+  let first=0,second=0,third=0,pen=0;
+  for(const a of team){
+   const v=pair(a,n)+pair(n,a);
+   if(v>first){third=second;second=first;first=v}else if(v>second){third=second;second=v}else third=max(third,v);
+  }
+  let v=n.quality*.84+first*.88+second*.42+third*.17;
+  if(style)v+=min(2.4,n.theme[style]||0)*(team.length<3?4.4:1.8);
+  if(n.late&&s.late)pen+=s.late*3.5;
+  for(let i=0;i<weak.length;i++){
+   if(n.types[i]>1&&weak[i])pen+=(weak[i]===1?.55:(weak[i]-1)*2.3)*(resist[i]?.55:1)*(n.types[i]>2?1.5:1);
+   if(n.types[i]<1&&weak[i]&&!resist[i])v+=min(2.8,.85*weak[i]);
+  }
+  for(const t of n.attr){
+   const c=count[t]||0,need=goals.get(t)||(n.needs?.[0]===t?n.needs[1]:0);
+   if(need>c&&need<=c+left)v+=need===c+1?9:2.6;
+   else if(c>=2)pen+=c*1.9;
+  }
+  if(n.needs&&(count[n.needs[0]]||0)+left<n.needs[1])pen+=5;
+  if(!s.ace&&n.off>=4)v+=left<=2?8:2.5;
+  if(team.length){
+   const urgency=left<=2?1.65:1;
+   for(const k of ['phys','magic','fast','sustain','clear','strip','control'])if(n[k]&&!have.has(k))v+=urgency*(k==='phys'||k==='magic'?2.6:1.45);
+   if(!n.atk.some(t=>!s.coverage.has(t)))pen+=2;
+  }
+  let matchup=0,peak=-10;
+  for(const b of foes){
+   const redundant=team.some(q=>q.counter[b.i]>=4);
+   const edge=n.counter[b.i]*(redundant?.47:1)-.45*b.counter[n.i];
+   matchup+=edge;peak=max(peak,edge);
+  }
+  return v-pen+max(0,peak)*.76+matchup*.94/Math.sqrt(max(1,foes.length));
+ }
+ function compose(pool,size,style,seed){
+  const nodes=nodesFor(pool),limit=min(size,nodes.length),allowed=new Set(nodes);
+  if(!limit)return [];
+  const forced=nodes.find(n=>n.id===seed);
+  const focused=style&&nodes.filter(n=>n.theme[style]>=1.3);
+  const anchor=forced||choose(focused?.length?focused:nodes,4.1,n=>n.quality*.57+min(3,n.theme[style]||0)*2-history(n));
+  const team=[anchor];
+  if(limit>=3){
+   const paths=anchor.seeds.filter(s=>s.team.every(x=>allowed.has(x))&&s.team.slice(1).some(x=>pair(anchor,x)||pair(x,anchor)));
+   if(paths.length&&Math.random()<.74){
+    const path=choose(paths,4,t=>t.score-t.team.reduce((v,x)=>v+history(x)*1.4-min(2,x.theme[style]||0)*3,0));
+    for(const x of path.team.slice(1))if(!history(x)||Math.random()<.26)team.push(x);
+   }
+  }
+  while(team.length<limit){
+   const st=state(team);
+   team.push(choose(nodes,AI_DIFF==='hard'?2.35:3.2,n=>team.includes(n)?-Infinity:marginal(n,st,[],style,limit)-history(n)));
+  }
+  if(!seed){recent.unshift(new Set(team.map(n=>n.id)));recent.length=min(3,recent.length)}
+  return team.map(n=>n.p);
+ }
+ function equips(n,team,foes,sys){
+  const eq=n.eq.slice(),{pool}=n;
+  function add(test,rate){
+   if(eq.some(i=>test(pool[i])))return;
+   const choices=pool.map((_,i)=>i).filter(i=>test(pool[i])&&!eq.includes(i));
+   if(!choices.length)return;
+   const next=choices.sort((a,b)=>rate(pool[b])-rate(pool[a]))[0];
+   const slots=eq.map((i,k)=>({m:pool[i],k})).filter(({m})=>attack(m)&&!m.bloodMark&&!m.pearlCost&&!m.flatHits&&
+     !m.teamBrandAdd&&!m.rayPivot&&!m.tidePivot&&!m.pluck&&!m.snap&&!m.quills&&!m.mirrorSurge&&!m.peaceHit&&!m.drainFoePP&&!strips(m)&&!m.dot&&!m.tickDot&&!m.vsDotMul&&!m.buffScale&&!m.sacrificeSupport);
+   if((n.att.length<2&&!(n.pv.practice&&attack(pool[next])))||!slots.length)return;
+   const loss=m=>(m.power||0)*hits(m)+(m.star?18:0)+(m.drain?35:0);
+   const slot=slots.sort((a,b)=>loss(a.m)-loss(b.m))[0];
+   
+   eq[slot.k]=next;
+  }
+  if(!n.weather.length&&(sys==='weather'||team.some(t=>t.pv.weatherResonance||t.pv.windGain))){
+   const synergy=m=>team.reduce((v,x)=>v+max(0,...x.atk.map(t=>(WEATHERS[m.weather.id]?.powerMul?.[t]||1)-1)),0);
+   add(m=>!!m.weather?.id&&synergy(m)>=.5,synergy);
+  }
+  if(foes.some(x=>x.control)&&!n.clear)add(cleanse,m=>skSpd(m)+(m.heal?5:0));
+  if(team.some(x=>x.pv.practice)&&n.common&&(n.off>=3||n.pv.practice))
+   add(practice,m=>m.power+skSpd(m)*5+n.p.base[m.cat==='物理'?'atk':'spa']*.85);
+  return eq;
+ }
+ function config(pets,style,rivals=[]){
+  const team=nodesFor(pets),foes=nodesFor(rivals),sys=style||themeFor(team);
+  const roles={},lead=n=>n.ready*1.4+n.def+.5*n.sup+(n.dots?3:0)+(n.relay?3:0)+(n.enter&&!n.pv.turnHeal?2:0)+
+    (n.attackBrand||n.speedBrand||n.pv.bloodBond?5:0)+(n.pv.peace?3:0)-(n.late||n.pv.tidebell?10:0)-(n.pv.turnHeal?5:0);
+  const scores=new Map(team.map(n=>[n,lead(n)+Math.random()*3]));
+  team.sort((a,b)=>scores.get(b)-scores.get(a));
+  const arr=team.map((n,i)=>{
+   roles[n.id]=n.late?'sweeper':i===0?'lead':n.sup>=4?'support':n.off>=4?'sweeper':bpRoleOf(n.id,sys);
+   return {pet:n.p,build:allocForPet(n.p),equips:equips(n,team,foes,sys)};
+  });
+  arr.adaptive=true;arr.bpSystem=sys;arr.styleKey=bpBattleStyle(sys);arr.roles=roles;
+  arr.links=team.flatMap(n=>team.filter(x=>pair(n,x)>=5).map(x=>({from:n.id,to:x.id,reason:n.links[x.i].reason})));
+  return arr;
+ }
+ function build(seed){
+  const style=bpSystem(AI_STYLE_FORCE)?.id;
+  const team=compose(PETS,6,style,seed),cfg=config(team,style);
+  cfg.coreId=team[0].id;cfg.coreName=team[0].name;cfg.note='围绕'+cfg.coreName+'组队，兼顾联动和属性互补';
+  return cfg;
+ }
+ function draft(kind){
+  if(!RANK.bpStyle)bpInit();
+  const pool=nodesFor(rankAvail()),team=nodesFor(RANK.picksB),foes=nodesFor(RANK.picksA);
+  if(!pool.length)return null;
+  const s=state(team),op=state(foes),ban=kind==='ban',guard=RANK.bpStyle==='guard';
+  const costLeft=RANK_BP_LIMIT-team.reduce((v,n)=>v+n.r.cost,0),slots=RANK_BP_TEAM_SIZE-team.length;
+  const candidate=choose(pool,ban?2.9:2.4,n=>{
+   if(ban)return marginal(n,op,team,null,6)+max(0,...team.map(x=>n.counter[x.i]))*.8;
+   let potential=0;
+   if(slots>1)for(const mate of pool)if(n!==mate&&n.r.cost+mate.r.cost<=costLeft-slots+2)
+      potential=max(potential,n.affinity[mate.i]);
+   const synergy=marginal(n,s,foes,guard?RANK.bpSystem:null,6);
+   const partner=potential*(team.length<2?.54:.23);
+   const price=(n.r.cost-costLeft/slots)*(slots<=2?-2:2.6);
+   const recentCost=draftHistory.reduce((v,h,i)=>v+(h.has(n.id)?5-i:0),0);
+   return synergy+partner-price-recentCost;
+  });
+  if(!ban){
+   RANK.bpSystem=themeFor([...team,candidate]);
+   if(slots===1)noteDraft([...team,candidate]);
+  }
+  const axis=ban?foes:team;
+  const links=axis.flatMap(x=>[candidate.links[x.i],x.links[candidate.i]]).sort((a,b)=>b.strength-a.strength);
+  RANK._lastWhy=(ban?'限制':'选择')+candidate.p.name+'，'+(links[0]?.reason||(ban?'压低对方威胁':'补足打击面和队伍抗性'));
+  return candidate.p;
+ }
+ // Keep the tactical engine for ordinary turns. Decide new resource choices before
+ // committing to a move. No access to playerAct, the selection UI or future rolls.
+ const ratio=p=>p.hp/max(1,p.maxhp);
+ function segments(p,m,other){
+  const trait=p.def.passive?.ppSpentHits;
+  return m.flatHits&&trait?m.flatHits.base+Math.floor((other.ppSpent||0)/(trait.per||6)):hits(m);
+ }
+ function damage(side,other,a,d,m){
+  if(!attack(m))return 0;
+  const k=segments(a,m,other),marks=side.__tbrands||{};
+  let v=aiDmgEst(a,d,m);
+  if(marks.spd)v+=max(0,skSpd(m)-8)*15*marks.spd*k*eff(m.type,d.type);
+  if(marks.atk)v*=1+.06*marks.atk;
+  if(d.dodge||d.turnHealGuard===S.turn)v*=max(0,1-1/k);
+  return v*(1-drOf(d));
+ }
+ function support(a,d,side,other){
+  const n=roster().byId.get(a.def.id),b=roster().byId.get(d.def.id);
+  if(!n||!b)return 0;
+  let score=n.counter[b.i]*5+ratio(a)*22;
+  const bench=side.team.filter(alive).length;
+  if(a.turnHealReady)score+=40;
+  if(n.pv.moonDrain&&(a.moonVisits||0)<2&&b.wide)score+=17;
+  if(n.pv.rayMigration)score+=12;
+  if(n.pv.ppSpentHits)score+=min(38,(other.ppSpent||0)*.8)-max(0,bench-2)*5;
+  if(n.pv.onAllyFaintPow)score+=(a.powBonus||0)*.24-max(0,bench-2)*8;
+  if(n.pv.onEnterEatAllyPP&&side.team.some(p=>p.fainted&&p.moves.some(m=>m.pp>0)))score+=38;
+  if(n.pv.onEnterDotTick&&d.dot?.turns>0)score+=32;
+  if(a.moves.some(m=>canUseMove(m)&&practicePower(side,m)))score+=29;
+  if(a.moves.some(m=>low(m)&&canUseMove(m)&&ratio(a)<=m.needHpBelow))score+=48;
+  if(n.pv.spines&&d.moves.some(m=>canUseMove(m)&&segments(d,m,side)>=4))score+=34;
+  return score;
+ }
+ function replacement(original){
+  if(!adaptive()||AI_DIFF==='easy')return original;
+  const side=S.foe,other=S.me,d=active(other);
+  if(!alive(d))return original;
+  let best=-Infinity,result=original;
+  side.team.forEach((q,i)=>{
+   if(!alive(q)||i===side.active||!hasMoves(q))return;
+   const w=support(q,d,side,other)+(original===i?32:0)+min(50,aiIncoming(q,d)/6)-min(55,aiIncoming(d,q)/max(1,q.hp)*33);
+   if(w>best){best=w;result=i}
+  });
+  return result;
+ }
+ function adaptive(){
+  return !!(S?.foe?.adaptive&&!S.tower&&!S.cup&&!S.turnHealTrial&&!window.arenaForce&&!S.farmEncounter);
+ }
+ function donorPlan(side,other,a,d,bench){
+  const now=Blood.grade(a);
+  const plans=[];
+  for(const p of bench){
+   const lowMove=p.moves.find(m=>low(m)&&canUseMove(m));
+   for(const grade of [5,10,20]){
+    const amount=max(1,Math.round(p.maxhp*grade/100)),hp=p.hp-amount;
+    if(hp<=0)continue;
+    const pact=p.moves.some(m=>m.pactSwap)&&!pactAvailable(p);
+    const unlock=(lowMove&&ratio(p)>lowMove.needHpBelow&&hp/p.maxhp<=lowMove.needHpBelow)||
+      (pact&&amount>=pactLossLeft(p))||(p.def.passive?.venom&&ratio(p)>=.5&&hp/p.maxhp<.5);
+    if(!unlock&&hp<.29*p.maxhp)continue;
+    const v=amount*.35+min(amount,a.maxhp-a.hp)*.55+hp/p.maxhp*42+(grade===now?25:0)+(unlock?135:pact?42:0);
+    plans.push({p,grade,amount,hp,unlock,v});
+   }
+  }
+  plans.sort((x,y)=>y.v-x.v);
+  return {target:plans.find(x=>x.grade===now),tune:plans[0]};
+ }
+ function decision(base){
+  if(!adaptive()||!base||base.kind==='wait')return base;
+  const side=S.foe,other=S.me,a=active(side),d=active(other);
+  if(!alive(a)||!alive(d)||a.lock||Formal.blocked(a))return base;
+  const v=a.def.passive||{},w=d.def.passive||{};
+  const opts=a.moves.map((m,i)=>({m,i})).filter(({m})=>canUseMove(m)&&(!Formal.held(a)||m.cat==='变化')&&(!low(m)||ratio(a)<=m.needHpBelow));
+  if(!opts.length)return base;
+  const cast=(i,extra)=>({kind:'skill',i,planned:true,...extra});
+  const cure=opts.find(x=>controlCure(a,x.m,d));
+  if(cure)return cast(cure.i);
+  if(controlled(a)&&!Formal.held(a))return base;
+  const bench=side.team.filter(p=>p!==a&&alive(p)&&hasMoves(p));
+  const ready=opts.some(x=>practicePower(side,x.m)>0);
+  const fresh=v.pactRelay||v.tidebell||v.turnHeal||v.peace||v.spines||v.pearls||v.encore||v.bloodBond||v.moonDrain;
+  const fastBrand=opts.some(x=>x.m.teamBrandAdd?.key==='spd');
+  const prior=base.kind==='skill'?a.moves[base.i]:null;
+  const danger=w.spines&&prior&&segments(a,prior,other)>1;
+  const injured=bench.filter(q=>ratio(q)<.78);
+  const canHelp=injured.length&&opts.some(x=>x.m.teamHeal||x.m.teamHealPct||x.m.healAll);
+  const chain=opts.some(({m})=>(m.tickDot&&d.dot?.turns)||(m.dot&&!d.dot&&bench.some(q=>q.def.passive?.onEnterDotTick))||
+    (harm(m)&&bench.some(q=>q.def.passive?.ppSpentHits)));
+  if(!fresh&&!fastBrand&&!danger&&!ready&&!canHelp&&!chain&&!Formal.held(a)&&!Formal.marked(a))return base;
+  const incoming=aiIncoming(d,a)*(1-drOf(a)),hp=ratio(a),dh=ratio(d),life=d.hp+(d.shield||0);
+  const risk=incoming>=a.hp+(a.shield||0);
+  const foes=d.moves.filter(m=>canUseMove(m)),hasHeal=foes.some(recover),avoid=d.dodge||d.turnHealGuard===S.turn;
+  const harmful=foes.some(m=>m.peaceOrder||['fear','frz','par'].includes(m.status?.n));
+  const raised=Object.values(d.buffs||{}).reduce((n,b)=>n+max(0,b?.lv||0),0);
+  const {target,tune}=v.bloodBond?donorPlan(side,other,a,d,bench):{};
+  const hit=({m})=>damage(side,other,a,d,m);
+  const safeKill=opts.some(x=>!reserve(x.m)&&hit(x)>=life);
+  const readyBurst=opts.some(x=>practicePower(side,x.m)&&hit(x)>=life);
+  if(base.kind==='switch'&&bench.some(q=>q===side.team[base.i])&&!safeKill&&!fastBrand&&!Formal.held(a)&&
+     !v.pactRelay&&!v.bloodBond&&!v.pearls&&!(v.encore&&a.beats?.length>=2)&&!ready&&risk)return base;
+  for(const x of opts){
+   const {m,i}=x,k=segments(a,m,other),spd=turnSpd(side,m);
+   let raw=hit(x),extra={},score=0;
+   if(m.bloodMark&&target&&!avoid&&raw<life){
+    const q=target.p;
+    const relay=m.relayBlood&&hasMoves(q)&&!controlled(a);
+    const unsafe=relay&&foes.some(f=>attack(f)&&(weatherReverse()?turnSpd(other,f)>spd:turnSpd(other,f)<spd)&&aiDmgEst(d,q,f)>=target.hp);
+    if(!unsafe&&(!m.relayBlood||relay)){
+     extra.donor=q.uid;raw+=target.amount;
+     score+=min(target.amount,a.maxhp-a.hp)*.6+(target.unlock?(relay?140:55):relay&&hp>.4?-65:0);
+     if(relay&&hp<.36)score+=40;
+    }else if(unsafe)score-=90;
+   }
+   score+=min(life,raw)+(raw>=life?370+spd*6:0);
+   if(i===base.i&&base.kind==='skill')score+=fresh?8:85;
+   if(Formal.marked(a)&&cleanse(m))score+=175;
+   if(m.hitHpCost&&!pactAvailable(a)&&hp>.4)score+=48;
+   if(m.pactSwap)score+=pactScore(a,d,m)>=30||d.hp>a.hp+100?460:0;
+   if(m.heal&&!m.refill)score+=min(1-hp,typeof m.heal==='number'?m.heal:.2)*a.maxhp*(hp<.5?1.35:.7);
+   if(m.teamHeal||m.teamHealPct||m.healAll){
+    const heal=m.teamHeal||m.teamHealPct||.1;
+    const teamHp=bench.map(q=>min(q.maxhp-q.hp,q.maxhp*(typeof heal==='number'&&heal<=1?heal:.15))).sort((a,b)=>b-a);
+    score+=teamHp.slice(0,m.healTargets||teamHp.length).reduce((s,t)=>s+t,0)*.92;
+   }
+   if(m.turnHealCast&&hasHeal&&dh<.62)score+=190;
+   if(m.mirrorClean&&raised&&!buffLockOwner())score+=100+80*min(raised,4);
+   if(m.peaceOrder&&!Formal.marked(d)&&!(d.clearMindT>0)&&foes.some(attack))score+=foes.some(cleanse)?100:220;
+   if(m.peaceWard&&Formal.marked(d)&&!a.shield)score+=68;
+   if(m.peaceHit&&Formal.held(d))score+=88;
+   if(m.teamBrandAdd?.key==='spd')score+=400;
+   if(m.moonGuard&&incoming>140&&!weatherReverse())score+=incoming*.23;
+   if(m.moonLeech&&hp<.72)score+=raw*.25;
+   if(m.clearMind&&!a.clearMindT&&harmful)score+=80;
+   if(m.refill)score+=a.pearls<2?240+(1-hp)*140:(a.pearls===2&&hp<.5?125:0);
+   if(m.pearlCost===3){
+    if(!bench.length||avoid||safeKill||raw<life*.95||(!risk&&hp>.48&&dh<.5))score=-500;
+    else if(hp>.65&&!risk&&other.team.filter(alive).length>1)score-=560;
+   }
+   if(m.tuneBlood&&tune&&tune.grade!==Blood.grade(a)&&!risk){
+    extra.pulse=tune.grade;score+=tune.unlock?330:hp>.58&&tune.grade===20?172:0;
+   }
+   if(m.giveBlood&&hp>.58&&injured.some(p=>p.uid===a.lastDonor&&!p.moves.some(low)))score+=128;
+   if(m.sprout&&harmful&&!side.sproutOwner)score+=145;
+   if(m.shelter&&bench.length&&!risk){
+    const ally=choose(bench,1,q=>min(.25,1-ratio(q))*q.maxhp+support(q,d,side,other));
+    extra.shelterUid=ally.uid;
+    score+=min(.25,1-ratio(ally))*ally.maxhp+support(ally,d,side,other);
+   }
+   if(m.echoShield&&a.shield<40)score+=94;
+   if(m.snap&&d.shield)score+=min(d.shield,160);
+   if(v.encore&&a.beats?.length&&!a.beats.includes(m.name))score+=a.beats.length>=2?172:88;
+   if(v.encore&&m.pluck&&a.beats?.length===2)score+=65;
+   if(m.tickDot&&d.dot?.turns)score+=105;
+   if(m.dot&&!d.dot&&chain)score+=74;
+   if(harm(m)&&chain)score+=54;
+   if(m.tidePivot&&hp>.55&&!risk)score-=45;
+   if(m.tideFinal&&a.moves.reduce((s,x)=>s+x.pp,0)>9&&!safeKill)score-=28;
+   if(w.spines&&k>1){const backlash=10*k*(k+1);score-=backlash*(backlash>=a.hp?2.1:.8)}
+   if(readyBurst&&practicePower(side,m))score+=70;
+   if(avoid&&k===1&&practicePower(side,m))score-=130;
+   x.value=score;x.extra=extra;
+  }
+  const picked=choose(opts,AI_DIFF==='hard'?2:AI_DIFF==='easy'?48:12,x=>x.value);
+  return cast(picked.i,picked.extra);
+ }
+ return {roster,build,compose,config,draft,decision,replacement};
+})();
+try{const key=localStorage.getItem('lc_ai_style');if(bpSystem(key))AI_STYLE_FORCE=key}catch(e){}
+if(window.STRAT)window.STRAT.buildTeam=window.stratBuildTeam=seed=>FormationAI.build(seed);
+window.aiComposeTeamIds=sys=>FormationAI.compose(PETS,6,sys?.id).map(p=>p.id);
+(()=>{
+ const plan=window.aiChoose,replace=window.aiPickReplacement;
+ window.aiChoose=function(){return FormationAI.decision(plan.apply(this,arguments))};
+ window.aiPickReplacement=function(){return FormationAI.replacement(replace.apply(this,arguments))};
+})();
+
 </script>
 
 <style id="lc-roster-ui">
