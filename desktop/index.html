@@ -12772,17 +12772,17 @@ const extra=Formal.bonus(A,D,sk);if(extra){pw+=extra;M((sk.mirrorSurge?'回澜':
 const Championship = (() => {
   const ranks = ['100+', '64强', '32强', '16强', '8强', '4强', '2强', '冠军'];
   const rounds = [
-    {name:'疾风队', system:'burst', ids:['falcon','leopard','fox','lion','dragon','gangfeng'], difficulty:'easy', bo:1},
-    {name:'万木队', system:'grass', ids:['zushu','dawn','yexun','bamboo','cfl','canglan'], difficulty:'easy', bo:1},
-    {name:'蚀毒队', system:'dot', ids:['junmu','shiyin','cfl','turtle','canglan','mingdeng'], difficulty:'normal', bo:1},
-    {name:'织梦队', template:'T6', difficulty:'normal', bo:1},
-    {name:'蚀甲队', template:'T4', difficulty:'hard', bo:3},
-    {name:'齿轮队', template:'T2', difficulty:'hard', bo:3},
-    {name:'镇岳队', ids:['zhenyue','rongzhu','saoting','tizui','shijia','xingyuan'], difficulty:'hard', bo:5}
+    {name:'疾风队', system:'burst', difficulty:'easy', bo:1},
+    {name:'万木队', system:'grass', difficulty:'easy', bo:1},
+    {name:'蚀毒队', system:'dot', difficulty:'normal', bo:1},
+    {name:'织梦队', system:'antiBuff', signature:'onStealHeal', difficulty:'normal', bo:1},
+    {name:'蚀甲队', signature:'mechCorrode', difficulty:'hard', bo:3},
+    {name:'齿轮队', signature:'perpetual', difficulty:'hard', bo:3},
+    {name:'镇岳队', signature:'rockheart', difficulty:'hard', bo:5}
   ];
   const key = 'lc_championship_v1';
   let run, returnToList, preparing = false, memoryOnly = false;
-  const draftTypes = new WeakMap();
+
   function newSeries() {
     return {first:Math.random() < .5 ? 'A' : 'B', games:[], moves:[], lineup:[]};
   }
@@ -12853,9 +12853,6 @@ const Championship = (() => {
     if (stamp() === expected && !finished()) return true;
     overview(); return false;
   }
-  function roster(round) {
-    return round.ids || window.STRAT_TEAMS.teams.find(team => team.id === round.template).ids;
-  }
   function overview() {
     BGM.stop();
     preparing = false;
@@ -12907,88 +12904,8 @@ const Championship = (() => {
     const locked = kind === 'ban' ? d['used'+other] : d['used'+side];
     return PETS.filter(p => !d.taken.has(p.id) && !locked.has(p.id));
   }
-  // 各队按系列赛准备不同的六人阵容。决赛五套首选互不重复，Ban 后仍可补位。
-  const mechanical = ['chilun','luefeng','tiehualinjia','changtuo','tianci','mingpan'];
-  const moon = ['jinyuxiao','chiyin','phoenix','canzhuyan','tianyan','tunyuenuoshi'];
-  const frost = ['shuangji','jilin','leiyin','lieyuan','xuntian','xianjian'];
-  const counter = ['fuxian','falcon','lvyi','zhongyan','yinhun','yexun'];
-  function lineups(round) {
-    const primary = roster(round);
-    if (round.bo === 5) {
-      const iceGuard = ['shuangji','jilin','turtle','lieyuan','yeti','xianjian'];
-      return [primary, mechanical, moon, iceGuard, counter];
-    }
-    if (round.bo === 3) return round.template === 'T4' ? [primary,moon,frost] : [primary,frost,moon];
-    return [primary];
-  }
-  function plan(d) {
-    const round = current(), choices = lineups(round);
-    let preferred = choices[gameNo()-1] || choices[0];
-    const usable = id => !d.banned[id] && !d.usedB.has(id) && !d.picksA.some(p => p.id===id);
-    if (choices.length > 1) {
-      const fit = ids => ids.filter(usable).length + 2*d.picksB.filter(p => ids.includes(p.id)).length;
-      if (preferred.filter(usable).length < 3) preferred = choices.slice().sort((a,b) => fit(b)-fit(a))[0];
-    }
-    if (preferred.filter(usable).length >= 3)
-      return {preferred, system:round.system, backups:round.system ? bpSystem(round.system).backups : []};
-    const lines = BP_SYSTEMS.map(sys => {
-      const own = d.picksB.filter(p => sys.main.includes(p.id)).length;
-      const core = bpWinCores(sys);
-      const merit = own * 4 + Math.min(6,sys.main.filter(usable).length) +
-        (core.some(usable) ? 3 : 0) + (sys.id === round.system ? 1 : 0);
-      return {sys,merit};
-    });
-    const sys = lines.sort((a,b) => b.merit-a.merit)[0].sys;
-    return {preferred:sys.main, backups:sys.backups, system:sys.id};
-  }
   function bot(d, kind, pool) {
-    const line = plan(d), final = current().bo === 5;
-    const style = aiStyleBy(bpBattleStyle(line.system));
-    const cores = line.system ? bpWinCores(bpSystem(line.system)) : [];
-    const playoffs = current().bo > 1;
-    // BP 只用公开物种的常用技能估计克制面，玩家的养成配置在 BP 之后才确定。
-    const attacks = p => {
-      if (!draftTypes.has(p)) draftTypes.set(p,attackTypes(p,defaultEquips(p)));
-      return draftTypes.get(p);
-    };
-    function draftCoverage(p, target) {
-      return Math.max(0,...attacks(p).map(t => {
-        const e = eff(t,target.type);
-        return e>1 && target.passive?.slowSeDR && target.base.spe<p.base.spe ? e*(1-target.passive.slowSeDR) : e;
-      }));
-    }
-    const needs = d.picksA.map(p => ({pet:p, own:Math.max(0,...d.picksB.map(ally=>draftCoverage(ally,p)))}));
-    let best, highest = -Infinity;
-    for (const p of pool) {
-      const pref = line.preferred.indexOf(p.id);
-      let value = rankBotScore(p,d.picksB,d.picksA,kind,style);
-      if (kind === 'pick') {
-        if (pref >= 0) value += 900 - pref*34;
-        else if (line.backups.includes(p.id)) value += 370;
-        if (cores.includes(p.id)) value += 110;
-        if (pref<0 && line.system==='grass' && p.passive?.healBuff &&
-            d.picksB.some(ally => ally.passive?.grassCore)) value += 490;
-        if (pref<0 && line.system==='dot' && p.passive?.dotHeal &&
-            d.picksB.some(ally => ally.id==='turtle' || ally.passive?.onEnterDotTick)) value += 140;
-        if (playoffs) {
-          for (const need of needs) {
-            value += 155 * Math.max(0,draftCoverage(p,need.pet) - Math.max(1,need.own));
-          }
-        }
-      } else {
-        if (pref >= 0 || cores.includes(p.id)) value -= 1100;
-        if (final) {
-          const threats = line.preferred.filter(id => !d.banned[id] && !d.usedB.has(id)).map(bpPet);
-          value += 80 * threats.reduce((n,ally) => n + Math.max(0,draftCoverage(p,ally)-1),0);
-          for (const sys of BP_SYSTEMS) {
-            if (sys.main.includes(p.id)) value += 55 * d.picksA.filter(opp => sys.main.includes(opp.id)).length;
-          }
-        }
-      }
-      value += Math.random() * (final ? 2 : 28);
-      if (value > highest) { highest=value; best=p; }
-    }
-    return best;
+    return FormationAI.cupDraft(d,kind,pool,current());
   }
   function draftStep() {
     let d = draftState();
@@ -13025,21 +12942,6 @@ const Championship = (() => {
     }
     renderBuild();
   }
-  // 只比较可造成属性伤害的招式。固定伤害、变化技不参与属性覆盖计数。
-  function attackTypes(pet, indices) {
-    const pool = petPool(pet), types = new Set();
-    for (const i of indices) {
-      const move = pool[i];
-      if (!move || move.cat === '变化' || move.fixedOpening) continue;
-      if (move.triHits) {
-        for (const hit of move.triHits) if (hit.power > 0) types.add(hit.type || move.type || pet.type);
-      } else if (move.power > 0 || move.powers?.some(v => v > 0)) types.add(move.type || pet.type);
-    }
-    return [...types];
-  }
-  function effectiveness(types, target) {
-    return types.reduce((best,t) => Math.max(best, eff(t,target.type)), 0);
-  }
   function setupScreen() {
     const app = $('#app');
     $('#app h1').textContent = '冠军赛 · 本局养成';
@@ -13061,40 +12963,7 @@ const Championship = (() => {
     start.onclick = () => {if (stillCurrent(expected)) fight();};
   }
   function opponent(d) {
-    const line = plan(d), roles = {};
-    const foe = d.picksB.map(pet => {
-      const role = bpRoleOf(pet.id,line.system);
-      roles[pet.id] = role;
-      const build = bpBuildFor(pet,line.system,role);
-      return {pet,build,equips:bpEquips(pet,line.system,role)};
-    });
-    if (line.system) {
-      foe.sort((a,b) => bpLeadScore(b.pet.id,line.system)-bpLeadScore(a.pet.id,line.system));
-      const ordered = aiCarryLast(foe,line.system);
-      foe.splice(0,foe.length,...ordered);
-    } else foe.sort((a,b) => {
-      const order=line.preferred, pos=p=>order.includes(p.id)?order.indexOf(p.id):order.length;
-      return pos(a.pet)-pos(b.pet);
-    });
-    // 首发只参考 BP 已公开的物种。对手选的首发与配招在这里都不可见。
-    if (foe.length && cupBackliner(foe[0].pet)) {
-      const openers = foe.filter(c => !cupBackliner(c.pet));
-      const threats = d.picksA.map(p => attackTypes(p,defaultEquips(p)));
-      function leadScore(c) {
-        const types = attackTypes(c.pet,c.equips);
-        const risk = threats.map(types => effectiveness(types,c.pet));
-        const coverage = d.picksA.filter(p => effectiveness(types,p) >= 1).length;
-        return coverage - 2*risk.filter(x => x > 1).length - Math.max(0,...risk)
-          + (roles[c.pet.id] === 'lead' ? 1 : 0) + c.pet.base.hp/150
-          + (c.equips.some(i => petPool(c.pet)[i]?.teamBrandAdd) ? 4 : 0);
-      }
-      if (openers.length) {
-        const [lead] = openers.map(c => [c,leadScore(c)]).sort((a,b) => b[1]-a[1])[0];
-        foe.splice(foe.indexOf(lead),1); foe.unshift(lead);
-      }
-    }
-    foe.bpSystem=line.system; foe.styleKey=bpBattleStyle(line.system); foe.roles=roles;
-    return foe;
+    return FormationAI.cupTeam(d,current());
   }
   function fight() {
     const d=draftState(), round=current();
@@ -21186,6 +21055,7 @@ window.STRAT_TEAMS={"generated": "", "teams": [{"id": "T1", "name": "1. 镇岳�
         try {
           if (window.STRAT_ON === false) return __oldAI();
           if (typeof S === 'undefined' || !S || !S.foe) return __oldAI();
+          if (S.cup && !S.cup.playoffs) return __oldAI();
           var act = window.STRAT.plan(S.foe, S.me);
           return act || __oldAI();
         } catch (e) { return __oldAI(); }
@@ -40116,15 +39986,15 @@ const FormationAI=(()=>{
   return {team,weak,resist,count,have,goals,late:team.filter(n=>n.late).length,ace:team.filter(n=>n.off>=4).length,
      coverage:new Set(team.flatMap(n=>n.atk))};
  }
- function marginal(n,s,foes,style,limit){
+ function marginal(n,s,foes,style,limit,series=false,scouting=1){
   const {team,weak,resist,count,have,goals}=s;
   const left=limit-team.length;
   let first=0,second=0,third=0,pen=0;
   for(const a of team){
-   const v=pair(a,n)+pair(n,a);
+   const v=series?min(11,max(pair(a,n),pair(n,a))+.25*min(pair(a,n),pair(n,a))):pair(a,n)+pair(n,a);
    if(v>first){third=second;second=first;first=v}else if(v>second){third=second;second=v}else third=max(third,v);
   }
-  let v=n.quality*.84+first*.88+second*.42+third*.17;
+  let v=series?n.quality*1.16+first*.8+second*.24+third*.07:n.quality*.84+first*.88+second*.42+third*.17;
   if(style)v+=min(2.4,n.theme[style]||0)*(team.length<3?4.4:1.8);
   if(n.late&&s.late)pen+=s.late*3.5;
   for(let i=0;i<weak.length;i++){
@@ -40149,7 +40019,7 @@ const FormationAI=(()=>{
    const edge=n.counter[b.i]*(redundant?.47:1)-.45*b.counter[n.i];
    matchup+=edge;peak=max(peak,edge);
   }
-  return v-pen+max(0,peak)*.76+matchup*.94/Math.sqrt(max(1,foes.length));
+  return v-pen+scouting*(max(0,peak)*.76+matchup*.94/Math.sqrt(max(1,foes.length)));
  }
  function compose(pool,size,style,seed){
   const nodes=nodesFor(pool),limit=min(size,nodes.length),allowed=new Set(nodes);
@@ -40172,6 +40042,11 @@ const FormationAI=(()=>{
   if(!seed){recent.unshift(new Set(team.map(n=>n.id)));recent.length=min(3,recent.length)}
   return team.map(n=>n.p);
  }
+ function replaceable(m){
+  return attack(m)&&!m.bloodMark&&!m.pearlCost&&!m.flatHits&&!m.teamBrandAdd&&!m.rayPivot&&!m.tidePivot&&
+    !m.pluck&&!m.snap&&!m.quills&&!m.mirrorSurge&&!m.peaceHit&&!m.drainFoePP&&!strips(m)&&
+    !m.dot&&!m.tickDot&&!m.vsDotMul&&!m.buffScale&&!m.sacrificeSupport;
+ }
  function equips(n,team,foes,sys){
   const eq=n.eq.slice(),{pool}=n;
   function add(test,rate){
@@ -40179,9 +40054,8 @@ const FormationAI=(()=>{
    const choices=pool.map((_,i)=>i).filter(i=>test(pool[i])&&!eq.includes(i));
    if(!choices.length)return;
    const next=choices.sort((a,b)=>rate(pool[b])-rate(pool[a]))[0];
-   const slots=eq.map((i,k)=>({m:pool[i],k})).filter(({m})=>attack(m)&&!m.bloodMark&&!m.pearlCost&&!m.flatHits&&
-     !m.teamBrandAdd&&!m.rayPivot&&!m.tidePivot&&!m.pluck&&!m.snap&&!m.quills&&!m.mirrorSurge&&!m.peaceHit&&!m.drainFoePP&&!strips(m)&&!m.dot&&!m.tickDot&&!m.vsDotMul&&!m.buffScale&&!m.sacrificeSupport);
-   if((n.att.length<2&&!(n.pv.practice&&attack(pool[next])))||!slots.length)return;
+   const slots=eq.map((i,k)=>({m:pool[i],k})).filter(({m})=>replaceable(m));
+   if((eq.filter(i=>attack(pool[i])).length<2&&!(n.pv.practice&&attack(pool[next])))||!slots.length)return;
    const loss=m=>(m.power||0)*hits(m)+(m.star?18:0)+(m.drain?35:0);
    const slot=slots.sort((a,b)=>loss(a.m)-loss(b.m))[0];
    
@@ -40216,18 +40090,194 @@ const FormationAI=(()=>{
   cfg.coreId=team[0].id;cfg.coreName=team[0].name;cfg.note='围绕'+cfg.coreName+'组队，兼顾联动和属性互补';
   return cfg;
  }
+ // Compare both directions of a public matchup. Count a useful switch-in once,
+ // even when several allies can already answer that opponent.
+ function pressureFor(a,b){
+  a.pressure??=[];
+  return a.pressure[b.i]??=max(0,...a.att.filter(m=>!reserve(m)).map(m=>{
+   const power=m.powers?m.powers.reduce((x,y)=>x+y,0):(m.power||0)*hits(m);
+   const factor=eff(m.type||a.attr[0],b.p.type);
+   const danger=b.pv.spines&&hits(m)>1 ? .72 : 1;
+   return min(2.8,power/110*factor)*danger;
+  }));
+ }
+ function contest(n,s,foes){
+  // Value reliable attacks and a clear finisher even after a combo is broken.
+  let v=marginal(n,s,foes,null,6,true)+n.ready*.85+n.off*1.5+n.def*.75;
+  // Ongoing team-wide defenses benefit all six slots. A second engine still
+  // needs enough draft slots of its own, so do not reward it twice.
+  const aura=q=>q.pv.perpetual||q.pv.healpow;
+  if(aura(n)&&!s.team.some(aura)){
+   const [type,need]=n.needs,count=s.count[type]||0;
+   if(6-s.team.length+count>=need)v+=7+min(need-1,count)*2;
+  }
+  for(const provider of s.team.filter(aura)){
+   const [type,need]=provider.needs,count=s.count[type]||0;
+   if(count<need&&n.attr.includes(type))v+=5;
+  }
+  const repeat=prop=>s.team.filter(q=>q[prop]).length;
+  // Finishers need the first KO. Team-wide marks keep their value after switching.
+  const marks=s.team.some(q=>q.attackBrand||q.speedBrand);
+  const finish=s.team.some(q=>q.pv.killGrow);
+  const markUser=n.attackBrand||n.speedBrand;
+  if(n.pv.killGrow)v+=marks?6:3;
+  if(markUser)v+=(finish?6:3)+(marks?0:1);
+  if(n.attackBrand)v+=n.pv.lateBrand?2:0;
+  if(!marks&&n.pool.some(m=>m.brandClearBoth)&&foes.some(t=>t.attackBrand||t.speedBrand))v+=3;
+  if(n.dots)v-=max(0,repeat('dots')-1)*5;
+  if(n.relay)v-=max(0,repeat('relay')-1)*3;
+  if(n.sustain)v-=max(0,repeat('sustain')-1)*3;
+  let bonus=0;
+  for(const t of foes){
+   const outgoing=pressureFor(n,t),risk=pressureFor(t,n);
+   const covered=s.team.some(q=>pressureFor(q,t)>1.35&&pressureFor(t,q)<=1);
+   bonus+=(covered ? .35 : 1)*(min(1.7,outgoing)-min(1.7,risk)+
+     (outgoing>=1.35&&risk<=1 ? .75 : 0));
+  }
+  return v+bonus*2.65/Math.sqrt(max(1,foes.length));
+ }
+ // Championship picks use the open draft, never the player's build or intended lead.
+ // Each side has its own series lockout. Bans remove a choice from the other pool.
+ function cupDraft(d,kind,legal,round){
+  const pool=nodesFor(legal),own=nodesFor(d.picksB),opp=nodesFor(d.picksA);
+  const ban=kind==='ban',team=ban?opp:own,rivals=ban?own:opp;
+  const s=state(team),rooms=6-team.length;
+  const playoffs=round.bo>1,final=round.bo===5;
+  const style=round.system||null;
+  const prior=round.signature;
+  const tier=round.difficulty;
+  const takenByUs=d.usedB;
+  const poolSet=new Set(pool);
+  if(!pool.length)return null;
+  const firstPick=d.queue.slice(d.step+1).find(x=>x[0]==='pick')?.[1];
+  const consecutive=d.queue[d.step+1]?.[1]==='B'&&d.queue[d.step+1]?.[0]==='pick';
+  const seen=tier==='easy'?[]:rivals;
+  const pressure=target=>team.length?max(...team.map(x=>x.counter[target.i])):0;
+  const threats=seen.filter(x=>pressure(x)<2);
+  function signature(n){
+   if(ban)return 0;
+   // The first rounds teach a play style; in a series, the team name is a tie breaker.
+   const fit=min(2.4,n.theme[style]||0);
+   return playoffs ? (n.pv[prior]?2.2:0) : (n.pv[prior]?8:0)+fit*(team.length<3?4.2:1.5);
+  }
+  function consider(n){
+   const basic=(playoffs?contest(n,s,seen):marginal(n,s,seen,null,6))+signature(n);
+   if(!playoffs)return basic*.76+signature(n)*.24;
+   let best=0,second=0,path=0;
+   if(rooms>1){
+    for(const q of pool){
+     if(q===n)continue;
+     const value=min(12,n.affinity[q.i]);
+     if(value>best){second=best;best=value}else second=max(second,value);
+    }
+    for(const seed of n.seeds){
+     const [,b,c]=seed.team;
+     const count=Number(s.team.includes(b))+Number(s.team.includes(c));
+     if(3-count>rooms||(!poolSet.has(b)&&!s.team.includes(b))||(!poolSet.has(c)&&!s.team.includes(c)))continue;
+     path=max(path,min(16,seed.score*.17)*(count?1:.72));
+    }
+   }
+   let value=basic+path*.31+best*.29+second*.11;
+   // Avoid building around a threshold after every remaining enabler was taken.
+   for(const q of [...team,n]){
+    if(!q.needs)continue;
+    const [type,need]=q.needs;
+    const missing=need-(s.count[type]||0)-Number(n.attr.includes(type));
+    if(missing>0 && (missing>=rooms||pool.filter(x=>x!==n&&x.attr.includes(type)).length<missing)){
+     if(q===n)value-=6;
+     else if(n.attr.includes(type))value-=3;
+    }else if(missing===0&&n.attr.includes(type))value+=4;
+   }
+   if(threats.length)value+=min(7,threats.reduce((w,t)=>w+max(0,n.counter[t.i])*.65,0));
+   if(ban){
+    // Discount bans of prospective partners that are also useful to the opponent.
+    if(!takenByUs.has(n.id)){
+     if((n.pv.healpow||n.pv.perpetual)&&firstPick==='B')value-=6;
+     const cost=max(0,...own.map(a=>a.affinity[n.i]));
+     value-=.63*cost+(n.pv[prior]?1.5:0);
+    }
+    value+=min(7,team.reduce((t,q)=>t+max(0,n.affinity[q.i])*.46,0));
+   }else if(!d.usedA.has(n.id)){
+    if(n.needs&&opp.filter(x=>x.attr.includes(n.needs[0])).length>=n.needs[1]-1)value+=5;
+    value+=min(5,max(0,...opp.map(a=>n.affinity[a.i]))*.42);
+   }
+   return value;
+  }
+  const scale=final?1.16:playoffs?1.65:tier==='normal'?4.25:5.8;
+  const options=pool.map(n=>({n,value:consider(n)}));
+  if(playoffs&&!ban&&rooms>1&&options.length>=4){
+   // Search the top branches after adding the prospective pick. If the opponent moves
+   // next, the best partner can be taken, so two alternative continuations matter.
+   options.sort((a,b)=>b.value-a.value);
+   const shortlist=options.slice(0,final?18:12);
+   for(const option of shortlist){
+    const next=state([...own,option.n]);
+    let a=-Infinity,b=-Infinity,c=-Infinity;
+    for(const x of pool){
+     if(x===option.n)continue;
+     const val=contest(x,next,opp);
+     if(val>a){c=b;b=a;a=val}else if(val>b){c=b;b=val}else c=max(c,val);
+    }
+    option.value+=(consecutive?a:(a*.24+b*.47+c*.29))*.39;
+   }
+   return choose(shortlist,scale,x=>x.value).n.p;
+  }
+  return choose(options,scale,x=>x.value).n.p;
+ }
+ function cupTeam(d,round){
+  const cfg=config(d.picksB,round.bo===1?round.system:null,d.picksA);
+  if(round.bo===1)return cfg;
+  const opponents=nodesFor(d.picksA),nodes=nodesFor(d.picksB);
+  // Use one flex slot for a team without marks of its own. Keep a damaging move
+  // and never discard the mechanic that made a pick worth drafting.
+  if(opponents.some(t=>t.attackBrand||t.speedBrand)&&!nodes.some(t=>t.attackBrand||t.speedBrand)){
+   for(const c of cfg){
+    const x=nodes.find(n=>n.p===c.pet),burn=x.pool.findIndex(m=>m.brandClearBoth);
+    if(burn<0||c.equips.includes(burn))continue;
+    const plain=c.equips.filter(k=>attack(x.pool[k]));
+    if(plain.length<2)continue;
+    const slot=plain.filter(k=>replaceable(x.pool[k])&&!x.pool[k].drain&&!x.pool[k].selfSwitch&&
+     !(nodes.some(t=>t.pv.practice)&&practice(x.pool[k]))).sort((a,b)=>x.pool[a].power*hits(x.pool[a])-x.pool[b].power*hits(x.pool[b]))[0];
+    if(slot!=null){c.equips[c.equips.indexOf(slot)]=burn;break}
+   }
+  }
+  // Score against all six public species. Their order does not indicate the lead.
+  let score=-Infinity,start=0;
+  for(let i=0;i<cfg.length;i++){
+   const x=nodes.find(n=>n.p===cfg[i].pet);
+   const early=cfg[i].equips.map(k=>x.pool[k]);
+   const outgoing=opponents.map(t=>max(0,...early.filter(attack).map(m=>eff(m.type||x.attr[0],t.p.type))));
+   const risks=opponents.map(t=>max(0,...t.atk.map(type=>eff(type,x.p.type))));
+   const scoreHere=(x.late||cupBackliner(x.p)||x.pv.turnHeal||x.pv.tidebell?-19:0)+x.ready*1.4+x.def+
+     (x.attackBrand||x.speedBrand||x.pv.bloodBond?4:0)+(x.dots||x.relay||x.pv.peace?2:0)+
+     outgoing.reduce((s,e)=>s+min(2,e),0)-risks.reduce((s,e)=>s+max(0,e-1)*1.7,0)-i*.58;
+   if(scoreHere>score){score=scoreHere;start=i}
+  }
+  if(start){
+   const opener=cfg[0],lead=cfg[start];
+   if(cfg.roles[opener.pet.id]==='lead')cfg.roles[opener.pet.id]=bpRoleOf(opener.pet.id,cfg.bpSystem);
+   cfg.roles[lead.pet.id]='lead';
+   cfg.unshift(...cfg.splice(start,1));
+  }
+  return cfg;
+ }
  function draft(kind){
   if(!RANK.bpStyle)bpInit();
   const pool=nodesFor(rankAvail()),team=nodesFor(RANK.picksB),foes=nodesFor(RANK.picksA);
   if(!pool.length)return null;
   const s=state(team),op=state(foes),ban=kind==='ban',guard=RANK.bpStyle==='guard';
   const costLeft=RANK_BP_LIMIT-team.reduce((v,n)=>v+n.r.cost,0),slots=RANK_BP_TEAM_SIZE-team.length;
-  const candidate=choose(pool,ban?2.9:2.4,n=>{
-   if(ban)return marginal(n,op,team,null,6)+max(0,...team.map(x=>n.counter[x.i]))*.8;
+  // Ranked play keeps the public six-slot budget and simpler one-step draft.
+  // Softer opponent reads, especially in lower tiers. No change to combat stats.
+  const tier=rankTierNow().diff;
+  const scouting=tier==='hard' ? .78 : tier==='normal' ? .60 : .40;
+  const variance=tier==='hard' ? 2.95 : tier==='normal' ? 3.55 : 4.1;
+  const candidate=choose(pool,variance+(ban ? .5 : 0),n=>{
+   if(ban)return marginal(n,op,team,null,6,false,scouting)+max(0,...team.map(x=>n.counter[x.i]))*.8*scouting;
    let potential=0;
    if(slots>1)for(const mate of pool)if(n!==mate&&n.r.cost+mate.r.cost<=costLeft-slots+2)
       potential=max(potential,n.affinity[mate.i]);
-   const synergy=marginal(n,s,foes,guard?RANK.bpSystem:null,6);
+   const synergy=marginal(n,s,foes,guard?RANK.bpSystem:null,6,false,scouting);
    const partner=potential*(team.length<2?.54:.23);
    const price=(n.r.cost-costLeft/slots)*(slots<=2?-2:2.6);
    const recentCost=draftHistory.reduce((v,h,i)=>v+(h.has(n.id)?5-i:0),0);
@@ -40276,7 +40326,7 @@ const FormationAI=(()=>{
   return score;
  }
  function replacement(original){
-  if(!adaptive()||AI_DIFF==='easy')return original;
+  if(!adaptive()||aiDiffObj().key==='easy')return original;
   const side=S.foe,other=S.me,d=active(other);
   if(!alive(d))return original;
   let best=-Infinity,result=original;
@@ -40288,7 +40338,7 @@ const FormationAI=(()=>{
   return result;
  }
  function adaptive(){
-  return !!(S?.foe?.adaptive&&!S.tower&&!S.cup&&!S.turnHealTrial&&!window.arenaForce&&!S.farmEncounter);
+  return !!(S?.foe?.adaptive&&!S.tower&&!S.turnHealTrial&&!window.arenaForce&&!S.farmEncounter);
  }
  function donorPlan(side,other,a,d,bench){
   const now=Blood.grade(a);
@@ -40326,6 +40376,13 @@ const FormationAI=(()=>{
   const fastBrand=opts.some(x=>x.m.teamBrandAdd?.key==='spd');
   const prior=base.kind==='skill'?a.moves[base.i]:null;
   const danger=w.spines&&prior&&segments(a,prior,other)>1;
+  if(S.cup?.playoffs){
+   const burn=opts.find(x=>x.m.brandClearBoth);
+   const stacks=s=>(s.__tbrands?.atk||0)+3*(s.__tbrands?.spd||0);
+   if(burn&&stacks(other)-stacks(side)>=3&&other.team.filter(alive).length>=2&&
+      !opts.some(x=>!reserve(x.m)&&damage(side,other,a,d,x.m)>=d.hp+(d.shield||0))&&
+      aiIncoming(d,a)*(1-drOf(a))<a.hp+(a.shield||0))return cast(burn.i);
+  }
   const injured=bench.filter(q=>ratio(q)<.78);
   const canHelp=injured.length&&opts.some(x=>x.m.teamHeal||x.m.teamHealPct||x.m.healAll);
   const chain=opts.some(({m})=>(m.tickDot&&d.dot?.turns)||(m.dot&&!d.dot&&bench.some(q=>q.def.passive?.onEnterDotTick))||
@@ -40404,10 +40461,13 @@ const FormationAI=(()=>{
    if(avoid&&k===1&&practicePower(side,m))score-=130;
    x.value=score;x.extra=extra;
   }
-  const picked=choose(opts,AI_DIFF==='hard'?2:AI_DIFF==='easy'?48:12,x=>x.value);
+  const diff=aiDiffObj().key;
+  const ladder=S.bpDrafted&&!S.cup&&RANK.active&&!RANK.typeMode;
+  const uncertainty=diff==='easy' ? 48 : diff==='normal' ? 12 : ladder ? 7 : 2;
+  const picked=choose(opts,uncertainty,x=>x.value);
   return cast(picked.i,picked.extra);
  }
- return {roster,build,compose,config,draft,decision,replacement};
+ return {roster,build,compose,config,draft,cupDraft,cupTeam,decision,replacement};
 })();
 try{const key=localStorage.getItem('lc_ai_style');if(bpSystem(key))AI_STYLE_FORCE=key}catch(e){}
 if(window.STRAT)window.STRAT.buildTeam=window.stratBuildTeam=seed=>FormationAI.build(seed);
