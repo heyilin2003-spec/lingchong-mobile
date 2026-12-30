@@ -301,6 +301,7 @@
 #app .bp-cost{position:absolute;z-index:1;top:2px;right:2px;border:1px solid #617786;border-radius:5px;padding:1px 4px;background:#192832;color:#e2ebec;font:700 11px/1.25 system-ui,sans-serif;pointer-events:none}
 #app .bp-cost[data-cost="2"]{color:#bfe7d3;border-color:#668f7a;background:#18332d}
 #app .bp-cost[data-cost="3"]{color:#ffe3a2;border-color:#b79452;background:#392e1b}
+#app .bp-cost[data-cost="4"]{color:#ffd1c2;border-color:#e08765;background:#482323}
 #app .bp-budget{display:flex;align-items:baseline;justify-content:space-between;gap:3px;flex-wrap:wrap;margin:3px 0 6px;font-size:12px;color:#e4edeb}
 #app .bp-budget span,.bp-rating small{font-size:10px;color:#acbfca}
 #app .bp-slot-cost{white-space:nowrap;color:#c7d7d9;font-size:.9em}
@@ -1173,7 +1174,7 @@ const Quartet=(()=>{
   const hog={
     id:'porcupine',name:'铁棘豪猪',type:['石','草'],art:'porcupine',emoji:'🦔',
     base:{hp:106,atk:83,def:100,spa:37,spd:89,spe:55},
-    passive:{spines:true,title:'荆棘回响',description:'每回合每次因直击损失生命，立即对攻击者造成 20 × 本回合受击段数的固定伤害。完全抵挡、闪避、反伤和持续伤害不计。'},
+    passive:{spines:true,title:'荆棘回响',description:'每段直击命中时，立即对攻击者造成 20 × 本回合受击段数的固定伤害。护盾完全吸收也计数，闪避、反伤和持续伤害不计。'},
     own:[
       {name:'棘林庇护',star:1,type:'草',cat:'变化',power:0,spd:12,pp:4,shelter:true,desc:'指定一名可接替的队友，回复其 25% 生命并净化异常。自身在场存活至回合末时让其上场。'},
       {name:'抖落锋芒',star:1,type:'石',cat:'物理',power:160,spd:7,pp:8,quills:true,desc:'本回合每受一次直击，威力降低 30，最低 70。'},
@@ -1310,8 +1311,8 @@ const Quartet=(()=>{
       try{onEnter(v.target,true)}finally{delete S.quartetEnd}
     }
   }
-  function reflect(d,a,before,i,reps){
-    if(!d.def.passive?.spines||before<=d.hp||!alive(a))return;
+  function reflect(d,a,i,reps){
+    if(!d.def.passive?.spines||!alive(a))return;
     if(d.spineTurn!==S.turn){
       if(shed(d))d.shedAt=S.turn;
       d.spineTurn=S.turn;d.spineCount=0;
@@ -2806,6 +2807,9 @@ function grassCoreUpdate(){
     try{ S.fx.push({bside:(sd===S.foe?'foe':'me'),k:'def',lv:1,dir:'up'}); }catch(e){}
   });
 }
+function defenseCritBonus(skill,target){
+  return (skill.critPerDefDrop||0)*Math.max(0,-(target?.buffs?.def?.lv||0));
+}
 function calcDamage(A,D,skill,dmgMul=1){
   const type=skill.type||A.type; const e=Tidebell.matchup(A,skill,eff(type,D.type));
   let power=skill.power+rayTailPower(skill,D); if(skill.variance) power=Math.round(power*rnd(1-skill.variance,1+skill.variance));
@@ -2829,7 +2833,7 @@ function calcDamage(A,D,skill,dmgMul=1){
   const _gc=!!(A&&A._guarCritNext); if(_gc&&A) A._guarCritNext=false;
   const towerCrit=S?.tower?.companionCrit && S.me.team.includes(A)?S.tower.companionCrit/100:0;
   const passive=A.def?.passive;
-  const critRate=skill.fixedCritRate ?? (CRIT+towerCrit+(skill.critBonus||0)+(passive?.crit||0)+(A.firstMove?(passive?.firstMoveCrit||0):0));
+  const critRate=skill.fixedCritRate ?? Math.min(1,CRIT+defenseCritBonus(skill,D)+towerCrit+(skill.critBonus||0)+(passive?.crit||0)+(A.firstMove?(passive?.firstMoveCrit||0):0));
   const guaranteedCrit=skill.fixedCritRate==null && (_gc || skill.alwaysCrit || (skill.critVsBuff&&hasPosBuff(D)) || (skill.critVsDot&&D.dot));
   const crit=!!guaranteedCrit || Math.random()<critRate;
   let dmg=power*dmgMul*adf*buffMul*e*(crit?CRIT_MUL:1);
@@ -3595,7 +3599,7 @@ if(skill.flat) _dmg+=Tidebell.fixed(D,skill.flat);   // 固定伤害（残月羽
       if(reviveFrame) S.fx.splice(S.fx.indexOf(reviveFrame),1);
       S.fx.push({on:(other===S.foe?'foe':'me'), fxType:skill.type||A.type, fxCat:skill.cat, landed:!_weatherDodged, txt:'-'+displayedDamage, shake:true, crit, eff:(reps>1&&i>0?undefined:e), quick:reps>1, targetUid:D.uid,beforeHP:preHp,afterHP:hitEndHP,hpFrom:100*preHp/D.maxhp,hpTo:100*hitEndHP/D.maxhp,delay:(reps>1?i*250:0)});
       if(reviveFrame){reviveFrame.delay=(reps>1?i*250:0);S.fx.push(reviveFrame);}
-      if(directContact)Quartet.reflect(D,A,preHp,i,reps);
+      if(!_weatherDodged&&!skill.nightReaction)Quartet.reflect(D,A,i,reps);
       }
       /* 技能机制【千足连噬】：每段随机引动对手场下 2 只带 DoT 的宠（真实DoT伤害，不消耗） */
       try{
@@ -3894,8 +3898,8 @@ function forceSwitchPlayer(i){
 }
 function primaryType(t){ return Array.isArray(t)?t[0]:t; }
 function matchScore(p,f){ const off=eff(p.type,f.type), def=eff(f.type,p.type); return (off-1)*1.1 - (def-1)*1.1 + (p.hp/Math.max(1,p.maxhp))*1.2; }
-function baseCritMultiplier(skill){
-  return 1+(skill.fixedCritRate ?? CRIT)*(CRIT_MUL-1);
+function baseCritMultiplier(skill,target){
+  return 1+(skill.fixedCritRate ?? Math.min(1,CRIT+defenseCritBonus(skill,target)))*(CRIT_MUL-1);
 }
 function aiDmgEst(me,foe,s){
   if(!s||s.power<=0||s.cat==='变化') return 0;
@@ -3926,7 +3930,7 @@ function aiDmgEst(me,foe,s){
   if(me.moonPct)pw*=1+me.moonPct/100;
   if(Tidebell.isWhale(me))pw*=1+Tidebell.bonus(me,null,s)/100;
   let dmg=pw*reps*adf*bm*Tidebell.matchup(me,s,eff(s.type||me.type,foe.type))+_flatHit;
-  dmg*=baseCritMultiplier(s);
+  dmg*=baseCritMultiplier(s,foe);
   { const _gsd=(S&&S.me&&S.me.team.indexOf(me)>=0)?S.me:(S?S.foe:null); if(_gsd&&_gsd._grassAura&&typeHas(me.type,'草')) dmg*=1.25; }
   if(s.burnBonus&&foe.status.burn) dmg*=s.burnBonus;
   if(s.ambush&&skSpd(s)>8) dmg*=s.ambush;
@@ -5590,7 +5594,7 @@ const RANK_BP_RATINGS={
   tidebell:rankRating(5,3,5,4,2,"存活队友消耗的 PP 能提升每段威力，再次登场按自身已损 PP 减伤。队友倒下或补回 PP 会降低增幅。"),
   mirrortapir:rankRating(4,3,2,4,5,"队友承受直伤后可换入转伤，先手回复能反制治疗，还可清强化、治疗后排。换入时机决定收益。"),
   baize:rankRating(4,4,2,3,4,"止戈能打断连续攻击并为自身提供清醒，对手可用变化招过渡或通过净化解围。"),
-  porcupine:rankRating(4,3,3,4,4,"同回合内每次直击掉血都会提高反伤，能压制多段攻击。棘林庇护可治疗、净化并接回队友。"),
+  porcupine:rankRating(4,3,3,4,4,"同回合内每段直击命中都能提高反伤，护盾完全吸收也算，能压制多段攻击。棘林庇护可治疗、净化并接回队友。"),
   drumshrimp:rankRating(4,5,5,3,1,"登场自带三枚震珠，双珠重炮可以补珠再用。三珠绝响无属性抵抗，出招后自身也会倒下。"),
   chibloodbat:rankRating(3,2,3,3,3,"供血可以换取固定追伤和自身回复，也能调低队友血线再送其上场。调档耗回合，后排不足时收益较低。"),
   triplyre:rankRating(4,3,3,3,2,"连续使用三种不同技能后可按最新战况再选一招。返场消耗 PP，重复用招会推迟下一次返场。"),
@@ -5685,7 +5689,7 @@ const RANK_BP_RATINGS={
   canzhuyan:rankRating(4, 3, 4, 4, 2, '三次成功出招后保留觉醒资格，凝蜡与蜡衣帮助撑到燃芯。'),
   milafeng:rankRating(4, 3, 3, 4, 4, '自己能挂印破盾，场下存活也能让队友引爆属性烙印时拿盾。'),
   chiyin:rankRating(5, 4, 4, 4, 5, '后手刻印可加快积累全队永久增伤，破阵龙牙还能清强化再打。'),
-  luefeng:rankRating(4, 3, 4, 4, 4, '速度对位决定减伤或增伤，低血超频留下的极速烙印能放大后续先手多段。'),
+  luefeng:rankRating(4, 4, 4, 4, 4, '先出招增伤，后出招减伤。掠风斩连攻破防提升暴击率，低血超频能用极速烙印强化队友。'),
   shifengli:rankRating(4, 2, 4, 3, 2, '提前结束有剩余回合的天气才能充分吃到永久成长，蓄风回身提供续航。'),
   peilian:rankRating(4, 2, 2, 4, 5, '双方无伤时为全队储存一次通用攻击爆发，递毛巾另有定向补给。'),
   fuxian:rankRating(3, 2, 3, 4, 2, '读中攻击可减伤或返还伤害再获得强化，遇到变化招容易空过。'),
@@ -5706,6 +5710,7 @@ const RANK_BP_RATINGS={
   liucaihaitu:rankRating(4, 3, 3, 3, 4, '调色完成后换下，使接替者所有威力技能分别随机变更属性，并回满其中第一招的 PP。')
 };
 // 新宠在赛季评定前暂按中档计费，详情明确标注暂定。
+RANK_BP_RATINGS.shijin.cost=4;
 const RANK_BP_PROVISIONAL={cost:2};
 function rankPetRating(id){ return RANK_BP_RATINGS[id] || RANK_BP_PROVISIONAL; }
 function rankSpent(team){ return team.reduce((n,p)=>n+rankPetRating(p.id).cost,0); }
@@ -5726,13 +5731,13 @@ function rankRatingDetails(id){
 }
 // 预留其余名额在当前公共池中的最低费用。同档候选的可选性相同。
 function rankAffordableCosts(team,pool){
-  const counts=[0,0,0,0], affordable=new Set();
+  const counts=Array(RANK_BP_LIMIT+1).fill(0), affordable=new Set();
   for(const pet of pool) counts[rankPetRating(pet.id).cost]++;
   const remain=RANK_BP_LIMIT-rankSpent(team), slots=RANK_BP_TEAM_SIZE-team.length;
-  for(let cost=1;slots>0 && cost<=3;cost++){
+  for(let cost=1;slots>0 && cost<=remain;cost++){
     if(!counts[cost] || cost>remain)continue;
     let needed=slots-1, total=cost;
-    for(let other=1;other<=3 && needed>0;other++){
+    for(let other=1;other<=remain && needed>0;other++){
       const take=Math.min(needed,counts[other]-(other===cost?1:0));
       total+=take*other;
       needed-=take;
@@ -5989,7 +5994,7 @@ function aiCarryBurstReady(sys){
     let ko=false;
     (carry.moves||[]).forEach(function(sk){
       if(ko||!canUseMove(sk)||!(sk.power>0&&sk.cat!=='变化')) return;
-      const d=window.STRAT?.estimate ? STRAT.estimate(carry,f,sk,true) : aiDmgEst(carry,f,sk)/baseCritMultiplier(sk)*margin*(1-drOf(f));
+      const d=window.STRAT?.estimate ? STRAT.estimate(carry,f,sk,true) : aiDmgEst(carry,f,sk)/baseCritMultiplier(sk,f)*margin*(1-drOf(f));
       if(d>=f.hp+(f.shield||0)) ko=true;
     });
     if(ko) kos++;
@@ -14149,13 +14154,13 @@ const ARENA_TOURNAMENTS = [{
           desc: '专属 · 先手+2 · 回复自身 35% 最大生命，并清除自身全部负面' }
       ] },
 
-    /* 掠风机隼：风/机械 ——【变速机翼】速差双分支；【极速烙印】是通用队伍烙印（定义在 teambrand-src 层），本宠专属在 luefeng-src 层 */
+    /* 掠风机隼：风/机械 ——【变速机翼】出手顺序双分支；【极速烙印】是通用队伍烙印（定义在 teambrand-src 层），本宠专属在 luefeng-src 层 */
     { id: 'luefeng', name: '掠风机隼', type: ['风', '机械'], emoji: '🦅',
       passive: { speedGear: 1 },
       base: { hp: 104, atk: 108, def: 82, spa: 32, spd: 74, spe: 84 },   // 合计 484
       own: [
-        { name: '掠风斩', star: 1, cat: '物理', power: 85, pp: 7, type: '风', spd: 9, hitDebuff: { k: 'def', lv: -1 },
-          desc: '专属 · 先手+1 · 85威力风系物理；命中后令对手防御 -1 级' },
+        { name: '掠风斩', star: 1, cat: '物理', power: 85, pp: 7, type: '风', spd: 9, critPerDefDrop: 0.15, hitDebuff: { k: 'def', lv: -1 },
+          desc: '专属 · 先手+1 · 85 威力风系物理。出招前目标物防每低于初始值 1 级，本招暴击率增加 15 个百分点。命中后目标物防降低 1 级' },
         { name: '钢羽连射', star: 1, cat: '物理', power: 30, pp: 4, type: '机械', spd: 10, multi: [2, 2],
           desc: '专属 · 先手+2 · 连续攻击 2 次，每段 30 威力；【极速烙印】的威力加成作用于每段' },
         { name: '极限超频', star: 1, cat: '变化', power: 0, pp: 2, type: '机械', spd: 11, heal: 0.45, needHpBelow: 0.35, teamBrandAdd: { key: 'spd', n: 1 },
@@ -20223,7 +20228,7 @@ window.STRAT_TEAMS={"generated": "", "teams": [{"id": "T1", "name": "1. 镇岳�
     var count = conservative ? min : (min + max) / 2;
     const modelPassives = competitiveBattle() && !mv.fixedOpening;
     let ahead = 0, defenseTarget = D;
-    if (modelPassives && (atk.firstMovePow || atk.firstMoveCrit)) {
+    if (modelPassives && (atk.firstMovePow || atk.firstMoveCrit || atk.speedGear || def.speedGear)) {
       const replies = D.moves.filter(m => legal(D,m) && (!D.lock || m === D.moves[D.lock.i]));
       const faster = replies.filter(m => first(A,mv,D,m)).length;
       ahead = !replies.length ? 1 : conservative ? Number(faster === replies.length) : faster/replies.length;
@@ -20256,12 +20261,14 @@ window.STRAT_TEAMS={"generated": "", "teams": [{"id": "T1", "name": "1. 镇岳�
       });
       var d = aiDmgEst(A, defenseTarget, sk);
       if (brands) d += Math.max(0,d-sk.flat)*brands.finalMul(owner);
-      if (conservative) d *= 0.85 / baseCritMultiplier(mv);
+      if (conservative) d *= 0.85 / baseCritMultiplier(mv,D);
       var effectiveness = mEff(sk, A, D);
       d *= (1 + (atk.finalDmg || 0)) * (1 - drOf(D)) * (D.guardT > 0 ? D.guardMul : 1);
       if (modelPassives) {
         if (extraCrit && !conservative) d *= 1 + extraCrit*(CRIT_MUL-1)/(1+CRIT*(CRIT_MUL-1));
         if (conservative && extraCrit >= 1-CRIT) d *= CRIT_MUL;
+        if (atk.speedGear) d *= 1+0.15*ahead;
+        if (def.speedGear) d *= 1-0.20*(conservative ? 1 : ahead);
         if (atk.seBonus && effectiveness>1) d *= 1+atk.seBonus;
         if (def.posterDR && cur(D,'spe')>cur(A,'spe')) d *= 1-def.posterDR;
         if (def.slowSeDR && effectiveness>1 && cur(D,'spe')<cur(A,'spe')) d *= 1-def.slowSeDR;
@@ -29800,7 +29807,7 @@ function drawFallingFlames(ctx, point, progress, scale, reduced) {
 /* 掠风机隼
    · 【极速烙印】是通用队伍烙印（定义在 teambrand-src 层），本层只负责「怎么用」：
        极限超频用 teamBrandAdd 叠 1 层；速度等级与威力加成由通用框架统一处理；
-   · 【变速机翼】：实际速度低于对手 → 受到直接伤害 -20%；否则自身直接伤害 +15%；
+   · 【变速机翼】先出招时自身直伤 +15%，后出招时受到直伤 -20%。
    · 【掠风斩】：命中后才令对手防御 -1 级（落空不触发）；
    · 【极限超频】：自身生命 > 35% 时，按钮禁用 + 结算前拦截 + AI 不选（三重保险）。
 */
@@ -29820,7 +29827,6 @@ function drawFallingFlames(ctx, point, progress, scale, reduced) {
   }
   function activeOf(sd) { return sd && sd.team ? sd.team[sd.active] : null; }
   function say(t) { try { if (typeof logLine === 'function') logLine(t); } catch (e) { } }
-  function spdOf(p) { try { return (typeof cur === 'function') ? cur(p, 'spe') : 0; } catch (e) { return 0; } }
   function pvOf(p) { return p && p.def && p.def.passive; }
   /* 只认真正的伤害技能：变化技能、场地/持续/引爆等不含 PP 的结算不参与被动 */
   function directSkill(sk) {
@@ -29834,13 +29840,12 @@ function drawFallingFlames(ctx, point, progress, scale, reduced) {
       var r = _calc.apply(this, arguments);
       try {
         if (!r || !(r.dmg > 0) || !A || !D || !directSkill(skill)) return r;
-        var sA = spdOf(A), sD = spdOf(D);
         var pa = pvOf(A), pd = pvOf(D);
-        if (pa && pa.speedGear && sA >= sD) {           // 不慢于对手：自身造成的直接伤害 +15%
+        if (pa && pa.speedGear && A.firstMove) {
           CopperRam.changeDamage(r, damage => Math.max(1, Math.round(damage * 1.15)));
           r.speedGearBoost = 0.15;
         }
-        if (pd && pd.speedGear && sD < sA) {            // 比对手慢：受到的直接伤害 -20%
+        if (pd && pd.speedGear && D.firstMove === false) {
           CopperRam.changeDamage(r, damage => Math.max(1, Math.round(damage * 0.8)));
           r.speedGearDR = 0.2;
         }
@@ -29975,7 +29980,7 @@ function drawFallingFlames(ctx, point, progress, scale, reduced) {
         try {
           var pv = pet && (pet.passive || (pet.def && pet.def.passive));
           if (pv && pv.speedGear) {
-            return '【变速机翼】自身实际速度低于敌方场上宠物时，受到的直接伤害降低 20%；否则，自身造成的直接伤害提高 15%。' +
+            return '【变速机翼】本回合先出招时，自身造成的直接伤害提高 15%。后出招时，自身受到的直接伤害降低 20%。' +
               '【极速烙印】属于己方队伍：场上宠物每 1 层获得 1 级速度强化；有威力的攻击技能额外获得威力（本次技能先手值 − 8）× 层数 × 15；' +
               '层数无上限，不消耗，普通净化无效，双方的「燎印」均可清除。';
           }
@@ -40282,31 +40287,136 @@ const FormationAI=(()=>{
   }
   return cfg;
  }
+ // Compare complete six-pet drafts. At each BP step recompute possible finishes
+ // from the public, untaken pool. Slot costs are a constraint, not a power stat.
+ function budgetPlans(team,foes,pool,limit,scouting=1,style=null){
+  const slots=RANK_BP_TEAM_SIZE-team.length;
+  const remaining=limit-team.reduce((v,n)=>v+n.r.cost,0);
+  const s=state(team),choices=new Map();
+  if(slots<=0||remaining<slots)return choices;
+  const candidates=pool.filter(n=>n.r.cost<=remaining-slots+1);
+  const soft=foes.filter(n=>n.supply).length;
+  const spent=foes.some(n=>n.pv.tidebell),spines=foes.some(n=>n.pv.spines);
+  const cutters=foes.filter(n=>n.pp).length;
+  const multi=foes.some(n=>n.pv.ppSpentHits||n.multi>=4);
+  function response(p){
+   let v=0;
+   if(p.pp)v-=min(5,soft*1.5+(spent?2.6:0));
+   if(p.pv.ppSpentHits)v-=(spines?6:0)+(spent?3:0);
+   if(p.multi>=3&&spines)v-=2;
+   if(p.supply&&!team.some(n=>n.supply))v+=min(4,2*cutters);
+   if(p.pv.tidebell)v+=min(5,2*cutters);
+   if(p.pv.spines&&multi)v+=2;
+   return scouting*v;
+  }
+  // A species goal earns its reward on the completed roster, not in advance.
+  const fit=new Map();
+  for(const p of candidates){
+   let v=marginal(p,s,foes,style,RANK_BP_TEAM_SIZE,false,scouting)+response(p);
+   for(const t of p.attr){
+    const need=s.goals.get(t)||(p.needs?.[0]===t?p.needs[1]:0),c=s.count[t]||0;
+    if(need>c&&need<=c+slots)v-=need===c+1?9:2.6;
+   }
+   fit.set(p,v);
+  }
+  // Enumerate every affordable mix of costs. Keep several alternatives per
+  // bucket and rescore the resulting teams for actual roles and shared risks.
+  const groups=new Map();
+  for(const p of candidates){
+   if(!groups.has(p.r.cost))groups.set(p.r.cost,[]);
+   groups.get(p.r.cost).push(p);
+  }
+  const fees=[...groups.keys()].sort((a,b)=>a-b);
+  const partitions=new Map();
+  for(const cost of fees){
+   const patterns=[];
+   function fill(left,room,start,used){
+    if(!left){patterns.push(used.slice());return}
+    for(let j=start;j<fees.length;j++){
+     const f=fees[j];if(f*left>room)break;
+     if(groups.get(f).length<=used.filter(x=>x===f).length+Number(f===cost))continue;
+     used.push(f);fill(left-1,room-f,j,used);used.pop();
+    }
+   }
+   fill(slots-1,remaining-cost,0,[]);partitions.set(cost,patterns);
+  }
+  function evaluate(t){
+   let score=0,late=0,healers=0,drain=0,ace=0;
+   let best=0,second=0,third=0;
+   const types=new Set();
+   for(let i=0;i<t.length;i++){
+    const p=t[i];
+    score+=p.quality*.85+p.ready*.45+response(p);
+    if(p.late)late++;if(p.sustain)healers++;if(p.pp)drain++;if(p.off>=4)ace++;
+    for(const k of p.atk)types.add(k);
+    if(p.needs){
+     const [type,goal]=p.needs;
+     score+=t.filter(q=>q.attr.includes(type)).length>=goal?8:-4;
+    }
+    let peak=0,sum=0;
+    for(const q of foes){
+     const edge=p.counter[q.i]-.55*q.counter[p.i];peak=max(peak,edge);sum+=edge;
+    }
+    score+=scouting*(peak*.36+sum*.85/Math.sqrt(max(1,foes.length)));
+    for(let j=0;j<i;j++){
+     const a=p.affinity[t[j].i];if(a<0)score+=a*.43;
+     if(a>best){third=second;second=best;best=a}
+     else if(a>second){third=second;second=a}else third=max(third,a);
+    }
+   }
+   for(let i=0;i<TYPES.length;i++){
+    let w=0,r=0;
+    for(const p of t){if(p.types[i]>1)w++;else if(p.types[i]<1)r++}
+    if(w>=3&&!r)score-=(w-2)*3.2;
+   }
+   return score+.92*best+.57*second+.28*third+min(7,types.size)*1.15+min(2,ace)*3
+    -3*max(0,late-2)-3*max(0,healers-2)-max(0,drain-3)*(soft||spent?3:1);
+  }
+  for(const n of candidates){
+   const patterns=partitions.get(n.r.cost);
+   if(!patterns.length)continue;
+   const shortlist=[];
+   for(const [f,bucket] of groups){
+    const byFit=p=>fit.get(p)+.64*n.affinity[p.i]+(n.needs&&p.attr.includes(n.needs[0])?2:0);
+    shortlist[f]=bucket.filter(p=>p!==n).sort((a,b)=>byFit(b)-byFit(a));
+   }
+   let best=-Infinity,runner=-Infinity,finish;
+   for(const pattern of patterns){
+    // Look at two finishes so a single contested partner need not carry a pick.
+    for(let offset=0;offset<(pattern.length?2:1);offset++){
+     const lineup=[...team,n],idx=[];
+     for(const f of pattern){
+      const group=shortlist[f];
+      const j=idx[f]||0;
+      const skip=offset&&group.length>pattern.filter(x=>x===f).length?1:0;
+      lineup.push(group[j+skip]);idx[f]=j+1;
+     }
+     const val=evaluate(lineup);
+     if(val>best){runner=best;best=val;finish=lineup}else runner=max(runner,val);
+    }
+   }
+   choices.set(n,{fit:fit.get(n),finish,total:Number.isFinite(runner)?best*.74+runner*.26:best});
+  }
+  return choices;
+ }
  function draft(kind){
   if(!RANK.bpStyle)bpInit();
   const pool=nodesFor(rankAvail()),team=nodesFor(RANK.picksB),foes=nodesFor(RANK.picksA);
   if(!pool.length)return null;
-  const s=state(team),op=state(foes),ban=kind==='ban',guard=RANK.bpStyle==='guard';
-  const costLeft=RANK_BP_LIMIT-team.reduce((v,n)=>v+n.r.cost,0),slots=RANK_BP_TEAM_SIZE-team.length;
-  // Ranked play keeps the public six-slot budget and simpler one-step draft.
-  // Softer opponent reads, especially in lower tiers. No change to combat stats.
+  const ban=kind==='ban',guard=RANK.bpStyle==='guard';
   const tier=rankTierNow().diff;
   const scouting=tier==='hard' ? .78 : tier==='normal' ? .60 : .40;
   const variance=tier==='hard' ? 2.95 : tier==='normal' ? 3.55 : 4.1;
-  const candidate=choose(pool,variance+(ban ? .5 : 0),n=>{
-   if(ban)return marginal(n,op,team,null,6,false,scouting)+max(0,...team.map(x=>n.counter[x.i]))*.8*scouting;
-   let potential=0;
-   if(slots>1)for(const mate of pool)if(n!==mate&&n.r.cost+mate.r.cost<=costLeft-slots+2)
-      potential=max(potential,n.affinity[mate.i]);
-   const synergy=marginal(n,s,foes,guard?RANK.bpSystem:null,6,false,scouting);
-   const partner=potential*(team.length<2?.54:.23);
-   const price=(n.r.cost-costLeft/slots)*(slots<=2?-2:2.6);
-   const recentCost=draftHistory.reduce((v,h,i)=>v+(h.has(n.id)?5-i:0),0);
-   return synergy+partner-price-recentCost;
+  const plans=budgetPlans(ban?foes:team,ban?team:foes,pool,RANK_BP_LIMIT,scouting,guard&&!ban?RANK.bpSystem:null);
+  const candidate=choose([...plans.keys()],variance+(ban?.5:0),n=>{
+   const plan=plans.get(n);
+   const recent=ban?0:draftHistory.reduce((v,h,i)=>v+(h.has(n.id)?5-i:0),0);
+   return plan.fit*.53+plan.total*.66-recent+(ban?max(0,...team.map(x=>n.counter[x.i]))*.65*scouting:0);
   });
+  if(!candidate)return ban?pool[0].p:null;
   if(!ban){
    RANK.bpSystem=themeFor([...team,candidate]);
-   if(slots===1)noteDraft([...team,candidate]);
+   if(team.length===RANK_BP_TEAM_SIZE-1)noteDraft([...team,candidate]);
   }
   const axis=ban?foes:team;
   const links=axis.flatMap(x=>[candidate.links[x.i],x.links[candidate.i]]).sort((a,b)=>b.strength-a.strength);
