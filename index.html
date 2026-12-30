@@ -1198,9 +1198,9 @@ const Blood = (()=>{
     logLine('【血契 '+grade(a)+'%】'+d.name+' 供血 '+amount+'，剩余 '+d.hp+'，'+a.name+' 实际回复 '+Math.max(0,a.hp-before)+' 生命。');
     return {donor:d,extra:amount};
   }
-  function hit(payment){
+  function hit(payment,target){
     if(!payment?.extra)return 0;
-    const amount=payment.extra;payment.extra=0;
+    const amount=Tidebell.fixed(target,payment.extra);payment.extra=0;
     logLine('【血契】本段附加 '+amount+' 固定伤害。');
     return amount;
   }
@@ -1369,7 +1369,7 @@ const Quartet=(()=>{
       if(shed(d))d.shedAt=S.turn;
       d.spineTurn=S.turn;d.spineCount=0;
     }
-    const loss=20*(++d.spineCount), hp=a.hp, was=a.reviveUsed;
+    const loss=Tidebell.fixed(a,20*(++d.spineCount)), hp=a.hp, was=a.reviveUsed;
     a.hp=Math.max(0,hp-loss);
     const dealt=hp-a.hp;
     a.turnDmgTaken=(a.turnDmgTaken||0)+dealt;
@@ -1704,7 +1704,7 @@ const Tidebell=(function tidebellRules(){
   const pet={
     id:'tidebell',name:'潮汐钟鲸',type:['水','机械'],emoji:'🐋',art:'tidebell',
     base:{hp:100,atk:40,def:84,spa:100,spd:82,spe:74},
-    passive:{tidebell:true,title:'万流归刻',description:'时能积蓄 · 己方存活灵宠（含自身）每合计缺少 5 PP，每段技能威力 +10%，可无限叠加。回复 PP 或队友倒下时实时重算。时轮庇护 · 登场时自身每缺少 3 PP 获得 9% 最终减伤，留场期间锁定，再登场重算。初始 PP 大于 5 的专属技能额外消耗 1 PP。只能靠队友恢复 PP。'},
+    passive:{tidebell:true,title:'万流归刻',description:'时能积蓄 · 己方存活灵宠（含自身）每合计缺少 5 PP，每段技能威力 +10%，可无限叠加。回复 PP 或队友倒下时实时重算。时轮庇护 · 登场时自身每缺少 3 PP 获得 9% 最终减伤（上限 90%），每缺少 1 PP 使每段受到的固定伤害减少 5 点（最低 0）。两项均在登场时锁定，再登场重算。初始 PP 大于 5 的专属技能额外消耗 1 PP。只能靠队友恢复 PP。'},
     own:[
       {name:'刻轮齐鸣',type:'机械',star:1,cat:'魔法',power:32,multi:[3,3],pp:12,spd:8,tideCost:2,desc:'每次 2 PP。三段各享受时能增幅。'},
       {name:'借时',type:'水',star:1,cat:'变化',power:0,pp:5,spd:12,heal:.25,tideLend:true,desc:'回复自身 25% 最大生命，为场下缺少 PP 最多的存活队友回复 2 PP。'},
@@ -1729,15 +1729,22 @@ const Tidebell=(function tidebellRules(){
     const paid=projected && projected.pp>=cost(projected) ? cost(projected) : 0;
     return Math.floor((teamGap(side)+paid)/5)*10;
   }
+  function fixed(target,amount){
+    if(!target?.tideFixedGuard||!isWhale(target)||!S)return amount;
+    if(active(S.me)!==target&&active(S.foe)!==target)return amount;
+    return Math.max(0,amount-target.tideFixedGuard);
+  }
   function enter(p){
     if(!isWhale(p))return;
-    p.tideGuard=Math.floor(missing(p)/3)*9;
-    if(p.tideGuard)logLine('　↳ 【时轮庇护】'+p.name+' 登场时缺少 '+missing(p)+' PP，本次在场最终减伤 '+Math.min(p.tideGuard,90)+'%。');
+    const gap=missing(p);
+    p.tideGuard=Math.min(90,Math.floor(gap/3)*9);
+    p.tideFixedGuard=gap*5;
+    if(gap)logLine('　↳ 【时轮庇护】'+p.name+' 登场时自身缺少 '+gap+' PP，本次在场最终减伤 '+p.tideGuard+'%，每段固定伤害减少 '+p.tideFixedGuard+' 点。');
   }
   function badge(p,side){
     if(!isWhale(p))return '';
     const n=remaining(p);
-    return '<span class="st up" title="存活队伍缺少 '+teamGap(side)+' PP，登场减伤已锁定">时能 +'+bonus(p,side)+'% · 减伤 '+Math.min(p.tideGuard||0,90)+'%</span>'+
+    return '<span class="st up" title="存活队伍缺少 '+teamGap(side)+' PP，登场减伤已锁定">时能 +'+bonus(p,side)+'% · 减伤 '+(p.tideGuard||0)+'% · 固伤−'+(p.tideFixedGuard||0)+'</span>'+
       '<span class="st '+(n<=5?'up':'')+'">余 '+n+' PP'+(n<=5?' · 破盾先手':n<=9?' · 无视抵抗':'')+'</span>';
   }
   function lend(side,actor){
@@ -1769,7 +1776,7 @@ const Tidebell=(function tidebellRules(){
     if(!isWhale(p))return true;
     return side.team.some(ally=>ally!==p && ally.uid===S.weather.ppSource);
   }
-  return {pet,weatherSupport,isWhale,cost,missing,remaining,teamGap,bonus,enter,badge,lend,priority,matchup,allowed};
+  return {pet,weatherSupport,isWhale,cost,missing,remaining,teamGap,bonus,enter,fixed,badge,lend,priority,matchup,allowed};
 })();
 const TurnHealTrial=(function turnHealTrial(){
   const guide={
@@ -3489,7 +3496,7 @@ if(skill?.pactSwap && !pactAvailable(A)){ logLine(A.name+' 的换契还差 '+pac
   if(skill.stealBuffs) doStealBuffs(A,D,sideKey);
   if(skill.clearbuff&&D&&!D.fainted&&buffLockOwner()){ logLine(`　↳ 🔒 能力等级被【禁锢】锁定，无法消除。`); }
     if(skill.clearbuff&&!D.fainted&&!buffLockOwner()){ let _cn=0,_lv=0; for(const _k in D.buffs){ if(D.buffs[_k]&&(D.buffs[_k].lv||0)>0){ _lv+=(D.buffs[_k].lv||0); delete D.buffs[_k]; _cn++; } } if(D.thorns){ delete D.thorns; _cn++; } if(D.drain){ delete D.drain; _cn++; } logLine(`　↳ 消除了 ${D.name} 的全部增益${_cn?'':'（本就无增益）'}。`);
-      if(skill.clearbuffDmg&&_lv>0&&!D.fainted){ let _cd=_lv*(skill.clearbuffDmg.per||35); if(D.shield>0){ const _ab=Math.min(D.shield,_cd); D.shield-=_ab; _cd-=_ab; if(D.shield<=0){D.shield=0;D.shieldT=0;} } if(_cd>0){ if(S?.tower)TowerArts.fixed(D,Math.min(D.hp,_cd),A); D.hp=Math.max(0,D.hp-_cd); D.turnDmgTaken=(D.turnDmgTaken||0)+_cd; logLine(`　↳ 💥 消除 ${_lv} 级增益 —— 对 ${D.name} 造成 ${_cd} 点固定伤害！`); S.fx.push({on:(other===S.foe?'foe':'me'),txt:'-'+_cd,shake:true,hpFrom:Math.round((D.hp+_cd)/D.maxhp*100),hpTo:Math.round(D.hp/D.maxhp*100)}); if(D.hp<=0) tryFaint(D); } } }
+      if(skill.clearbuffDmg&&_lv>0&&!D.fainted){ let _cd=Tidebell.fixed(D,_lv*(skill.clearbuffDmg.per||35)); if(D.shield>0){ const _ab=Math.min(D.shield,_cd); D.shield-=_ab; _cd-=_ab; if(D.shield<=0){D.shield=0;D.shieldT=0;} } if(_cd>0){ if(S?.tower)TowerArts.fixed(D,Math.min(D.hp,_cd),A); D.hp=Math.max(0,D.hp-_cd); D.turnDmgTaken=(D.turnDmgTaken||0)+_cd; logLine(`　↳ 💥 消除 ${_lv} 级增益 —— 对 ${D.name} 造成 ${_cd} 点固定伤害！`); S.fx.push({on:(other===S.foe?'foe':'me'),txt:'-'+_cd,shake:true,hpFrom:Math.round((D.hp+_cd)/D.maxhp*100),hpTo:Math.round(D.hp/D.maxhp*100)}); if(D.hp<=0) tryFaint(D); } } }
     if(skill.siphonHeal&&_foeActed){ const _H=(A.turnDmgTaken||0); const _bench=[]; side.team.forEach(function(p,idx){ if(idx!==side.active&&!p.fainted) _bench.push(p); }); _bench.sort(function(x,y){return (x.hp/x.maxhp)-(y.hp/y.maxhp);}); const _low=_bench.slice(0,skill.siphonHeal.bench||2); const _rec=[A].concat(_low); if(_H>0){ const _w=_rec.map(function(){return Math.random()+0.01;}); const _sum=_w.reduce(function(a,b){return a+b;},0); let _rem=_H; _rec.forEach(function(p,i){ let _amt=(i===_rec.length-1)?_rem:Math.round(_H*_w[i]/_sum); if(_amt>_rem)_amt=_rem; if(_amt<0)_amt=0; const _pre=p.hp; p.hp=Math.min(p.maxhp,p.hp+Math.round(_amt*healMul(p))); const _g=p.hp-_pre; if(_g>0){ showTeamRecovery(side,p,_pre,skill.name); } _rem-=_amt; }); } const _poor=_low.filter(function(tp){return tp.moves.some(function(m){return m.pp<m.ppMax;});}); _poor.forEach(function(tp){ restoreOnePP(tp,-1,skill.siphonHeal.pp||1); }); logLine(`　↳ <b>${skill.name}</b>：对手先手伤害→治疗，按随机比例分给自身与场下 2 名残血队友，并各回其 1 点 PP。`); }
     if(skill.spreadDrainPP && D && !D.fainted){ const _nm=drainPPMulti(D,skill.spreadDrainPP.skills||2,skill.spreadDrainPP.each||1,A); if(_nm.length) logLine(`　↳ <b>${skill.name}</b> 削去了 ${D.name}「${_nm.join('」「')}」各 ${skill.spreadDrainPP.each||1} 点使用次数！`); }
     applyTianqiu(A,D,other);
@@ -3554,7 +3561,7 @@ if(skill?.pactSwap && !pactAvailable(A)){ logLine(A.name+' 的换契还差 '+pac
       if(A.def&&A.def.passive&&A.def.passive.firstCrit&&!A._firstAtk){ A._firstAtk=true; _sk.critBonus=(_sk.critBonus||0)+A.def.passive.firstCrit; }
       const credit=CopperRam.bonus(side,A,skill);
       const ramHit=credit ? (_sk.ramHit={credit,native:0}) : null;
-      const outcome=skill.fixedOpening ? {dmg:skill.fixedOpening,e:1,crit:false} : calcDamage(A,D,_sk); const preHp=D.hp;
+      const outcome=skill.fixedOpening ? {dmg:Tidebell.fixed(D,skill.fixedOpening),e:1,crit:false} : calcDamage(A,D,_sk); const preHp=D.hp;
       if(skill.fixedOpening&&i===0&&S.tower?.tactics?.cast?.power && S.tower.tactics.cast.pet===A)outcome.dmg+=calcDamage(A,D,{name:skill.name,cat:skill.cat,type:_hitType||A.type,power:S.tower.tactics.cast.power}).dmg;
       const {dmg,e,crit}=outcome;
       const extra=ramHit ? Math.max(0,dmg-outcome.ramNative) : 0;
@@ -3577,10 +3584,10 @@ if(skill?.pactSwap && !pactAvailable(A)){ logLine(A.name+' 的换契还差 '+pac
       if(ramHit && !_weatherDodged) CopperRam.spend(side,credit);
       if(ramHit) ramHit.native=_weatherDodged ? 0 : outcome.ramNative;
       if(!attemptedDodge || ((nightCast || skill.fixedOpening || skill.bellEcho || D.rayListen?.turn===S.turn) && !_weatherDodged)){
-        if(!_weatherDodged&&bloodPay) _dmg+=Blood.hit(bloodPay);
-if(skill.flat) _dmg+=skill.flat;   // 固定伤害（残月羽斩 +100）
-        if(skill.flatHits) _dmg+=skill.flatHits.flat||0;   // 【薪火连击】每段固定伤害
-        if(skill.burstDmg&&(D.status.burn||D.dot)){ _dmg+=skill.burstDmg; if(D.status.burn) delete D.status.burn; D.dot=null; logLine(`　↳ 引爆了 ${D.name} 身上的灼烧/持续伤害！`); }
+        if(!_weatherDodged&&bloodPay) _dmg+=Blood.hit(bloodPay,D);
+if(skill.flat) _dmg+=Tidebell.fixed(D,skill.flat);   // 固定伤害（残月羽斩 +100）
+        if(skill.flatHits) _dmg+=Tidebell.fixed(D,skill.flatHits.flat||0);   // 【薪火连击】每段固定伤害
+        if(skill.burstDmg&&(D.status.burn||D.dot)){ _dmg+=Tidebell.fixed(D,skill.burstDmg); if(D.status.burn) delete D.status.burn; D.dot=null; logLine(`　↳ 引爆了 ${D.name} 身上的灼烧/持续伤害！`); }
         if(!nightCast?.pierce&&skill.breakShield&&D.shield>0){ _dmg+=skill.breakShield; D.shield=0; D.shieldT=0; logLine(`　↳ 无视并击碎了 ${D.name} 的护盾！`); }
         if(skill.shieldBreak&&!nightCast?.pierce){ if(D.shield>0){ logLine(`　↳ 💥 ${A.name} 震碎了 ${D.name} 的护盾！`); D.shield=0; D.shieldT=0; } else { const _lost=Math.round((A.maxhp-A.hp)*skill.shieldBreak.heal); const _p0=A.hp; const _g=Math.round(_lost*healMul(A)); if(S?.tower)TowerArts.overflow(A,_g,A.hp); A.hp=Math.min(A.maxhp,A.hp+_g); const _gg=A.hp-_p0; if(_gg>0){ logLine(`　↳ ${D.name} 无护盾——${A.name} 回复已损生命的 ${Math.round(skill.shieldBreak.heal*100)}%（${_gg}）。`); S.fx.push({on:sideKey,heal:true,txt:'+'+_gg,hpFrom:Math.round(_p0/A.maxhp*100),hpTo:Math.round(A.hp/A.maxhp*100)}); } } }
         if(ramHit) ramHit.native=_dmg-extra;
@@ -3608,7 +3615,7 @@ if(skill.flat) _dmg+=skill.flat;   // 固定伤害（残月羽斩 +100）
       }else{
       _dmg=capDmg(D,_dmg,ramHit); D._lastHitDmg=_dmg;
       TurnHeal.hit(other,D,_dmg,directContact);
-      if(S.tower&&!_weatherDodged){const paid=preHp-D.hp,flat=(skill.fixedOpening||0)+(skill.flat||0)+(skill.flatHits?.flat||0);TowerArts.hit(A,D,skill,_sk.type||A.type,Math.min(paid,flat));}
+      if(S.tower&&!_weatherDodged){const paid=preHp-D.hp,flat=Tidebell.fixed(D,skill.fixedOpening||0)+Tidebell.fixed(D,skill.flat||0)+Tidebell.fixed(D,skill.flatHits?.flat||0);TowerArts.hit(A,D,skill,_sk.type||A.type,Math.min(paid,flat));}
       WeatherStoat.record(_weatherCast,Math.max(0,preHp-D.hp));
       _riftCast.damage+=Math.max(0,preHp-D.hp);
       try{ const _hpv=D.def&&D.def.passive&&D.def.passive.onHitFear; if(_hpv&&_dmg>0&&!D.fainted){ D._hitCnt=(D._hitCnt||0)+1; if(D._hitCnt>=(_hpv.every||7)){ D._hitCnt=0; applyStatus(A,'fear'); logLine(`　↳ 😱 ${D.name} 累计受击 ${_hpv.every||7} 次 —— <b>${A.name}</b> 陷入恐惧！`); } } }catch(e){} if(!isFinite(D.hp)) D.hp=0; D.turnDmgTaken=(D.turnDmgTaken||0)+_dmg; if(D.hp<=0){ if(D.surviveT>0){ D.hp=1; D.surviveT=0; logLine(`　↳ ${D.name} <b>硬撑住了致命一击</b>！`); } else tryFaint(D); }
@@ -3712,7 +3719,7 @@ if(skill.flat) _dmg+=skill.flat;   // 固定伤害（残月羽斩 +100）
   if(skill.spreadDrainPP && !D.fainted){ const _nm=drainPPMulti(D, skill.spreadDrainPP.skills||2, skill.spreadDrainPP.each||1, A); if(_nm.length) logLine(`　↳ <b>${skill.name}</b> 削去了 ${D.name}「${_nm.join('」「')}」各 ${skill.spreadDrainPP.each||1} 点使用次数！`); }
   if(skill.addMark && !D.fainted){ const _cap=5; D.leimark=Math.min(_cap,(D.leimark||0)+(skill.addMark.n||1)); logLine(`　↳ ⚡ ${A.name} 在 ${D.name} 身上叠加【引雷印】（现 ${D.leimark}/${_cap} 层）。`); }
   if(skill.detonate && !D.fainted){ const _n=D.leimark||0, _dt=skill.detonate;
-    if(_n>0){ const _d=_n*_dt.per; const _pre=D.hp; D.hp=Math.max(0,D.hp-_d); D.turnDmgTaken=(D.turnDmgTaken||0)+_d;
+    if(_n>0){ const _d=Tidebell.fixed(D,_n*_dt.per); const _pre=D.hp; D.hp=Math.max(0,D.hp-_d); D.turnDmgTaken=(D.turnDmgTaken||0)+_d;
       const _hl=Math.round(D.maxhp*_dt.healPer*_n*healMul(A)); const _p0=A.hp; if(S?.tower)TowerArts.overflow(A,_hl,A.hp); A.hp=Math.min(A.maxhp,A.hp+_hl); const _hg=A.hp-_p0;
       logLine(`　↳ 💥 引爆【引雷印】${_n} 层：对 ${D.name} 造成 <b>${_d}</b> 固定电系伤害${_hg>0?('，'+A.name+' 回复 '+_hg+' 生命'):''}。`);
       S.fx.push({on:(other===S.foe?'foe':'me'), txt:'-'+_d, shake:true, hpFrom:Math.round(_pre/D.maxhp*100), hpTo:Math.round(D.hp/D.maxhp*100)});
@@ -3734,7 +3741,7 @@ if(skill.flat) _dmg+=skill.flat;   // 固定伤害（残月羽斩 +100）
   if(skill.thorns){ const _L=thornsLayers(skill.thorns); A.thorns={layers:_L, turns:skill.thorns.turns}; logLine(`　↳ ${A.name} 获得 ${_L} 层反伤（每层 25%，共 ${_L*25}%，${skill.thorns.turns} 回合）。`); }
   if(skill.clearbuff&&D&&!D.fainted&&buffLockOwner()){ logLine(`　↳ 🔒 能力等级被【禁锢】锁定，无法消除。`); }
     if(skill.clearbuff&&!D.fainted&&!buffLockOwner()){ let _cn=0,_lv=0; for(const _k in D.buffs){ if(D.buffs[_k]&&(D.buffs[_k].lv||0)>0){ _lv+=(D.buffs[_k].lv||0); delete D.buffs[_k]; _cn++; } } if(D.thorns){ delete D.thorns; _cn++; } if(D.drain){ delete D.drain; _cn++; } logLine(`　↳ 消除了 ${D.name} 的全部增益${_cn?'':'（本就无增益）'}。`);
-      if(skill.clearbuffDmg&&_lv>0&&!D.fainted){ let _cd=_lv*(skill.clearbuffDmg.per||35); if(D.shield>0){ const _ab=Math.min(D.shield,_cd); D.shield-=_ab; _cd-=_ab; if(D.shield<=0){D.shield=0;D.shieldT=0;} } if(_cd>0){ if(S?.tower)TowerArts.fixed(D,Math.min(D.hp,_cd),A); D.hp=Math.max(0,D.hp-_cd); D.turnDmgTaken=(D.turnDmgTaken||0)+_cd; logLine(`　↳ 💥 消除 ${_lv} 级增益 —— 对 ${D.name} 造成 ${_cd} 点固定伤害！`); S.fx.push({on:(other===S.foe?'foe':'me'),txt:'-'+_cd,shake:true,hpFrom:Math.round((D.hp+_cd)/D.maxhp*100),hpTo:Math.round(D.hp/D.maxhp*100)}); if(D.hp<=0) tryFaint(D); } } }
+      if(skill.clearbuffDmg&&_lv>0&&!D.fainted){ let _cd=Tidebell.fixed(D,_lv*(skill.clearbuffDmg.per||35)); if(D.shield>0){ const _ab=Math.min(D.shield,_cd); D.shield-=_ab; _cd-=_ab; if(D.shield<=0){D.shield=0;D.shieldT=0;} } if(_cd>0){ if(S?.tower)TowerArts.fixed(D,Math.min(D.hp,_cd),A); D.hp=Math.max(0,D.hp-_cd); D.turnDmgTaken=(D.turnDmgTaken||0)+_cd; logLine(`　↳ 💥 消除 ${_lv} 级增益 —— 对 ${D.name} 造成 ${_cd} 点固定伤害！`); S.fx.push({on:(other===S.foe?'foe':'me'),txt:'-'+_cd,shake:true,hpFrom:Math.round((D.hp+_cd)/D.maxhp*100),hpTo:Math.round(D.hp/D.maxhp*100)}); if(D.hp<=0) tryFaint(D); } } }
   if(skill.ppRestoreOne){ const rm=restoreOnePP(A,mi,skill.ppRestoreOne); logLine(rm?`　↳ ${A.name} 的「${rm.name}」回复了 ${skill.ppRestoreOne} 点使用次数。`:`　↳ ${A.name} 的技能次数都已满。`); }
   if(skill.drainFoePP){ const _df=skill.drainFoePP; const _cnt=(typeof _df==='number')?1:(_df.count||1); const _each=(typeof _df==='number')?_df:(_df.each||1); const _nm=drainPPMulti(D,_cnt,_each,A); if(_nm&&_nm.length) logLine(`　↳ <b>${skill.name}</b> 削去了 ${D.name} 的「${_nm.join('」「')}」各 ${_each} 点使用次数！`); else logLine(`　↳ ${D.name} 的技能次数都已空。`); }
   if(skill.slowDrainPP && !D.fainted && cur(A,'spe')<cur(D,'spe') && D.hp<_foeHpBefore){ const _sd=skill.slowDrainPP; const _nm=drainPPMulti(D,_sd.skills||2,_sd.each||1,A); if(_nm&&_nm.length) logLine(`　↳ ⏳ <b>${skill.name}</b>：自身更慢——削去了 ${D.name} 的「${_nm.join('」「')}」各 ${_sd.each||1} 点 PP！`); }
@@ -3959,7 +3966,7 @@ function aiDmgEst(me,foe,s){
     const _psh=me.def&&me.def.passive&&me.def.passive.ppSpentHits;
     let _n=s.flatHits.base||1;
     if(_psh&&S){ const _my=(S.me.team.indexOf(me)>=0)?S.me:S.foe; const _op=(_my===S.me)?S.foe:S.me; _n=s.flatHits.base+Math.floor((_op.ppSpent||0)/(_psh.per||6)); }
-    reps=Math.max(1,_n); _flatHit=(s.flatHits.flat||0)*reps;
+    reps=Math.max(1,_n); _flatHit=Tidebell.fixed(foe,s.flatHits.flat||0)*reps;
   }
   if(s.emptyPPBoost){ const _ez=foe.moves.filter(function(m){return m.pp<=0;}).length; if(_ez>0) pw+=Math.min(s.emptyPPBoost.cap||60,_ez*(s.emptyPPBoost.per||20)); }
   pw+=rayTailPower(s,foe);
@@ -15094,7 +15101,7 @@ const ARENA_TOURNAMENTS = [{
           if (d > 0 && s && me && foe) {
             if (s.hpAdvMul && me.hp > foe.hp) d *= s.hpAdvMul;
             if (s.frostBurst) { var _f = foe.frost || 0; d *= 1 + (_f * (s.frostBurst.per || 40)) / Math.max(40, s.power || 80); }
-            if (s.flat) d += s.flat;
+            if (s.flat) d += Tidebell.fixed(foe,s.flat);
           }
         } catch (e) { }
         return d;
@@ -19925,7 +19932,7 @@ window.__SWITCHUI_INFO=function(){
       if (cost > 0) {
         A.hp = Math.max(1, A.hp - cost);
         say('　↳ 🩸 ' + A.name + ' 自损 ' + cost + ' 生命');
-        if (D && alive(D)) rawDmg(D, Math.round(cost * sk.hpDrainToFoe), '换血反噬');
+        if (D && alive(D)) rawDmg(D, Tidebell.fixed(D,Math.round(cost * sk.hpDrainToFoe)), '换血反噬');
       }
     }
 
@@ -25236,11 +25243,11 @@ const WeatherStoat = (()=>{
     if(ctx.boosted&&S.weather===ctx.weather){
       S.weather.turns++;logLine(`　↳ 🧭 【天候共鸣】${weatherNow().name}延长1回合（剩余${S.weather.turns}回合）。`);
       if(!D.fainted&&D.hp>0){
-        let damage=75;const absorbed=Math.min(D.shield||0,damage);D.shield=Math.max(0,(D.shield||0)-absorbed);damage-=absorbed;if(!D.shield)D.shieldT=0;
+        const total=Tidebell.fixed(D,75);let damage=total;const absorbed=Math.min(D.shield||0,damage);D.shield=Math.max(0,(D.shield||0)-absorbed);damage-=absorbed;if(!D.shield)D.shieldT=0;
         damage=capDmg(D,damage);const before=D.hp;D.hp=Math.max(0,D.hp-damage);D.turnDmgTaken=(D.turnDmgTaken||0)+Math.max(0,before-D.hp);
         if(S?.tower)TowerArts.fixed(D,before-D.hp,A);
         if(D.hp<=0){if(D.surviveT>0){D.hp=1;D.surviveT=0;}else tryFaint(D);}
-        logLine(`　↳ 【天候共鸣】追加75点固定伤害${absorbed?'（护盾吸收'+absorbed+'）':''}。`);
+        logLine(`　↳ 【天候共鸣】追加${total}点固定伤害${absorbed?'（护盾吸收'+absorbed+'）':''}。`);
         S.fx.push({on:to,txt:'-'+Math.max(0,before-D.hp),shake:damage>0,delay:120,hpFrom:before/D.maxhp*100,hpTo:D.hp/D.maxhp*100});
         if(D.fainted)S.fx.push({die:to,delay:120});
       }
@@ -26452,7 +26459,7 @@ const RiftDragonMotion=(()=>{
   /* ═════════ 2. 固定伤害 / 回复 ═════════ */
   function dealFixed(D, amount, onKey, tag) {
     if (!D || D.fainted || !(amount > 0)) return 0;
-    var s = curS(), d = Math.round(amount), ab = 0, p0;
+    var s = curS(), d = Tidebell.fixed(D,Math.round(amount)), ab = 0, p0;
     try {
       if (D.shield > 0) {
         ab = Math.min(D.shield, d); D.shield -= ab; d -= ab;
@@ -37002,7 +37009,7 @@ window.MoonRendMotion={ready:lion.ready};
     if(!move?.bellPower)return estimate.apply(this,arguments);
     const moves=(d.moves||[]).filter(m=>m.pp>0);
     const chance=moves.filter(m=>m.cat==='变化').length/Math.max(1,moves.length);
-    return move.fixedOpening+chance*estimate(a,d,{type:move.type,cat:move.cat,power:move.bellPower});
+    return Tidebell.fixed(d,move.fixedOpening)+chance*estimate(a,d,{type:move.type,cat:move.cat,power:move.bellPower});
   };
 })();
 
@@ -38852,12 +38859,12 @@ window.CopperRamMotion={ready:profile.ready};
       return negSig([b]) - negSig([a]);
     });
     pool.slice(0, n).forEach(function (t) {
-      let d = dmg;
+      const total=Tidebell.fixed(t,dmg);let d = total;
       if (t.shield > 0) {
         const ab = Math.min(t.shield, d); t.shield -= ab; d -= ab;
         if (t.shield <= 0) { t.shield = 0; t.shieldT = 0; }
       }
-      const dealt = d, absorbed = dmg - d;
+      const dealt = d, absorbed = total - d;
       if (dealt > 0) {
         if(S?.tower)TowerArts.fixed(t,Math.min(t.hp,dealt),dead);
         t.hp = Math.max(0, t.hp - dealt);
